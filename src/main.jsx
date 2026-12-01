@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CircleAlert, Compass, Download, LogOut, RefreshCw, UserRound } from 'lucide-react'
 import { api } from './api.js'
+import { useSourceCatalogs } from './source-catalogs.js'
 import { sourceViews } from './sources/index.jsx'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
 import { Brand, Login, Profile } from './account.jsx'
@@ -12,42 +13,22 @@ import './sources/sources.css'
 const empty = { items: [], syncedAt: null }
 const selectedHash = () => window.location.hash.slice(1)
 
-function SourceTab({ source, revision, updatingAll, explore }) {
-  const [catalog, setCatalog] = useState(empty)
+function SourceTab({ source, catalogs, updatingAll, explore }) {
   const [detail, setDetail] = useState(null)
-  const [loading, setLoading] = useState(true)
-  const [syncing, setSyncing] = useState(false)
-  const [error, setError] = useState('')
-  const path = `sources/${source.id}`
-  const query = explore ? '?explore=1' : ''
-  const View = sourceViews[source.id]
+  const { id } = source
+  const { entries, request } = catalogs
+  const entry = entries.get(id)
+  const { catalog = empty, loading = !entry, syncing, error } = entry ?? {}
+  const View = sourceViews[id]
 
   useEffect(() => {
-    let active = true
-    api(path + query).then(value => {
-      if (!active) return
-      if (value.syncedAt || revision || updatingAll) return value
-      return api(path + '/sync' + query, 'POST')
-    }).then(value => {
-      if (active && value) {
-        setCatalog(value)
-        setError('')
-      }
-    }).catch(failure => active && setError(failure.message))
-      .finally(() => active && setLoading(false))
-    return () => { active = false }
-  }, [path, query, revision, updatingAll])
-
-  async function onSync() {
-    setSyncing(true)
-    setError('')
-    try {
-      setCatalog(await api(path + '/sync' + query, 'POST'))
-    } catch (failure) {
-      setError(failure.message)
-    } finally {
-      setSyncing(false)
+    if (!entry || (entry.stale && !entry.loading && !entry.syncing)) {
+      request(id, { explore, collectIfMissing: !entry && !updatingAll })
     }
+  }, [id, entry, explore, request, updatingAll])
+
+  function onSync() {
+    request(id, { explore, sync: true })
   }
 
   if (!View) {
@@ -58,7 +39,7 @@ function SourceTab({ source, revision, updatingAll, explore }) {
   }
 
   const detailPath = detail && catalog.canLoadDetails
-    ? path + '/details?' + new URLSearchParams({ item: detail.item.id, ...(explore && { explore: '1' }) })
+    ? `sources/${id}/details?` + new URLSearchParams({ item: detail.item.id, ...(explore && { explore: '1' }) })
     : null
 
   return <>
@@ -67,10 +48,9 @@ function SourceTab({ source, revision, updatingAll, explore }) {
   </>
 }
 
-function Catalog({ onProfile, onExplore, onLogout }) {
+function Catalog({ catalogs, onProfile, onExplore, onLogout }) {
   const [sources, setSources] = useState(null)
   const [selectedId, setSelectedId] = useState(selectedHash)
-  const [revision, setRevision] = useState(0)
   const [updatingAll, setUpdatingAll] = useState(false)
   const [result, setResult] = useState(null)
   const [fatal, setFatal] = useState('')
@@ -87,11 +67,12 @@ function Catalog({ onProfile, onExplore, onLogout }) {
     setResult(null)
     try {
       const state = await api('sync?summary=1', 'POST')
+      const failedIds = new Set(state.failedSources.map(source => source.id))
+      catalogs.invalidate(sources.filter(source => !failedIds.has(source.id)).map(source => source.id))
       setResult({ updated: state.updated, failed: state.failedSources })
     } catch (error) {
       setResult({ error: error.message, failed: error.failedSources })
     } finally {
-      setRevision(value => value + 1)
       setUpdatingAll(false)
     }
   }
@@ -127,12 +108,12 @@ function Catalog({ onProfile, onExplore, onLogout }) {
         {result.failed?.length > 0 && ' Falha em: ' + result.failed.map(source => source.name).join(', ') + '.'}
       </p>}
       {sources?.length === 0 && <p className="source-empty">Escolha fontes em Meu perfil para começar.</p>}
-      {active && <SourceTab key={active.id} source={active} revision={revision} updatingAll={updatingAll} />}
+      {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} />}
     </main>
   </>
 }
 
-function Explorer({ onClose }) {
+function Explorer({ catalogs, onClose }) {
   const [sources, setSources] = useState(null)
   const [selectedId, setSelectedId] = useState('')
   const [error, setError] = useState('')
@@ -157,7 +138,7 @@ function Explorer({ onClose }) {
         </div>
       </section>
       {error && <p role="alert" className="notice"><CircleAlert size={18} />{error}</p>}
-      {active && <SourceTab source={active} key={active.id} explore />}
+      {active && <SourceTab source={active} key={active.id} catalogs={catalogs} explore />}
     </main>
   </>
 }
@@ -171,10 +152,19 @@ function accountAction() {
   return null
 }
 
-function App() {
-  const [user, setUser] = useState(undefined)
+function SignedIn({ user, onIdentity, onLogout }) {
   const [profile, setProfile] = useState(false)
   const [exploring, setExploring] = useState(false)
+  const catalogs = useSourceCatalogs()
+
+  if (exploring) return <Explorer catalogs={catalogs} onClose={() => setExploring(false)} />
+  if (profile || !user.sourceIds?.length) return <Profile user={user} onClose={() => setProfile(false)} onLogout={onLogout} onExplore={() => setExploring(true)} onIdentity={onIdentity}
+    onSaved={updated => { onIdentity(updated); setProfile(false) }} />
+  return <Catalog catalogs={catalogs} onProfile={() => setProfile(true)} onExplore={() => setExploring(true)} onLogout={onLogout} />
+}
+
+function App() {
+  const [user, setUser] = useState(undefined)
   const [action, setAction] = useState(accountAction)
   const [error, setError] = useState('')
 
@@ -193,8 +183,6 @@ function App() {
   async function logout() {
     try {
       await api('session', 'DELETE')
-      setProfile(false)
-      setExploring(false)
       setUser(null)
     } catch (failure) { setError(failure.message) }
   }
@@ -210,10 +198,7 @@ function App() {
   if (error) return <main className="shell"><p className="notice" role="alert">{error}</p><button className="account-link" onClick={() => window.location.reload()}>Tentar novamente</button></main>
   if (user === undefined) return <main className="shell"><p className="source-empty" role="status">Carregando acesso…</p></main>
   if (!user || action) return <Login action={action} onLogin={setUser} onBack={finishAccountAction} />
-  if (exploring) return <Explorer onClose={() => setExploring(false)} />
-  if (profile || !user.sourceIds?.length) return <Profile key={user.id} user={user} onClose={() => setProfile(false)} onLogout={logout} onExplore={() => setExploring(true)} onIdentity={setUser}
-    onSaved={updated => { setUser(updated); setProfile(false) }} />
-  return <Catalog key={user.id} onProfile={() => setProfile(true)} onExplore={() => setExploring(true)} onLogout={logout} />
+  return <SignedIn key={user.id} user={user} onIdentity={setUser} onLogout={logout} />
 }
 
 createRoot(document.getElementById('root')).render(<App />)
