@@ -24,7 +24,9 @@ function selectedCatalog(catalog, chosen) {
 export async function startServer({ store = createStore(), auth, sendReset = createMailer(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
   auth ??= await createAuth()
   try { await store.ready?.() } catch (error) { auth.close(); store.close?.(); throw error }
-  const routeAccount = authRoutes(auth, store, json, sendReset)
+  const sources = store.listSources()
+  const availableSourceIds = new Set(sources.map(source => source.id))
+  const routeAccount = authRoutes(auth, availableSourceIds, json, sendReset)
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')
@@ -36,12 +38,12 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         if (await routeAccount(path, request, response, user)) return
         if (!user) return json(response, 401, { error: 'Entre para acessar o Radar.' })
       }
-      const chosen = new Set(user?.sourceIds ?? [])
+      const chosen = new Set((user?.sourceIds ?? []).filter(id => availableSourceIds.has(id)))
       if (request.method === 'GET' && path === '/api/opportunities') {
         return json(response, 200, selectedCatalog(store.catalog(await store.read([...chosen])), chosen))
       }
       if (request.method === 'GET' && path === '/api/sources') {
-        return json(response, 200, store.listSources().filter(source => url.searchParams.get('all') === '1' || chosen.has(source.id)))
+        return json(response, 200, sources.filter(source => url.searchParams.get('all') === '1' || chosen.has(source.id)))
       }
       const sourceRoute = path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync|details))?$/)
       const sourceId = sourceRoute?.[1]

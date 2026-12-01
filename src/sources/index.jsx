@@ -77,10 +77,6 @@ function BndesView(props) {
   return <Listing {...props} title="Contratação de inovação BNDES" description="Desafios publicados para contratação de soluções inovadoras." fields={["Instrumento"]} variant="procurement" track={false} label="Desafios" />
 }
 
-function ShellView(props) {
-  return <Listing {...props} title="Pesquisa e Desenvolvimento na Shell" description="Programas e centros apresentados no portfólio institucional de P&D." fields={["Categoria"]} variant="resources" track={false} label="Iniciativas" />
-}
-
 function CpflView(props) {
   return <Listing {...props} title="Chamadas de inovação CPFL" description="Chamadas de PD&I com código, tema e documentação oficial." fields={["Tema"]} variant="challenge" track={false} label="Chamadas" />
 }
@@ -158,7 +154,6 @@ export const sourceViews = {
   anp: AnpView,
   ufrj: UfrjView,
   bndes: BndesView,
-  shell: ShellView,
   cpfl: CpflView,
   cgi: CgiView,
   ipea: IpeaView,

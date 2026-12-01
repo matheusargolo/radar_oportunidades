@@ -37,15 +37,18 @@ async function deliver(send, recipient, kind, response, json) {
   }
 }
 
-export function authRoutes(auth, store, json, sendReset) {
+export function authRoutes(auth, availableSourceIds, json, sendReset) {
   const attempts = new Map()
   const windowMs = 5 * 60 * 1000
+  const profileUser = user => user?.sourceIds
+    ? { ...user, sourceIds: user.sourceIds.filter(id => availableSourceIds.has(id)) }
+    : user
 
   return async (path, request, response, user) => {
     const method = request.method
     const token = sessionToken(request)
     if (method === 'GET' && path === '/api/session') {
-      json(response, 200, { user })
+      json(response, 200, { user: profileUser(user) })
       return true
     }
     if (method === 'POST' && path === '/api/session') {
@@ -68,7 +71,7 @@ export function authRoutes(auth, store, json, sendReset) {
         attempts.delete(address)
         await auth.logout(token)
         response.setHeader('Set-Cookie', sessionCookie(session.token))
-        json(response, 200, { user: session.user })
+        json(response, 200, { user: profileUser(session.user) })
       } else {
         json(response, 401, { error: 'Identificação ou senha incorreta.' })
       }
@@ -138,7 +141,7 @@ export function authRoutes(auth, store, json, sendReset) {
     if (method === 'PUT' && path === '/api/profile') {
       const { name } = await readBody(request)
       const updated = await auth.setName(user.id, name)
-      json(response, updated ? 200 : 400, updated ? { user: updated } : { error: 'Informe um nome válido.' })
+      json(response, updated ? 200 : 400, updated ? { user: profileUser(updated) } : { error: 'Informe um nome válido.' })
       return true
     }
     if (method === 'PUT' && path === '/api/profile/email') {
@@ -174,8 +177,7 @@ export function authRoutes(auth, store, json, sendReset) {
     }
     if (method === 'PUT' && path === '/api/profile/sources') {
       const { sourceIds } = await readBody(request)
-      const available = new Set(store.listSources().map(source => source.id))
-      if (!Array.isArray(sourceIds) || !sourceIds.length || sourceIds.length > available.size || !sourceIds.every(id => available.has(id))) {
+      if (!Array.isArray(sourceIds) || !sourceIds.length || sourceIds.length > availableSourceIds.size || !sourceIds.every(id => availableSourceIds.has(id))) {
         json(response, 400, { error: 'Escolha pelo menos uma fonte disponível.' })
       } else {
         json(response, 200, { user: await auth.setSources(user.id, [...new Set(sourceIds)]) })

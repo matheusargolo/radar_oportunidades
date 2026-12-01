@@ -19,7 +19,6 @@ import enap from './enap.js'
 import ufrj from './ufrj.js'
 import conexoes from './conexoes.js'
 import bndes from './bndes.js'
-import shell from './shell.js'
 import cpfl from './cpfl.js'
 import cgi from './cgi.js'
 import ipea from './ipea.js'
@@ -55,7 +54,6 @@ export const sources = [
   ufrj,
   conexoes,
   bndes,
-  shell,
   cpfl,
   cgi,
   ipea,
