@@ -133,12 +133,14 @@ export function createStore({
   }
 
   function sync(id) {
-    const source = byId.get(id)
-    if (id !== undefined && !source) throw new Error('Fonte desconhecida.')
-    if (!activeSyncs.has(id)) {
-      activeSyncs.set(id, download(source ? [source] : collectors).finally(() => activeSyncs.delete(id)))
+    const ids = Array.isArray(id) ? [...new Set(id)].sort() : id === undefined ? null : [id]
+    const selected = ids ? ids.map(sourceId => byId.get(sourceId)) : collectors
+    if (selected.some(source => !source)) throw new Error('Fonte desconhecida.')
+    const key = ids && JSON.stringify(ids)
+    if (!activeSyncs.has(key)) {
+      activeSyncs.set(key, download(selected).finally(() => activeSyncs.delete(key)))
     }
-    return activeSyncs.get(id)
+    return activeSyncs.get(key)
   }
 
   function sourceCatalog(snapshot, id) {

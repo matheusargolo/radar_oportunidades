@@ -3,6 +3,9 @@ import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createStore } from './store.js'
+import { createAuth, sessionToken } from './auth.js'
+import { authRoutes, sameOrigin } from './auth-routes.js'
+import { createMailer } from './mail.js'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' }
@@ -12,29 +15,45 @@ function json(response, code, value) {
   response.end(JSON.stringify(value))
 }
 
-export function startServer({ store = createStore(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
+function selectedCatalog(catalog, chosen) {
+  const items = catalog.items.filter(item => chosen.has(item.sourceId))
+  const sources = catalog.sources.filter(source => chosen.has(source.id))
+  return { items, sources, syncedAt: sources.map(source => source.syncedAt).filter(Boolean).sort().at(-1) ?? null }
+}
+
+export function startServer({ store = createStore(), auth = createAuth(), sendReset = createMailer(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
+  const routeAccount = authRoutes(auth, store, json, sendReset)
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')
       const path = decodeURIComponent(url.pathname)
+      let user
+      if (path.startsWith('/api/')) {
+        if (request.method !== 'GET' && !sameOrigin(request)) return json(response, 403, { error: 'Origem não permitida.' })
+        user = auth.user(sessionToken(request))
+        if (await routeAccount(path, request, response, user)) return
+        if (!user) return json(response, 401, { error: 'Entre para acessar o Radar.' })
+      }
+      const chosen = new Set(user?.sourceIds ?? [])
       if (request.method === 'GET' && path === '/api/opportunities') {
-        return json(response, 200, store.catalog(await store.read()))
+        return json(response, 200, selectedCatalog(store.catalog(await store.read()), chosen))
       }
       if (request.method === 'GET' && path === '/api/sources') {
-        return json(response, 200, store.listSources())
+        return json(response, 200, store.listSources().filter(source => url.searchParams.get('all') === '1' || chosen.has(source.id)))
       }
       const sourceRoute = path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync))?$/)
       const sourceId = sourceRoute?.[1]
       if (sourceId && !store.sourceCatalog(null, sourceId)) {
         return json(response, 404, { error: 'Fonte desconhecida.' })
       }
+      if (sourceId && !chosen.has(sourceId)) return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
       if (request.method === 'GET' && sourceId && !sourceRoute[2]) {
         return json(response, 200, store.sourceCatalog(await store.read(), sourceId))
       }
       if (request.method === 'POST' && (path === '/api/sync' || sourceRoute?.[2])) {
-        if (request.headers['sec-fetch-site'] === 'cross-site') return json(response, 403, { error: 'Origem não permitida.' })
+        if (!chosen.size) return json(response, 400, { error: 'Escolha fontes antes de atualizar.' })
         try {
-          const { snapshot, failures, updated } = await store.sync(sourceId)
+          const { snapshot, failures, updated } = await store.sync(sourceId ?? [...chosen])
           for (const failure of failures) console.error(`Falha em ${failure.name}: ${failure.message}`)
           const failedSources = failures.map(({ id, name }) => ({ id, name }))
           if (!updated) {
@@ -43,7 +62,7 @@ export function startServer({ store = createStore(), host = process.env.HOST || 
           if (!sourceId && url.searchParams.get('summary') === '1') {
             return json(response, 200, { updated, failedSources })
           }
-          const catalog = sourceId ? store.sourceCatalog(snapshot, sourceId) : store.catalog(snapshot)
+          const catalog = sourceId ? store.sourceCatalog(snapshot, sourceId) : selectedCatalog(store.catalog(snapshot), chosen)
           return json(response, 200, { ...catalog, failedSources })
         } catch (error) {
           console.error('Falha na sincronização:', error.message)
@@ -54,7 +73,7 @@ export function startServer({ store = createStore(), host = process.env.HOST || 
         const snapshot = await store.read()
         if (!snapshot) return json(response, 404, { error: 'Ainda não há uma cópia local.' })
         response.setHeader('Content-Disposition', 'attachment; filename="radar-oportunidades.json"')
-        return json(response, 200, snapshot)
+        return json(response, 200, { ...snapshot, sources: Object.fromEntries(Object.entries(snapshot.sources).filter(([id]) => chosen.has(id))) })
       }
       const file = resolve(dist, `.${path === '/' ? '/index.html' : path}`)
       if (request.method !== 'GET' || !file.startsWith(dist + sep) || !mime[extname(file)]) {
@@ -67,10 +86,12 @@ export function startServer({ store = createStore(), host = process.env.HOST || 
       response.writeHead(200, { 'Content-Type': mime[extname(file)] })
       response.end(content)
     } catch (error) {
+      if (error.statusCode) return json(response, error.statusCode, { error: error.message })
       console.error(error.message)
       json(response, error instanceof URIError ? 400 : 500, { error: 'Não foi possível acessar os dados locais.' })
     }
   })
+  server.on('close', () => auth.close())
   return server.listen(port, host, () => console.log(`Radar de Oportunidades em http://${host}:${server.address().port}`))
 }
 

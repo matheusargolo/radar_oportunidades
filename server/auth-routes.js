@@ -1,0 +1,136 @@
+import { sessionCookie, sessionToken } from './auth.js'
+
+async function readBody(request) {
+  if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || '')) {
+    throw Object.assign(new Error('Envie os dados em JSON.'), { statusCode: 415 })
+  }
+  const chunks = []
+  let bytes = 0
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    bytes += chunk.length
+    if (bytes > 8192) {
+      request.resume()
+      throw Object.assign(new Error('Dados excedem o tamanho permitido.'), { statusCode: 413 })
+    }
+    chunks.push(chunk)
+  }
+  try {
+    const body = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    if (body && typeof body === 'object' && !Array.isArray(body)) return body
+  } catch {}
+  throw Object.assign(new Error('Dados inválidos.'), { statusCode: 400 })
+}
+
+export function sameOrigin(request) {
+  if (request.headers['sec-fetch-site'] === 'cross-site') return false
+  const origin = request.headers.origin
+  if (!origin) return true
+  try { return new URL(origin).host === request.headers.host } catch { return false }
+}
+
+export function authRoutes(auth, store, json, sendReset) {
+  const attempts = new Map()
+  const windowMs = 5 * 60 * 1000
+
+  return async (path, request, response, user) => {
+    const method = request.method
+    const token = sessionToken(request)
+    if (method === 'GET' && path === '/api/session') {
+      json(response, 200, { user })
+      return true
+    }
+    if (method === 'POST' && path === '/api/session') {
+      const now = Date.now()
+      for (const [key, entry] of attempts) if (entry.until <= now) attempts.delete(key)
+      const address = 'login:' + request.socket.remoteAddress
+      const attempt = attempts.get(address) || { count: 0, until: now + windowMs }
+      if (attempt.count >= 12) {
+        response.setHeader('Retry-After', String(Math.ceil((attempt.until - now) / 1000)))
+        json(response, 429, { error: 'Muitas tentativas. Aguarde alguns minutos.' })
+        return true
+      }
+      const { login, password } = await readBody(request)
+      attempt.count++
+      attempts.set(address, attempt)
+      const session = await auth.login(login, password)
+      if (session) {
+        attempts.delete(address)
+        auth.logout(token)
+        response.setHeader('Set-Cookie', sessionCookie(session.token))
+        json(response, 200, { user: session.user })
+      } else {
+        json(response, 401, { error: 'Identificação ou senha incorreta.' })
+      }
+      return true
+    }
+    if (method === 'DELETE' && path === '/api/session') {
+      auth.logout(token)
+      response.setHeader('Set-Cookie', sessionCookie())
+      json(response, 200, { user: null })
+      return true
+    }
+    if (method === 'POST' && path === '/api/recovery') {
+      const { email } = await readBody(request)
+      const key = 'recovery:' + request.socket.remoteAddress
+      const now = Date.now()
+      for (const [id, entry] of attempts) if (entry.until <= now) attempts.delete(id)
+      const attempt = attempts.get(key) || { count: 0, until: now + windowMs }
+      if (attempt.count >= 6) {
+        json(response, 429, { error: 'Muitos pedidos. Aguarde alguns minutos.' })
+      } else if (!sendReset) {
+        json(response, 503, { error: 'A recuperação por e-mail ainda não está configurada nesta instalação.' })
+      } else {
+        attempt.count++
+        attempts.set(key, attempt)
+        const reset = auth.issueReset(email)
+        if (reset) void sendReset(reset).catch(() => console.error('Falha no envio do e-mail de recuperação.'))
+        json(response, 202, { ok: true })
+      }
+      return true
+    }
+    if (method === 'POST' && path === '/api/recovery/reset') {
+      const { token, password } = await readBody(request)
+      if (await auth.resetPassword(token, password)) json(response, 200, { ok: true })
+      else json(response, 400, { error: 'Link inválido ou expirado, ou senha fora dos limites de 14 a 128 caracteres.' })
+      return true
+    }
+    if (!user) return false
+    if (method === 'PUT' && path === '/api/profile/sources') {
+      const { sourceIds } = await readBody(request)
+      const available = new Set(store.listSources().map(source => source.id))
+      if (!Array.isArray(sourceIds) || !sourceIds.length || sourceIds.length > available.size || !sourceIds.every(id => available.has(id))) {
+        json(response, 400, { error: 'Escolha pelo menos uma fonte disponível.' })
+      } else {
+        json(response, 200, { user: auth.setSources(user.id, [...new Set(sourceIds)]) })
+      }
+      return true
+    }
+    if (method === 'PUT' && path === '/api/profile/password') {
+      const { oldPassword, password } = await readBody(request)
+      if (await auth.changePassword(user.id, oldPassword, password, token)) {
+        json(response, 200, { ok: true })
+      } else {
+        json(response, 400, { error: 'Confira a senha atual e use de 14 a 128 caracteres na nova senha.' })
+      }
+      return true
+    }
+    const account = path.match(/^\/api\/admin\/users(?:\/(\d+))?$/)
+    if (account) {
+      if (user.role !== 'admin') {
+        json(response, 403, { error: 'Acesso reservado a administradores.' })
+      } else if (method === 'GET' && !account[1]) {
+        json(response, 200, { users: auth.listUsers() })
+      } else if (method === 'PATCH' && account[1]) {
+        const { action } = await readBody(request)
+        if (auth.changeAccess(user.id, Number(account[1]), action)) json(response, 200, { users: auth.listUsers() })
+        else json(response, 400, { error: 'A alteração não pôde ser aplicada a essa conta.' })
+      } else if (method === 'POST' && !account[1]) {
+        const { email, name } = await readBody(request)
+        const result = await auth.createResearcher(email, name)
+        json(response, result.code || 201, result)
+      } else return false
+      return true
+    }
+    return false
+  }
+}

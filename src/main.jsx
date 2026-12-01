@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CircleAlert, Download, Radar, RefreshCw } from 'lucide-react'
+import { CircleAlert, Download, LogOut, RefreshCw, UserRound } from 'lucide-react'
 import { api } from './api.js'
 import { sourceViews } from './sources/index.jsx'
+import { Brand, Login, Profile } from './account.jsx'
 import './styles.css'
+import './account.css'
 import './sources/sources.css'
 
 const empty = { items: [], syncedAt: null }
@@ -51,7 +53,7 @@ function SourceTab({ source, revision, updatingAll }) {
   return <View {...{ source, catalog, loading, syncing: syncing || updatingAll, error, onSync }} />
 }
 
-function App() {
+function Catalog({ onProfile, onLogout }) {
   const [sources, setSources] = useState(null)
   const [selectedId, setSelectedId] = useState(selectedHash)
   const [revision, setRevision] = useState(0)
@@ -83,10 +85,12 @@ function App() {
   return <>
     <header className="topbar">
       <div className="shell topbar-content">
-        <div className="brand"><span className="brand-icon"><Radar size={22} /></span><span>Radar <strong>de Oportunidades</strong></span></div>
+        <Brand />
         <div className="global-actions">
-          <a href="/api/backup" className="global-backup" aria-label="Baixar backup completo"><Download size={16} /><span>Backup</span></a>
-          <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar todas'}</button>
+          <a href="/api/backup" className="global-backup" aria-label="Baixar backup das minhas fontes"><Download size={16} /><span>Backup</span></a>
+          <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}</button>
+          <button className="update-all" onClick={onProfile}><UserRound size={16} /> Meu perfil</button>
+          <button className="global-backup sign-out" onClick={onLogout}><LogOut size={16} /> Sair</button>
         </div>
       </div>
     </header>
@@ -107,9 +111,52 @@ function App() {
         {result.error || `${result.updated} fontes atualizadas.`}
         {result.failed?.length > 0 && ' Falha em: ' + result.failed.map(source => source.name).join(', ') + '.'}
       </p>}
+      {sources?.length === 0 && <p className="source-empty">Escolha fontes em Meu perfil para começar.</p>}
       {active && <SourceTab key={active.id} source={active} revision={revision} updatingAll={updatingAll} />}
     </main>
   </>
+}
+
+const recoveryToken = () => new URLSearchParams(window.location.hash.slice(1)).get('redefinir')
+
+function App() {
+  const [user, setUser] = useState(undefined)
+  const [profile, setProfile] = useState(false)
+  const [token, setToken] = useState(recoveryToken)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    const onHash = () => setToken(recoveryToken())
+    const onExpired = () => setUser(null)
+    window.addEventListener('hashchange', onHash)
+    window.addEventListener('radar-session-ended', onExpired)
+    api('session').then(data => setUser(data.user)).catch(failure => setError(failure.message))
+    return () => {
+      window.removeEventListener('hashchange', onHash)
+      window.removeEventListener('radar-session-ended', onExpired)
+    }
+  }, [])
+
+  async function logout() {
+    try {
+      await api('session', 'DELETE')
+      setProfile(false)
+      setUser(null)
+    } catch (failure) { setError(failure.message) }
+  }
+
+  function finishReset() {
+    if (token) window.history.replaceState(null, '', window.location.pathname)
+    setToken(null)
+    if (token) api('session').then(data => setUser(data.user)).catch(() => setUser(null))
+  }
+
+  if (error) return <main className="shell"><p className="notice" role="alert">{error}</p><button className="account-link" onClick={() => window.location.reload()}>Tentar novamente</button></main>
+  if (user === undefined) return <main className="shell"><p className="source-empty" role="status">Carregando acesso…</p></main>
+  if (!user || token) return <Login token={token} onLogin={setUser} onBack={finishReset} />
+  if (profile || !user.sourceIds?.length) return <Profile key={user.id} user={user} onClose={() => setProfile(false)} onLogout={logout}
+    onSaved={updated => { setUser(updated); setProfile(false) }} />
+  return <Catalog key={user.id} onProfile={() => setProfile(true)} onLogout={logout} />
 }
 
 createRoot(document.getElementById('root')).render(<App />)

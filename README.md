@@ -12,7 +12,7 @@ Abra http://localhost:3000. Os dados ficam no volume `radar_oportunidades_data`.
 
 ## Rodar sem Docker
 
-Use Node.js 22.12 ou mais recente.
+Use Node.js 22.13 ou mais recente.
 
 ```sh
 npm ci
@@ -21,6 +21,20 @@ npm start
 ```
 
 Abra http://localhost:3000. Para desenvolvimento com recarregamento automático, use `npm run dev` e abra http://localhost:5173. A API de desenvolvimento usa a porta 3000.
+
+## Contas e recuperação de senha
+
+Crie a primeira conta administradora com o e-mail e nome da pessoa responsável. A senha inicial gerada é exibida uma vez.
+
+```sh
+docker compose exec app node server/admin.js admin@example.test "Nome do administrador"
+```
+
+Na execução direta, use `npm run admin:create -- admin@example.test "Nome do administrador"`. As contas, preferências e sessões ficam em `accounts.sqlite` no diretório de dados. O arquivo JSON de oportunidades guarda apenas dados do catálogo.
+
+No primeiro acesso, cada pessoa escolhe as fontes em **Meu perfil**. Administradores e pesquisadores consultam, atualizam e exportam as próprias fontes. Em **Gestão de usuários**, a administração cria pesquisadores, promove, altera o perfil de outros administradores, suspende e reativa contas. A suspensão encerra as sessões existentes.
+
+No Docker local, use **Esqueci minha senha** e abra [Mailpit](http://localhost:8025) para ler o link. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
 
 ## Importar e atualizar
 

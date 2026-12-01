@@ -1,6 +1,6 @@
 # Manutenção com Codex
 
-Use o [README](README.md) para instalar e rodar. Use Node.js 22.12 ou mais recente. No PowerShell, prefira `npm.cmd` quando a execução de scripts estiver bloqueada.
+Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recente. No PowerShell, prefira `npm.cmd` quando a execução de scripts estiver bloqueada.
 
 ## Mapa do código
 
@@ -13,6 +13,12 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.12 ou mais recen
 | `server/store.js` | Orquestração das fontes, compatibilidade do JSON, validação e gravação atômica |
 | `server/index.js`, `server/sync.js` | API, exportação, arquivos do build e sincronização via CLI |
 | `test/opportunities.test.js` | Testes offline de prazos, backup e falhas parciais |
+
+## Contas
+
+- `server/auth.js` usa SQLite no diretório de dados para contas, sessões, permissões e preferências. As rotas ficam em `server/auth-routes.js` e a interface em `src/account.jsx`.
+- Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões e links de recuperação fora dos logs e do Git.
+- Ambos os papéis consultam as próprias fontes. As rotas de gestão exigem administrador. A suspensão invalida as sessões e os links de recuperação ativos.
 
 ## Fontes cadastradas
 
