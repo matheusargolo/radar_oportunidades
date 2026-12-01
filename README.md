@@ -61,7 +61,7 @@ No Docker local, abra [Mailpit](http://localhost:8025) para ler convites, confir
 
 ## Importar e atualizar
 
-Na primeira abertura de uma fonte, o Radar lê a cópia salva e consulta o portal apenas se essa cópia ainda não existir. Durante o acesso, trocar de aba reutiliza o catálogo já carregado. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar minhas fontes** para atualizar as fontes do perfil. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
+Na primeira abertura de uma fonte, o Radar lê a cópia salva e consulta o portal apenas se essa cópia ainda não existir. O navegador guarda os catálogos visitados para reutilizá-los ao trocar de aba ou reabrir a página com o mesmo acesso. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar minhas fontes** para atualizar as fontes do perfil. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
 
 Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A disponibilidade combina a indicação de abertura de cada fonte com o prazo informado. O painel usa o horário de Brasília para datas sem hora.
 

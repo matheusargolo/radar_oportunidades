@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CircleAlert, Compass, Download, LogOut, RefreshCw, UserRound } from 'lucide-react'
 import { api } from './api.js'
+import { clearSavedCatalogs } from './catalog-storage.js'
 import { useSourceCatalogs } from './source-catalogs.js'
 import { sourceViews } from './sources/index.jsx'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
@@ -23,7 +24,7 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
 
   useEffect(() => {
     if (!entry || (entry.stale && !entry.loading && !entry.syncing)) {
-      request(id, { explore, collectIfMissing: !entry && !updatingAll })
+      request(id, { explore, readSaved: !entry, collectIfMissing: !entry && !updatingAll })
     }
   }, [id, entry, explore, request, updatingAll])
 
@@ -155,7 +156,7 @@ function accountAction() {
 function SignedIn({ user, onIdentity, onLogout }) {
   const [profile, setProfile] = useState(false)
   const [exploring, setExploring] = useState(false)
-  const catalogs = useSourceCatalogs()
+  const catalogs = useSourceCatalogs(user.id)
 
   if (exploring) return <Explorer catalogs={catalogs} onClose={() => setExploring(false)} />
   if (profile || !user.sourceIds?.length) return <Profile user={user} onClose={() => setProfile(false)} onLogout={onLogout} onExplore={() => setExploring(true)} onIdentity={onIdentity}
@@ -179,6 +180,10 @@ function App() {
       window.removeEventListener('radar-session-ended', onExpired)
     }
   }, [])
+
+  useEffect(() => {
+    if (user === null) clearSavedCatalogs()
+  }, [user])
 
   async function logout() {
     try {

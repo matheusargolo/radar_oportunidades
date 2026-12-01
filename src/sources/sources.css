@@ -80,7 +80,6 @@ body:has(.opportunity-dialog[open]){overflow:hidden}
 }
 .source-empty{margin:18px 0;padding:20px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#4a655b}
 .source-more{margin-top:16px;background:white;color:var(--accent)}
-.petrobras-view .filters{grid-template-columns:minmax(190px,1fr) repeat(2,minmax(155px,200px))}
 .explore-controls{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-top:18px;padding:20px 24px;border:1px solid var(--line);border-radius:16px;background:#fff}
 .explore-controls h1{font-size:clamp(1.8rem, 3vw, 2.5rem);margin-bottom:6px}
 .explore-controls p{color:var(--muted);margin:0;line-height:1.45}
@@ -94,9 +93,6 @@ body:has(.opportunity-dialog[open]){overflow:hidden}
   .source-actions{align-items:flex-start}
   .source-bar-inner{gap:8px}
   .source-bar select{max-width:112px;font-size:.78rem}
-  .petrobras-view .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .petrobras-view .filters .select-wrap:last-child{grid-column:auto}
-  .petrobras-view .filters .search{grid-column:1/-1}
 }
 @media(max-width:520px){
   .topbar-content{gap:8px;height:auto;min-height:56px;flex-wrap:wrap;padding-block:8px}
