@@ -39,17 +39,23 @@ export function cloudCatalog(options) {
     await ready()
     for (const source of sources) {
       const compressed = gzipSync(JSON.stringify(source))
-      const statements = [{ sql: 'DELETE FROM radar_catalog_chunks WHERE source_id = ?', args: [source.id] }]
+      const noNewerSnapshot = 'NOT EXISTS (SELECT 1 FROM radar_catalog WHERE source_id = ? AND synced_at > ?)'
+      const version = [source.id, source.syncedAt]
+      const statements = [{
+        sql: 'DELETE FROM radar_catalog_chunks WHERE source_id = ? AND ' + noNewerSnapshot,
+        args: [source.id, ...version],
+      }]
       for (let offset = 0; offset < compressed.length; offset += chunkSize) {
         statements.push({
-          sql: 'INSERT INTO radar_catalog_chunks VALUES (?, ?, ?)',
-          args: [source.id, offset / chunkSize, compressed.subarray(offset, offset + chunkSize)],
+          sql: 'INSERT INTO radar_catalog_chunks SELECT ?, ?, ? WHERE ' + noNewerSnapshot,
+          args: [source.id, offset / chunkSize, compressed.subarray(offset, offset + chunkSize), ...version],
         })
       }
-      await db.transaction(async tx => {
-        const update = await tx.run('INSERT INTO radar_catalog VALUES (?, ?) ON CONFLICT(source_id) DO UPDATE SET synced_at = excluded.synced_at WHERE radar_catalog.synced_at <= excluded.synced_at', source.id, source.syncedAt)
-        if (update.changes) await tx.batch(statements)
+      statements.push({
+        sql: 'INSERT INTO radar_catalog VALUES (?, ?) ON CONFLICT(source_id) DO UPDATE SET synced_at = excluded.synced_at WHERE radar_catalog.synced_at <= excluded.synced_at',
+        args: version,
       })
+      await db.batch(statements)
     }
   }
 
