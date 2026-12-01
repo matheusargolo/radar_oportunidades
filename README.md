@@ -32,6 +32,8 @@ Use **Baixar backup** para exportar o catálogo em JSON. O arquivo local padrão
 
 ## Adicionar uma fonte
 
+As próximas integrações e os links dos portais estão na [mapa de portais e pontos de coleta](docs/fontes.md).
+
 1. Crie um módulo em `server/sources/` com o contrato descrito no [AGENTS.md](AGENTS.md).
 2. Registre o coletor em `server/sources/index.js`.
 3. Cubra o normalizador e a paginação da fonte com testes offline e execute `npm test` e `npm run build`.

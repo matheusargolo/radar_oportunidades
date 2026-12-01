@@ -14,15 +14,17 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.12 ou mais recen
 | `server/index.js`, `server/sync.js` | API, exportação, arquivos do build e sincronização via CLI |
 | `test/opportunities.test.js` | Testes offline de prazos, backup e falhas parciais |
 
-## Contrato de um coletor
+## Fontes planejadas
 
-A próxima fonte planejada é a de editais da FAPERJ. Use um módulo próprio em `server/sources/faperj.js` e confirme a listagem pública, a paginação e os estados dos editais antes de registrá-lo.
+A FAPERJ é a próxima integração. Use um módulo próprio em `server/sources/faperj.js`. Consulte o [mapa de portais e pontos de coleta](docs/fontes.md) antes de registrar novos coletores.
+
+## Contrato de um coletor
 
 Cada módulo em `server/sources/` exporta um objeto com `id` estável, `name` para exibição, `url` pública e uma função assíncrona `collect({ fetch })`. Registre o objeto na lista em `server/sources/index.js`. Use um identificador distinto para cada fonte. O `fetch` injetado permite testes sem rede.
 
 A coleta devolve `{ items, records }`. Cada item tem `id`, `code`, `title`, `objective`, `statusLabel`, `deadline` e `url` como strings, além de `submissionsOpen` como booleano. Use strings vazias para campos opcionais. Preserve IDs estáveis e únicos dentro da fonte. Use o link público individual da oportunidade. O servidor acrescenta `sourceId` ao catálogo entregue à interface. Em `records`, salve os registros de origem em formato JSON.
 
-O coletor resolve paginação, extração e tradução do status oficial. Quando a fonte oferece um timestamp com fuso, preserve-o. Para dia sem hora, use `AAAA-MM-DD`. Em caso de erro de rede, falha de parse ou parte da listagem indisponível, lance um erro para preservar a cópia anterior. Retorne uma lista vazia quando a própria fonte confirmar que o catálogo está vazio. Use limites de tempo nas requisições e registros sintéticos nos testes. O SIGITEC devolve uma lista completa em JSON. Seu `nodeBackend` define o caminho público dos detalhes e o status `A` indica abertura.
+Cada coletor implementa a extração, a paginação, a leitura de prazos e a tradução do status para a estrutura da sua fonte. APIs documentadas, HTML e documentos podem exigir abordagens diferentes. O catálogo compartilha o contrato, a validação e a persistência. Quando a fonte oferece um timestamp com fuso, preserve-o. Para dia sem hora, use `AAAA-MM-DD`. Em caso de erro de rede, falha de parse ou parte da listagem indisponível, lance um erro para preservar a cópia anterior. Retorne uma lista vazia quando a própria fonte confirmar que o catálogo está vazio. Use limites de tempo nas requisições e registros sintéticos nos testes. O SIGITEC devolve uma lista completa em JSON. Seu `nodeBackend` define o caminho público dos detalhes e o status `A` indica abertura.
 
 ## Persistência e verificação
 
