@@ -15,20 +15,36 @@ function json(response, code, value) {
 export function startServer({ store = createStore(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
   const server = createServer(async (request, response) => {
     try {
-      const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
+      const url = new URL(request.url, 'http://localhost')
+      const path = decodeURIComponent(url.pathname)
       if (request.method === 'GET' && path === '/api/opportunities') {
         return json(response, 200, store.catalog(await store.read()))
       }
-      if (request.method === 'POST' && path === '/api/sync') {
+      if (request.method === 'GET' && path === '/api/sources') {
+        return json(response, 200, store.listSources())
+      }
+      const sourceRoute = path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync))?$/)
+      const sourceId = sourceRoute?.[1]
+      if (sourceId && !store.sourceCatalog(null, sourceId)) {
+        return json(response, 404, { error: 'Fonte desconhecida.' })
+      }
+      if (request.method === 'GET' && sourceId && !sourceRoute[2]) {
+        return json(response, 200, store.sourceCatalog(await store.read(), sourceId))
+      }
+      if (request.method === 'POST' && (path === '/api/sync' || sourceRoute?.[2])) {
         if (request.headers['sec-fetch-site'] === 'cross-site') return json(response, 403, { error: 'Origem não permitida.' })
         try {
-          const { snapshot, failures, updated } = await store.sync()
+          const { snapshot, failures, updated } = await store.sync(sourceId)
           for (const failure of failures) console.error(`Falha em ${failure.name}: ${failure.message}`)
           const failedSources = failures.map(({ id, name }) => ({ id, name }))
           if (!updated) {
-            return json(response, 502, { error: `Nenhuma fonte foi atualizada. ${failedSources.map(source => source.name).join(', ')}`.trim(), failedSources })
+            return json(response, 502, { error: sourceId ? 'Não foi possível atualizar esta fonte.' : 'Nenhuma fonte foi atualizada.', failedSources })
           }
-          return json(response, 200, { ...store.catalog(snapshot), failedSources })
+          if (!sourceId && url.searchParams.get('summary') === '1') {
+            return json(response, 200, { updated, failedSources })
+          }
+          const catalog = sourceId ? store.sourceCatalog(snapshot, sourceId) : store.catalog(snapshot)
+          return json(response, 200, { ...catalog, failedSources })
         } catch (error) {
           console.error('Falha na sincronização:', error.message)
           return json(response, 500, { error: 'Não foi possível salvar a atualização do catálogo.' })

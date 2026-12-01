@@ -43,7 +43,9 @@ export function createStore({
   const folder = resolve(directory)
   const file = join(folder, 'opportunities.json')
   const lockFile = join(folder, 'opportunities.lock')
-  let activeSync
+  const byId = new Map(collectors.map(source => [source.id, source]))
+  const activeSyncs = new Map()
+  const activeCollections = new Map()
 
   async function read() {
     try {
@@ -91,28 +93,47 @@ export function createStore({
     }
   }
 
-  async function download() {
-    const results = await Promise.allSettled(collectors.map(async source => {
-      const { items, records } = await source.collect({ fetch: fetchList })
-      validateItems(items)
-      return { ...sourceInfo(source), syncedAt: now().toISOString(), items, records }
-    }))
+  function collect(source) {
+    if (!activeCollections.has(source.id)) {
+      const pending = Promise.resolve().then(async () => {
+        const { items, records } = await source.collect({ fetch: fetchList })
+        validateItems(items)
+        return { ...sourceInfo(source), syncedAt: now().toISOString(), items, records }
+      }).finally(() => activeCollections.delete(source.id))
+      activeCollections.set(source.id, pending)
+    }
+    return activeCollections.get(source.id)
+  }
+
+  async function download(selected) {
+    const results = await Promise.allSettled(selected.map(collect))
     const successes = []
     const failures = []
     for (const [index, result] of results.entries()) {
       if (result.status === 'fulfilled') {
         successes.push(result.value)
       } else {
-        failures.push({ ...sourceInfo(collectors[index]), message: result.reason?.message ?? String(result.reason) })
+        failures.push({ ...sourceInfo(selected[index]), message: result.reason?.message ?? String(result.reason) })
       }
     }
     const snapshot = successes.length ? await merge(successes) : await read()
     return { snapshot, failures, updated: successes.length }
   }
 
-  function sync() {
-    activeSync ??= download().finally(() => { activeSync = undefined })
-    return activeSync
+  function sync(id) {
+    const source = byId.get(id)
+    if (id !== undefined && !source) throw new Error('Fonte desconhecida.')
+    if (!activeSyncs.has(id)) {
+      activeSyncs.set(id, download(source ? [source] : collectors).finally(() => activeSyncs.delete(id)))
+    }
+    return activeSyncs.get(id)
+  }
+
+  function sourceCatalog(snapshot, id) {
+    const source = byId.get(id)
+    if (!source) return null
+    const saved = Object.hasOwn(snapshot?.sources ?? {}, id) ? snapshot.sources[id] : null
+    return { ...sourceInfo(source), items: saved?.items ?? [], syncedAt: saved?.syncedAt ?? null }
   }
 
   function catalog(snapshot) {
@@ -126,5 +147,5 @@ export function createStore({
     }
   }
 
-  return { read, sync, catalog, file }
+  return { read, sync, catalog, sourceCatalog, listSources: () => collectors.map(sourceInfo), file }
 }

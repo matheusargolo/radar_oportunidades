@@ -1,6 +1,7 @@
 import { petrobras } from './petrobras.js'
+import erasmus from './erasmus.js'
 
-export const sources = [petrobras]
+export const sources = [petrobras, erasmus]
 
 export function sourceInfo({ id, name, url }) {
   return { id, name, url }
