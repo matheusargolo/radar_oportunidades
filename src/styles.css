@@ -62,6 +62,7 @@ h2{font-size:1.45rem;letter-spacing:-.035em;margin:0;color:var(--dark)}
 .select-wrap select{appearance:none;padding-inline:39px 32px;cursor:pointer;white-space:nowrap;text-overflow:ellipsis}
 @supports (appearance:base-select){
   .select-wrap select,.select-wrap select::picker(select){appearance:base-select}
+  .select-wrap select{display:flex;align-items:center}
   .select-wrap select::picker-icon{display:none}
   .select-wrap select::picker(select){
     inline-size:max-content;min-inline-size:anchor-size(width);max-inline-size:min(22rem,calc(100vw - 28px));

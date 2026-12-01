@@ -3,7 +3,9 @@ import { Check, LogOut, Radar, Search } from 'lucide-react'
 import { api } from './api.js'
 import { orderSources } from './source-order.js'
 
-const roleName = role => role === 'admin' ? 'Administrador' : 'Pesquisador'
+function AccountRole({ role }) {
+  return role === 'admin' ? <span className="account-role-admin">Administrador</span> : 'Pesquisador'
+}
 
 export function Brand() {
   return <div className="brand"><span className="brand-icon"><Radar size={22} /></span><span>Radar <strong>de Oportunidades</strong></span></div>
@@ -216,8 +218,8 @@ function Users({ user }) {
       <h3>Convites</h3>
       <ul className="user-list">
         {invitations.map(invite => <li key={invite.login}>
-          <div><strong>{invite.name}</strong><span>{invite.login}</span></div>
-          <span>{invite.expiresAt > Date.now() ? 'Válido até ' + new Date(invite.expiresAt).toLocaleString('pt-BR') : 'Expirado'}</span>
+          <div className="user-name"><strong>{invite.name}</strong><span>{invite.login}</span></div>
+          <span className="user-status user-invitation-status">{invite.expiresAt > Date.now() ? 'Válido até ' + new Date(invite.expiresAt).toLocaleString('pt-BR') : 'Expirado'}</span>
           <div className="user-actions"><button className="account-link" disabled={busy} onClick={() => manageInvite(invite, true)}>Reenviar</button><button className="account-link" disabled={busy} onClick={() => manageInvite(invite, false)}>Cancelar convite</button></div>
         </li>)}
       </ul>
@@ -225,8 +227,9 @@ function Users({ user }) {
     <h3>Contas</h3>
     <ul className="user-list">
       {users.map(account => <li key={account.id}>
-        <div><strong>{account.name}</strong><span>{account.login}</span></div>
-        <span>{roleName(account.role)} · {account.disabled ? 'Suspenso' : account.pending ? 'Aguardando aprovação' : 'Ativo'}</span>
+        <div className="user-name"><strong>{account.name}</strong><span>{account.login}</span></div>
+        <span className="user-role"><AccountRole role={account.role} /></span>
+        <span className="user-status">{account.disabled ? 'Suspenso' : account.pending ? 'Aguardando aprovação' : 'Ativo'}</span>
         {account.id !== user.id && <div className="user-actions">
           {account.pending && !account.disabled && <button className="account-link" disabled={busy} onClick={() => change(account, 'approve')}>Aprovar cadastro</button>}
           {!account.disabled && !account.pending && <button className="account-link" disabled={busy} onClick={() => change(account, account.role === 'admin' ? 'demote' : 'promote')}>{account.role === 'admin' ? 'Tornar pesquisador' : 'Promover a admin'}</button>}
@@ -245,7 +248,7 @@ export function Profile({ user, onSaved, onIdentity, onExplore, onClose, onLogou
       <button className="update-all" onClick={onLogout}><LogOut size={16} /> Sair</button>
     </div></div></header>
     <main className="shell account-page">
-      <p className="account-identity">{user.name} · {roleName(user.role)}</p>
+      <p className="account-identity">{user.name} · <AccountRole role={user.role} /></p>
       <h1>Meu perfil</h1>
       <ProfileDetails user={user} onUpdate={onIdentity} />
       <Sources user={user} onSaved={onSaved} />
