@@ -2,8 +2,8 @@ import { loadBuffer } from 'cheerio'
 
 export const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim()
 
-export async function page(fetch, url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(18_000) })
+export async function page(fetch, url, { timeout = 18_000, redirect = 'follow' } = {}) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(timeout), redirect })
   if (!response.ok) throw new Error(`A origem respondeu com HTTP ${response.status}.`)
   const charset = response.headers.get('content-type')?.match(/charset=([^;\s]+)/i)?.[1].replace(/^["']|["']$/g, '')
   const $ = loadBuffer(Buffer.from(await response.arrayBuffer()), {
@@ -44,17 +44,18 @@ export function withinWindow(deadline, start) {
 }
 
 export function opportunity(fields) {
-  const { url, code = '', deadline = '', submissionsOpen, statusLabel, details, ...rest } = fields
+  const { url, code = '', deadline = '', submissionsOpen, statusLabel, details, links, ...rest } = fields
   return {
     id: clean(fields.id || code || url),
     code: clean(code),
     title: clean(rest.title),
-    objective: clean(rest.objective),
+    objective: String(rest.objective ?? '').split(/\r?\n/).map(clean).filter(Boolean).join('\n'),
     statusLabel: clean(statusLabel || (submissionsOpen ? 'Inscrições abertas' : deadline && !withinWindow(deadline) ? 'Inscrições encerradas' : 'Consulte o edital')),
     deadline: clean(deadline),
     submissionsOpen: submissionsOpen === true,
     url,
     ...(details ? { details } : {}),
+    ...(links?.length ? { links } : {}),
   }
 }
 
@@ -66,6 +67,16 @@ export function result(entries, { allowEmpty = false } = {}) {
   })).values()]
   if (!items.length && !allowEmpty) throw new Error('A listagem esperada não foi encontrada.')
   return { items, records }
+}
+
+export function documentLinks($, nodes, base) {
+  const documents = nodes.toArray().flatMap(node => {
+    const anchor = $(node)
+    const url = link(anchor.attr('href'), base)
+    const label = clean(anchor.text()) || clean(anchor.attr('aria-label') || anchor.attr('title'))
+    return url && label ? [[url, { url, label }]] : []
+  })
+  return [...new Map(documents).values()]
 }
 
 export function directLinks($, nodes, base, match, extract = () => ({})) {

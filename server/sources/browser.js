@@ -10,14 +10,14 @@ const candidates = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ]
 
-export async function publicBrowser(url, read) {
+export async function publicBrowser(url, read, { timeout = 22_000 } = {}) {
   const executablePath = candidates.find(candidate => candidate && existsSync(candidate))
   if (!executablePath) throw new Error('Chromium não encontrado. Defina RADAR_CHROME.')
   const browser = await chromium.launch({ executablePath, headless: true, timeout: 20_000 })
   try {
     const page = await browser.newPage({ locale: 'pt-BR' })
     page.setDefaultTimeout(16_000)
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 22_000 })
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout })
     return await read(page)
   } finally {
     await browser.close()

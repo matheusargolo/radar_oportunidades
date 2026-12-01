@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { CircleAlert, Compass, Download, LogOut, RefreshCw, UserRound } from 'lucide-react'
 import { api } from './api.js'
 import { sourceViews } from './sources/index.jsx'
+import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
 import { Brand, Login, Profile } from './account.jsx'
 import './styles.css'
 import './account.css'
@@ -13,6 +14,7 @@ const selectedHash = () => window.location.hash.slice(1)
 
 function SourceTab({ source, revision, updatingAll, explore }) {
   const [catalog, setCatalog] = useState(empty)
+  const [detail, setDetail] = useState(null)
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState('')
@@ -51,7 +53,18 @@ function SourceTab({ source, revision, updatingAll, explore }) {
   if (!View) {
     return <div className="source-empty"><h1>{source.name}</h1><p>A visualização desta fonte está em preparação.</p><a className="backup" href={source.url}>Visitar portal</a></div>
   }
-  return <View {...{ source, catalog, loading, syncing: syncing || updatingAll, error, onSync, explore }} />
+  function onDetails(item, presentation) {
+    setDetail({ item, ...presentation })
+  }
+
+  const detailPath = detail && catalog.canLoadDetails
+    ? path + '/details?' + new URLSearchParams({ item: detail.item.id, ...(explore && { explore: '1' }) })
+    : null
+
+  return <>
+    <View {...{ source, catalog, loading, syncing: syncing || updatingAll, error, onSync, explore, onDetails }} />
+    {detail && <OpportunityDialog source={source} detailPath={detailPath} {...detail} onClose={() => setDetail(null)} />}
+  </>
 }
 
 function Catalog({ onProfile, onExplore, onLogout }) {

@@ -1,20 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, CalendarDays, CircleAlert, Search } from 'lucide-react'
+import { CalendarDays, ChevronRight, CircleAlert, Search } from 'lucide-react'
 import { acceptsProposal, displayDeadline, deadlineDay } from '../../server/opportunities.js'
 import { SourceHeading } from './heading.jsx'
 
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const quantity = new Intl.NumberFormat('pt-BR')
 
-function Detail({ label, value }) {
-  if (Array.isArray(value)) {
-    const items = value.filter(Boolean)
-    return items.length ? <details><summary>{label}</summary><ul>{items.map((line, index) => <li key={index}>{line}</li>)}</ul></details> : null
-  }
-  return value ? <div className="record-detail"><dt>{label}</dt><dd>{value}</dd></div> : null
-}
-
-export function Listing({ source, catalog, loading, syncing, error, onSync, title, description, fields = [], variant = 'calls', track = true, label = 'Registros' }) {
+export function Listing({ source, catalog, loading, syncing, error, onSync, onDetails, title, description, fields = [], variant = 'calls', track = true, label = 'Registros' }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [status, setStatus] = useState('')
@@ -55,19 +47,24 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, titl
     </div>}
     {loading && <p className="source-empty" role="status">Carregando o catálogo da fonte…</p>}
     {!loading && !visible.length && <div className="source-empty">{catalog.items.length ? 'Nenhum resultado para os filtros selecionados.' : catalog.syncedAt ? 'A fonte não retornou registros no recorte consultado.' : 'Ainda não há uma cópia local. Use Atualizar fonte para tentar novamente.'}</div>}
-    <div className="record-grid">
+    <ul className="record-grid">
       {visible.map(item => {
         const open = track && acceptsProposal(item)
         const statusText = track && !open && item.submissionsOpen && item.deadline ? 'Inscrições encerradas' : item.statusLabel
-        return <article className="record" key={item.id}>
-          <div className="record-overline">{item.code && <span className="code">{item.code}</span>}<span className={'badge ' + (open ? 'open' : 'closed')}>{statusText}</span></div>
-          <h2><a href={item.url} target="_blank" rel="noreferrer">{item.title}<ArrowUpRight size={16} aria-hidden="true" /></a></h2>
-          {item.objective && <p className="record-objective">{item.objective}</p>}
-          {item.deadline && <p className="record-deadline"><CalendarDays size={16} />Prazo de submissão até {displayDeadline(item.deadline)}</p>}
-          <dl>{fields.map(field => <Detail key={field} label={field} value={item.details?.[field]} />)}</dl>
-        </article>
+        return <li key={item.id}>
+          <button type="button" className="record" aria-label={item.title} aria-haspopup="dialog"
+            onClick={() => onDetails(item, { fields, open, statusText })}>
+            <span className="record-overline">
+              {item.code && <span className="code">{item.code}</span>}
+              <span className={'badge ' + (open ? 'open' : 'closed')}>{statusText}</span>
+            </span>
+            <span className="record-title">{item.title}</span>
+            {item.deadline && <span className="record-deadline"><CalendarDays size={16} />Prazo até {displayDeadline(item.deadline)}</span>}
+            <span className="record-action">Ver detalhes <ChevronRight size={17} /></span>
+          </button>
+        </li>
       })}
-    </div>
+    </ul>
     {filtered.length > visible.length && <button className="source-more" onClick={() => setLimit(value => value + 24)}>Carregar mais {label.toLowerCase()} ({visible.length} de {filtered.length})</button>}
   </div>
 }

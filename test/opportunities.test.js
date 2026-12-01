@@ -3,9 +3,11 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { load } from 'cheerio'
 import { acceptsProposal, displayDeadline } from '../server/opportunities.js'
 import { LIST_URL, normalizeOpportunities, petrobras } from '../server/sources/petrobras.js'
 import { createStore } from '../server/store.js'
+import { readFinepDetails } from '../server/sources/finep.js'
 
 const row = {
   id: 123,
@@ -127,4 +129,20 @@ test('instâncias independentes gravam fontes diferentes sem perder dados', asyn
   await Promise.all(stores.map(store => store.sync()))
   const snapshot = await stores[0].read()
   assert.deepEqual(Object.keys(snapshot.sources).sort(), ['primeira', 'segunda'])
+})
+
+test('extrai o conteúdo e os documentos públicos da chamada Finep para o modal', () => {
+  const $ = load(`
+    <main id="main-content"><div class="row"><h2 class="header-interna">Chamada</h2>
+      <div class="component-html"><p>Descrição publicada.</p><p>Recursos previstos.</p></div>
+      <ul><li><span>Contrapartida:</span><span class="dado-map">Financeira</span></li>
+          <li><span>Temas:</span><span class="dado-map tema-id">123</span></li></ul>
+    </div><div id="documentos-chamada-wrapper"><a href="/edital.pdf">Edital</a>
+    <a href="javascript:void(0)">Sem destino</a></div></main>
+  `)
+  assert.deepEqual(readFinepDetails({ $, url: 'https://example.test/chamada' }), {
+    objective: 'Descrição publicada.\n\nRecursos previstos.',
+    fields: { Contrapartida: 'Financeira' },
+    links: [{ url: 'https://example.test/edital.pdf', label: 'Edital' }],
+  })
 })

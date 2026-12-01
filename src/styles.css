@@ -68,15 +68,13 @@ th:first-child,td:first-child{padding-left:25px}
 th:last-child,td:last-child{padding-right:25px}
 tbody tr:hover{background:#f9fbfa}
 .code{font-family:ui-monospace,monospace;font-size:.91rem;font-weight:700;border-radius:6px;background:#edf3f0;color:#31584b;padding:5px 7px;white-space:nowrap}
-.opportunity{display:block;font-weight:680;line-height:1.4}
+.opportunity{display:block;padding:0;border:0;background:none;color:var(--green);text-align:left;font-weight:680;line-height:1.4}
 .deadline{color:#3c5a50;white-space:nowrap;font-variant-numeric:tabular-nums}
 .badge{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;border-radius:999px;padding:4px 8px;font-size:.9rem;font-weight:700}
 .badge i{width:6px;height:6px;flex-shrink:0;border-radius:50%;background:currentColor}
 .badge.closed{background:#edf1ef;color:#4b635a}
 .badge.open{background:#ddf4e2;color:#1d693e}
 .status-detail{display:block;margin-top:3px;color:#586d65;font-size:.88rem;white-space:nowrap}
-.row-link{display:grid;place-items:center;width:32px;height:32px;color:var(--green);border-radius:7px}
-.row-link:hover{background:#e5f3eb}
 .empty{display:grid;justify-items:center;align-content:center;gap:10px;min-height:200px;color:var(--muted);text-align:center}
 .empty strong{color:var(--dark);font-size:1rem}
 .empty p{margin:0}

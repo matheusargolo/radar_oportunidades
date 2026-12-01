@@ -1,7 +1,27 @@
-import { clean, deadlineOf, directLinks, page, result, withinWindow } from './shared.js'
+import { clean, deadlineOf, directLinks, documentLinks, link, page, result, withinWindow } from './shared.js'
 
 const url = 'https://fapesp.br/chamadas-html'
-export default { id: 'fapesp', name: 'FAPESP', url, async collect({ fetch }) {
+async function loadDetails({ item, fetch }) {
+  const target = new URL(item.url)
+  const article = target.pathname.match(/^\/(\d+)(?:\/[\w-]+)?\/?$/)?.[1]
+  const isArticle = address => address && ['fapesp.br', 'www.fapesp.br'].includes(address.hostname)
+    && address.protocol === 'https:' && address.port === '' && address.pathname.split('/')[1] === article
+  if (!article || !isArticle(target)) return null
+  const options = { timeout: 6_000, redirect: 'error' }
+  let { $, url: base } = await page(fetch, target.href, options)
+  const refresh = $('meta[http-equiv="refresh"]').attr('content')?.match(/URL=['"]?([^'"]+)/i)?.[1]
+  const next = refresh && link(refresh, base)
+  if (next && isArticle(new URL(next))) ({ $, url: base } = await page(fetch, next, options))
+  const content = $('main .page-body').first()
+  if (!content.length) throw new Error('Detalhamento FAPESP não encontrado.')
+  const paragraphs = content.find('p, li, h2, h3, h4, tr').toArray().map(node => {
+    const cells = $(node).children('td, th').toArray().map(cell => clean($(cell).text())).filter(Boolean)
+    return cells.length ? cells.join(' · ') : clean($(node).text())
+  }).filter(Boolean)
+  return { objective: paragraphs.join('\n\n') || clean(content.text()), links: documentLinks($, content.find('a[href]'), base) }
+}
+
+export default { id: 'fapesp', name: 'FAPESP', url, loadDetails, async collect({ fetch }) {
   const { $, url: base } = await page(fetch, url)
   $('br').replaceWith('\n')
   return result(directLinks($, $('[id="DescProp"] h3 a'), base, /./, a => {

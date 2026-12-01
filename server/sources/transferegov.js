@@ -16,8 +16,8 @@ export default { id: 'transferegov', name: 'Transferegov', url, async collect({ 
   return result(programs.map(row => ({
     id: String(row.id_programa), code: row.cod_programa, title: row.nome_programa,
     url: endpoint + '?' + new URLSearchParams({ id_programa: String(row.id_programa), tamanho_da_pagina: '1' }),
-    objective: row.descricao?.slice(0, 460), deadline: row.dt_prog_fim_receb_prop,
+    objective: row.descricao, deadline: row.dt_prog_fim_receb_prop,
     submissionsOpen: row.expiracao_prog_prop_voluntaria !== 'PROG_EXPIRADO' && withinWindow(row.dt_prog_fim_receb_prop, row.dt_prog_ini_receb_prop),
-    statusLabel: row.sit_programa, details: { Órgão: row.desc_orgao_sup_programa, Modalidade: row.modalidade_programa, Situação: row.sit_programa },
+    statusLabel: row.sit_programa, details: { Órgão: row.desc_orgao_sup_programa, Modalidade: row.modalidade_programa, Situação: row.sit_programa, 'Início do recebimento': row.dt_prog_ini_receb_prop },
   })), { allowEmpty: true })
 } }

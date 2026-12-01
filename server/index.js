@@ -41,7 +41,7 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
       if (request.method === 'GET' && path === '/api/sources') {
         return json(response, 200, store.listSources().filter(source => url.searchParams.get('all') === '1' || chosen.has(source.id)))
       }
-      const sourceRoute = path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync))?$/)
+      const sourceRoute = path.match(/^\/api\/sources\/([a-z0-9-]+)(?:\/(sync|details))?$/)
       const sourceId = sourceRoute?.[1]
       if (sourceId && !store.sourceCatalog(null, sourceId)) {
         return json(response, 404, { error: 'Fonte desconhecida.' })
@@ -50,7 +50,16 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
       if (request.method === 'GET' && sourceId && !sourceRoute[2]) {
         return json(response, 200, store.sourceCatalog(await store.read(), sourceId))
       }
-      if (request.method === 'POST' && (path === '/api/sync' || sourceRoute?.[2])) {
+      if (request.method === 'GET' && sourceRoute?.[2] === 'details') {
+        try {
+          const details = await store.loadDetails(await store.read(), sourceId, url.searchParams.get('item'))
+          if (details === undefined) return json(response, 404, { error: 'Oportunidade não encontrada.' })
+          return json(response, 200, { details })
+        } catch {
+          return json(response, 502, { error: 'Os detalhes adicionais estão indisponíveis no portal.' })
+        }
+      }
+      if (request.method === 'POST' && (path === '/api/sync' || sourceRoute?.[2] === 'sync')) {
         if (!sourceId && !chosen.size) return json(response, 400, { error: 'Escolha fontes antes de atualizar.' })
         try {
           const { snapshot, failures, updated } = await store.sync(sourceId ?? [...chosen])

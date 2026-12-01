@@ -46,6 +46,7 @@ export function createStore({
   const byId = new Map(collectors.map(source => [source.id, source]))
   const activeSyncs = new Map()
   const activeCollections = new Map()
+  const detailCache = new Map()
 
   async function read() {
     try {
@@ -147,7 +148,32 @@ export function createStore({
     const source = byId.get(id)
     if (!source) return null
     const saved = Object.hasOwn(snapshot?.sources ?? {}, id) ? snapshot.sources[id] : null
-    return { ...sourceInfo(source), items: saved?.items ?? [], syncedAt: saved?.syncedAt ?? null }
+    return { ...sourceInfo(source), items: saved?.items ?? [], syncedAt: saved?.syncedAt ?? null,
+      ...(source.loadDetails && { canLoadDetails: true }),
+    }
+  }
+
+  async function loadDetails(snapshot, id, itemId) {
+    const saved = snapshot?.sources[id]
+    const item = saved?.items.find(value => value.id === itemId)
+    if (!item) return undefined
+    const source = byId.get(id)
+    if (!source.loadDetails) return null
+
+    const key = JSON.stringify([id, saved.syncedAt, itemId, item.url])
+    const now = Date.now()
+    const cached = detailCache.get(key)
+    if (cached?.until > now) return cached.value
+    detailCache.delete(key)
+    if (detailCache.size >= 128) detailCache.delete(detailCache.keys().next().value)
+
+    const entry = { until: now + 15 * 60 * 1000 }
+    entry.value = Promise.resolve().then(() => source.loadDetails({ item, fetch: fetchList })).catch(error => {
+      if (detailCache.get(key) === entry) detailCache.delete(key)
+      throw error
+    })
+    detailCache.set(key, entry)
+    return entry.value
   }
 
   function catalog(snapshot) {
@@ -161,5 +187,5 @@ export function createStore({
     }
   }
 
-  return { read, sync, catalog, sourceCatalog, listSources: () => collectors.map(sourceInfo), file }
+  return { read, sync, catalog, sourceCatalog, loadDetails, listSources: () => collectors.map(sourceInfo), file }
 }

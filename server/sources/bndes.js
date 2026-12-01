@@ -1,4 +1,4 @@
-import { clean, link, page, result } from './shared.js'
+import { clean, documentLinks, link, page, result } from './shared.js'
 const url = 'https://www.bndes.gov.br/wps/portal/site/home/transparencia/licitacoes-contratos/licitacoes/'
 export default { id: 'bndes', name: 'BNDES – Inovação', url, async collect({ fetch }) {
   const index = await page(fetch, url)
@@ -10,7 +10,8 @@ export default { id: 'bndes', name: 'BNDES – Inovação', url, async collect({
     if (!/^CPSI\b/i.test(title)) return []
     const copy = heading.nextUntil('h3,h4')
     return [{ title, id: title, url: link(copy.find('a').first().attr('href'), base) || base,
-      code: title.match(/\d+\/\d{4}/)?.[0], objective: clean(copy.first().text()).slice(0, 430),
+      code: title.match(/\d+\/\d{4}/)?.[0], objective: copy.toArray().map(element => clean($(element).text())).filter(Boolean).join('\n'),
+      links: documentLinks($, copy.find('a[href]').add(copy.filter('a[href]')), base),
       statusLabel: 'Contratação de inovação', details: { Instrumento: 'CPSI' },
     }]
   }))

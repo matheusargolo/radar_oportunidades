@@ -30,7 +30,7 @@ export function readFaperj({ $, url }) {
     const windows = entry.timeline.filter(line => /^(?:submiss|prazo para submiss)/i.test(line)).map(dates).filter(list => list.length)
     const upcoming = windows.find(list => withinWindow(list.at(-1), list.length > 1 ? list[0] : ''))
     const selected = upcoming ?? windows.at(-1) ?? []
-    return { ...entry, deadline: selected.at(-1), submissionsOpen: !!upcoming, details: { Cronograma: entry.timeline.slice(0, 8) } }
+    return { ...entry, deadline: selected.at(-1), submissionsOpen: !!upcoming, details: { Cronograma: entry.timeline } }
   })
 }
 

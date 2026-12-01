@@ -14,8 +14,15 @@ test('contas, convites, aprovação, recuperação de senha e preferências de f
   const adminEmail = 'admin@example.test'
   const adminPassword = 'Admin-Teste-5821-Conta'
   await auth.createAdmin(adminEmail, 'Administrador de teste', adminPassword)
+  let detailLoads = 0
+  const item = { id: 'chamada/1', code: '01', title: 'Chamada de teste', objective: '', statusLabel: 'Aberta', deadline: '',
+    submissionsOpen: true, url: 'https://example.test/chamada/1' }
   const collectors = ['primeira', 'segunda'].map(id => ({ id, name: id, url: 'https://example.test/' + id,
-    async collect() { return { items: [], records: [] } },
+    async collect() { return { items: id === 'segunda' ? [item] : [], records: [] } },
+    ...(id === 'segunda' && { async loadDetails({ item }) {
+      detailLoads++
+      return { objective: item.title }
+    } }),
   }))
   const messages = []
   const server = startServer({ auth, store: createStore({ directory, collectors }), sendReset: async reset => { messages.push(reset) }, host: '127.0.0.1', port: 0 })
@@ -59,6 +66,13 @@ test('contas, convites, aprovação, recuperação de senha e preferências de f
   assert.equal((await request('sources/segunda?explore=1', researcher)).status, 200)
   assert.equal((await request('sources/segunda/sync?explore=1', researcher, 'POST')).status, 200)
   assert.deepEqual((await (await request('sources', researcher)).json()).map(source => source.id), ['primeira'])
+  const detailsPath = 'sources/segunda/details?item=chamada%2F1'
+  assert.equal((await request(detailsPath + '&explore=1')).status, 401)
+  assert.equal((await request(detailsPath, researcher)).status, 403)
+  assert.equal((await request('sources/segunda/details?item=desconhecido&explore=1', researcher)).status, 404)
+  const replies = await Promise.all([request(detailsPath + '&explore=1', researcher), request(detailsPath, admin)])
+  for (const reply of replies) assert.deepEqual(await reply.json(), { details: { objective: item.title } })
+  assert.equal(detailLoads, 1)
   const backup = await (await request('backup', researcher)).json()
   assert.deepEqual(Object.keys(backup.sources), ['primeira'])
   assert.equal((await request('admin/users/' + user.id, admin, 'PATCH', { action: 'promote' })).status, 200)

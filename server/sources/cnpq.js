@@ -1,4 +1,4 @@
-import { clean, dates, link, page, result, withinWindow } from './shared.js'
+import { clean, dates, documentLinks, link, page, result, withinWindow } from './shared.js'
 
 const url = 'https://www.gov.br/cnpq/pt-br/chamadas/abertas-para-submissao'
 export default { id: 'cnpq', name: 'CNPq', url, async collect({ fetch }) {
@@ -13,9 +13,10 @@ export default { id: 'cnpq', name: 'CNPq', url, async collect({ fetch }) {
     const deadline = schedule.at(-1)
     return {
       title, url: link(anchor.attr('href'), base), code: title.match(/\d{1,3}\/\d{4}/)?.[0],
-      objective: clean(body.find('p').first().text()).slice(0, 380),
+      objective: body.find('p').toArray().map(node => clean($(node).text())).filter(Boolean).join('\n'),
       deadline, submissionsOpen: deadline ? withinWindow(deadline, schedule.length > 1 ? schedule[0] : '') : true,
-      details: { Anexos: body.find('a[href]').toArray().map(a => clean($(a).text())).filter(Boolean).slice(0, 6), Submissão: stage },
+      details: { Submissão: stage },
+      links: documentLinks($, body.find('a[href]'), base),
     }
   }))
 } }

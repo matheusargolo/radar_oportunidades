@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownWideNarrow, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Database, Download, Layers3, RefreshCw, Search, X } from 'lucide-react'
+import { ArrowDownWideNarrow, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Database, Download, Layers3, RefreshCw, Search, X } from 'lucide-react'
 import { acceptsProposal, displayDeadline } from '../../server/opportunities.js'
 import { SourceHeading } from './heading.jsx'
 
@@ -28,7 +28,7 @@ function Select({ Icon, label, value, onChange, options }) {
   </label>
 }
 
-export function PetrobrasView({ source, catalog, loading, syncing, error, onSync, explore }) {
+export function PetrobrasView({ source, catalog, loading, syncing, error, onSync, explore, onDetails }) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all')
   const [status, setStatus] = useState('')
@@ -119,16 +119,19 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
         </div>
         <div className="table-wrap">
           <table>
-            <thead><tr><th scope="col">Código</th><th scope="col">Oportunidade</th><th scope="col">Prazo de envio</th><th scope="col">Propostas</th><th scope="col"><span className="sr-only">Link oficial</span></th></tr></thead>
+            <thead><tr><th scope="col">Código</th><th scope="col">Oportunidade</th><th scope="col">Prazo de envio</th><th scope="col">Propostas</th></tr></thead>
             <tbody>
               {visible.map(item => <tr key={item.id}>
                 <td><span className="code">{item.code || '—'}</span></td>
-                <td><a className="opportunity" href={item.url} target="_blank" rel="noreferrer">{item.title}</a></td>
+                <td><button type="button" className="opportunity" aria-haspopup="dialog" onClick={() => onDetails(item, {
+                  open: item.open,
+                  statusText: item.open ? 'Aceita propostas' : 'Não aceita propostas',
+                  extraStatus: item.submissionsOpen && !item.open ? 'Prazo encerrado' : item.statusLabel,
+                })}>{item.title}</button></td>
                 <td className="deadline">{displayDeadline(item.deadline)}</td>
                 <td><span className={'badge ' + (item.open ? 'open' : 'closed')} title={item.statusLabel}><i />{item.open ? 'Aceita propostas' : 'Não aceita propostas'}</span><span className="status-detail">{item.submissionsOpen && !item.open ? 'Prazo encerrado' : item.statusLabel}</span></td>
-                <td><a className="row-link" href={item.url} target="_blank" rel="noreferrer" aria-label={'Abrir no portal: ' + item.title}><ArrowUpRight size={18} /></a></td>
               </tr>)}
-              {!visible.length && <tr><td colSpan={5}><div className="empty" aria-live="polite">
+              {!visible.length && <tr><td colSpan={4}><div className="empty" aria-live="polite">
                 {loading ? <><RefreshCw className="spinning" size={28} /><strong>Carregando oportunidades</strong><p>Na primeira visita, o Radar consulta este portal.</p></> : catalog.syncedAt ? <><Search size={28} /><strong>Nenhuma oportunidade encontrada</strong><p>Tente outros termos ou limpe os filtros.</p><button className="backup" onClick={clearFilters}>Limpar filtros</button></> : <><Database size={28} /><strong>Catálogo indisponível</strong><p>Use Atualizar fonte para consultar esta fonte.</p></>}
               </div></td></tr>}
             </tbody>

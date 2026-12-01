@@ -26,6 +26,7 @@ export function normalizeOpportunities(payload) {
       statusLabel: statusLabels[status] ?? (status || 'Não informado'),
       submissionsOpen: status === 'A',
       deadline: typeof row.deadlineSubmissionOfProposal === 'string' ? row.deadlineSubmissionOfProposal.trim() : '',
+      ...(row.publicationDate && { details: { Publicação: row.publicationDate } }),
       url: new URL(`/v2/public/${id}`, PORTAL_URL).href,
     })
   }
