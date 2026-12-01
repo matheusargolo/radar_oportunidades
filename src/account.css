@@ -26,7 +26,11 @@ p.account-error{background:#ffe9e5;color:#8a3320}p.account-success{background:#e
 .account-foot{justify-content:space-between;margin-bottom:0}.account-foot span{color:var(--muted)}
 .create-account{align-items:end}.create-account label{min-width:185px;flex:1}
 .user-list{margin:12px 0 0;padding:0;list-style:none}
-.user-list li{border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,11rem) minmax(8rem,12rem) minmax(13rem,16rem);align-items:center;gap:8px 16px;padding:11px 0}
+.user-list-head,.user-list li{display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,11rem) minmax(8rem,12rem) minmax(13rem,16rem);align-items:center;gap:8px 16px;padding:11px 0}
+.user-list li{border-top:1px solid var(--line)}
+.user-list-head{color:var(--dark);font-size:.88rem;font-weight:700}
+.user-list-head span:last-child{text-align:end}
+.user-list-head + .user-list{margin-top:0}
 .user-name{display:grid;gap:4px;overflow-wrap:anywhere}
 .user-name span,.user-role,.user-status{color:var(--muted);font-size:.88rem}
 .user-invitation-status{grid-column:2/4}
@@ -34,6 +38,7 @@ p.account-error{background:#ffe9e5;color:#8a3320}p.account-success{background:#e
 .account-role-admin{display:inline-block;padding:3px 8px;border-radius:6px;background:#a32231;color:#fff;font-weight:700;line-height:1.4}
 .sign-out{background:none;border:0}.topbar .global-actions{flex-wrap:wrap}
 @media(max-width:700px){
+  .user-list-head{display:none}
   .user-list li{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .user-name,.user-invitation-status,.user-actions{grid-column:1/-1}
   .user-actions{justify-content:flex-start}

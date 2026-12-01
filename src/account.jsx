@@ -225,6 +225,12 @@ function Users({ user }) {
       </ul>
     </>}
     <h3>Contas</h3>
+    <div className="user-list-head">
+      <span>Nome e e-mail</span>
+      <span>Papel</span>
+      <span>Ativo</span>
+      <span>Ações</span>
+    </div>
     <ul className="user-list">
       {users.map(account => <li key={account.id}>
         <div className="user-name"><strong>{account.name}</strong><span>{account.login}</span></div>
