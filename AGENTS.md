@@ -20,9 +20,9 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 - Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões, convites e links de recuperação ou confirmação fora dos logs e do Git.
 - A exploração autentica o usuário e consulta uma fonte por vez, sem gravar preferências. Lote, backup e abas usam as fontes do perfil. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
 
-## Publicação para testes
+## Publicação
 
-- `render.yaml` configura o Docker do Render Free e deploy na `main`. O ambiente Render exige as variáveis do Turso no início do processo. Verifique o HTTPS e faça login após publicar.
+- O serviço `radaroportunidades` roda no Render Free e publica automaticamente a `main`. `render.yaml` registra a configuração para recriar o serviço. O ambiente Render exige as variáveis do Turso na inicialização. Verifique o HTTPS e faça login após publicar.
 - `server/database.js` usa SQLite em disco no desenvolvimento e libSQL remoto no Render. As operações de conta em várias etapas usam transações. `server/cloud-catalog.js` grava os dados compactados por fonte e preserva o backup JSON como formato de exportação. Preserve o caminho de armazenamento local e a leitura dos backups antigos.
 - Use `server/cloud-import.js` para transferir o catálogo e as contas para uma instância vazia do Turso. Mantenha credenciais e cópias de contas fora do Git. Para testar o transporte remoto com um banco descartável, defina `RADAR_TEST_LIBSQL_URL` ao rodar `npm test`.
 

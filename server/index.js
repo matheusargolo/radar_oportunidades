@@ -107,7 +107,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const publicUrl = process.env.RENDER_EXTERNAL_URL || (process.env.RAILWAY_PUBLIC_DOMAIN && 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN)
+  const publicUrl = process.env.RENDER_EXTERNAL_URL
   if (publicUrl) {
     process.env.RADAR_BASE_URL ??= publicUrl
     process.env.RADAR_SECURE_COOKIE ??= '1'

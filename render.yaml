@@ -3,6 +3,7 @@ services:
     name: radaroportunidades
     runtime: docker
     plan: free
+    region: virginia
     branch: main
     autoDeployTrigger: commit
     healthCheckPath: /api/session

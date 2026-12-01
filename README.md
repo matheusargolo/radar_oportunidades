@@ -2,6 +2,8 @@
 
 Catálogo em React com chamadas públicas, projetos e dados abertos. A Petrobras tem uma tabela com ordenação e paginação. As demais fontes apresentam os campos que o portal publica, com busca e filtros quando aplicáveis. Cada fonte integrada tem uma aba com visualização própria. A lista de fontes fica na barra de navegação e no seletor ao lado. Clique no cartão ou no título da tabela para abrir os detalhes. O link para o registro original fica dentro do modal.
 
+Acesse o [Radar de Oportunidades publicado no Render](https://radaroportunidades.onrender.com).
+
 ## Rodar com Docker
 
 ```sh
@@ -10,22 +12,22 @@ docker compose up --build -d
 
 Abra http://localhost:3000. Os dados ficam no volume `radar_oportunidades_data`. Para usar outro volume, defina `RADAR_DATA_VOLUME` no ambiente ou no arquivo local `.env`. Em instalações anteriores à troca de nome, pare o contêiner antigo antes de subir o novo e preserve o volume `aplicacao_oportunidades_petrobras_opportunities` ou copie seu backup para o volume novo.
 
-## Publicar no Render com Turso
+## Publicação no Render com Turso
 
-O serviço `render.yaml` usa o plano gratuito do Render, com Docker e deploy automático quando há push na `main`. O banco Turso conserva contas, preferências e catálogo enquanto o Render hiberna ou substitui o contêiner.
+O serviço `radaroportunidades` roda no Render Free, em Virginia, com a imagem do `Dockerfile`. O Render publica automaticamente os commits da `main` e verifica a disponibilidade em `GET /api/session`. O banco Turso `radaroportunidades` guarda contas, preferências e catálogo entre reinícios. A primeira publicação importou a conta local e o catálogo de 35 fontes do volume Docker.
 
-1. Crie um banco no [Turso](https://app.turso.tech/) e gere um token para esse banco. Use uma URL `libsql://` ou `https://`.
-2. No [Render](https://dashboard.render.com/), autorize o repositório privado `matheusargolo/radar_oportunidades` e crie um **Blueprint** a partir da branch `main`. Informe `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN`. Configure `RADAR_INITIAL_ADMIN_EMAIL` e uma senha de pelo menos 14 caracteres em `RADAR_INITIAL_ADMIN_PASSWORD` se o banco começar vazio. A senha inicial só vale na criação da primeira conta e pode ser removida da configuração depois.
-3. Abra a URL HTTPS do serviço e confirme o login. Seus colegas podem usar **Criar conta**. Aprove os cadastros em **Meu perfil → Gestão de usuários**.
+O serviço foi criado pela CLI do Render. O arquivo `render.yaml` registra a configuração para reproduzir a instalação como Blueprint. Para uma nova instalação, autorize o repositório privado `matheusargolo/radar_oportunidades` no Render e informe `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` na configuração do serviço. Use uma URL `libsql://` ou `https://`. Se começar com o banco vazio, defina `RADAR_INITIAL_ADMIN_EMAIL` e `RADAR_INITIAL_ADMIN_PASSWORD` com uma senha de pelo menos 14 caracteres. Depois que a primeira conta for criada, remova a senha inicial das variáveis do serviço. [Render](https://dashboard.render.com/) · [Turso](https://app.turso.tech/)
 
-Para levar as contas e oportunidades do Docker local para um Turso novo, configure as duas variáveis do Turso em um arquivo local `.env.turso`. Na primeira publicação, rode a importação antes de o Render criar o administrador. Use `--catalog-only` depois de `/app/data` se quiser copiar apenas o catálogo.
+Após publicar, abra a URL HTTPS e confirme o login. Seus colegas podem usar **Criar conta**. Aprove os cadastros em **Meu perfil → Gestão de usuários**.
+
+Para migrar outra instalação do Docker local para um Turso novo, configure as duas variáveis do Turso em `.env.turso` e rode a importação antes de criar o primeiro administrador. Use `--catalog-only` depois de `/app/data` para importar apenas o catálogo.
 
 ```sh
 docker compose build app
 docker run --rm --env-file .env.turso -v radar_oportunidades_data:/app/data radar_oportunidades node server/cloud-import.js /app/data
 ```
 
-A importação leva as contas e preferências, e cada pessoa entra novamente no novo endereço. A senha e o token do Turso devem ficar no ambiente, fora do Git. No Render, use um SMTP que ofereça a porta 2525 com STARTTLS se quiser habilitar convites e recuperação por e-mail. O plano gratuito hiberna após inatividade e o primeiro acesso pode levar cerca de um minuto. Os coletores com navegador executam um por vez nesse ambiente. [Limites do Render](https://render.com/docs/free) · [Plano gratuito do Turso](https://turso.tech/pricing).
+A importação preserva as contas, senhas e preferências. Cada pessoa entra novamente no novo endereço. Mantenha as credenciais no ambiente, fora do Git. Convites e recuperação por e-mail no Render exigem SMTP, por exemplo na porta 2525 com STARTTLS. O plano gratuito hiberna após inatividade e o primeiro acesso pode levar cerca de um minuto. Os coletores com navegador executam um por vez nesse ambiente. [Limites do Render](https://render.com/docs/free) · [Plano gratuito do Turso](https://turso.tech/pricing)
 
 ## Rodar sem Docker
 
