@@ -1,6 +1,6 @@
 # Radar de Oportunidades
 
-Catálogo em React com chamadas públicas, projetos e dados abertos. A Petrobras tem uma tabela com ordenação e paginação. As demais fontes apresentam os campos que o portal publica, com busca e filtros quando aplicáveis. Cada fonte integrada tem uma aba com visualização própria. A lista de fontes fica na barra de navegação e no seletor ao lado. Clique no cartão ou no título da tabela para abrir os detalhes. O link para o registro original fica dentro do modal.
+Catálogo em React com chamadas públicas, projetos e dados abertos. A Petrobras tem uma tabela com ordenação e paginação. As demais fontes apresentam os campos que o portal publica, com busca e filtros quando aplicáveis. Cada fonte integrada tem uma aba com visualização própria. A barra de navegação lista as fontes selecionadas em ordem alfabética. Clique no cartão ou no título da tabela para abrir os detalhes. O link para o registro original fica dentro do modal.
 
 Acesse o [Radar de Oportunidades publicado no Render](https://radaroportunidades.onrender.com).
 

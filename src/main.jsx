@@ -4,6 +4,7 @@ import { CircleAlert, Compass, Download, LogOut, RefreshCw, UserRound } from 'lu
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { useSourceCatalogs } from './source-catalogs.js'
+import { orderSources } from './source-order.js'
 import { sourceViews } from './sources/index.jsx'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
 import { Brand, Login, Profile } from './account.jsx'
@@ -13,6 +14,7 @@ import './sources/sources.css'
 
 const empty = { items: [], syncedAt: null }
 const selectedHash = () => window.location.hash.slice(1)
+const radarSourceName = source => source.id === 'petrobras' ? 'Petrobras' : source.name
 
 function SourceTab({ source, catalogs, updatingAll, explore }) {
   const [detail, setDetail] = useState(null)
@@ -92,14 +94,9 @@ function Catalog({ catalogs, onProfile, onExplore, onLogout }) {
       </div>
     </header>
     {sources?.length > 0 && <div className="source-bar">
-      <div className="shell source-bar-inner">
-        <nav className="source-tabs" aria-label="Fontes de oportunidades">
-          {sources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active.id === source.id ? 'page' : undefined}>{source.id === 'petrobras' ? 'Petrobras' : source.name}</a>)}
-        </nav>
-        {sources.length > 6 && <select aria-label="Ir para uma fonte" value={active.id} onChange={event => { window.location.hash = event.target.value }}>
-          {sources.map(source => <option value={source.id} key={source.id}>{source.name}</option>)}
-        </select>}
-      </div>
+      <nav className="shell source-tabs" aria-label="Fontes de oportunidades">
+        {orderSources(sources, radarSourceName).map(source => <a key={source.id} href={'#' + source.id} aria-current={active.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
+      </nav>
     </div>}
     <main className="shell">
       {fatal && <p role="alert" className="notice"><CircleAlert size={18} />{fatal}</p>}

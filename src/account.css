@@ -16,7 +16,9 @@ p.account-error{background:#ffe9e5;color:#8a3320}p.account-success{background:#e
 .account-panel{padding:20px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-top:18px}
 .account-panel h2{margin:0 0 6px}.account-form{max-width:530px}
 .source-options-toolbar,.account-foot,.create-account{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:13px 0}
-.source-options-toolbar .search{flex:1;min-width:180px}
+.source-options-toolbar .search{flex:1;min-width:min(100%,180px)}
+.source-options-actions{display:flex;gap:8px;flex-wrap:wrap}
+.source-options-actions button{min-height:43px}
 .source-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:8px}
 .source-options label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:10px;border-radius:8px;cursor:pointer}
 .source-options label.is-chosen{background:#e8f5ee;border-color:#8ab9a4;color:#065940}
@@ -26,4 +28,4 @@ p.account-error{background:#ffe9e5;color:#8a3320}p.account-success{background:#e
 .user-list{margin:12px 0 0;padding:0;list-style:none}.user-list li{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:11px 0}
 .user-list li div:first-child{display:grid;gap:4px}.user-list li span{color:var(--muted);font-size:.88rem}.user-actions{display:flex;gap:10px}
 .sign-out{background:none;border:0}.topbar .global-actions{flex-wrap:wrap}
-@media(max-width:520px){.login-card{padding:25px}.create-account label{width:100%;flex:auto}.account-panel{padding:14px}}
+@media(max-width:520px){.login-card{padding:25px}.create-account label{width:100%;flex:auto}.account-panel{padding:14px}.source-options-toolbar .search{flex-basis:100%}}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, LogOut, Radar, Search } from 'lucide-react'
 import { api } from './api.js'
+import { orderSources } from './source-order.js'
 
 const roleName = role => role === 'admin' ? 'Administrador' : 'Pesquisador'
 
@@ -88,7 +89,8 @@ function Sources({ user, onSaved }) {
     api('sources?all=1').then(setSources).catch(failure => setError(failure.message))
   }, [])
   const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
-  const visible = sources.filter(source => normalize(source.name).includes(normalize(query.trim())))
+  const term = normalize(query.trim())
+  const visible = orderSources(sources.filter(source => normalize(source.name).includes(term)))
 
   async function save(event) {
     event.preventDefault()
@@ -109,8 +111,10 @@ function Sources({ user, onSaved }) {
     <p>Escolha quais aparecerão na navegação do Radar.</p>
     <div className="source-options-toolbar">
       <label className="search"><Search size={17} /><input type="search" aria-label="Buscar fontes" placeholder="Pesquisar fonte" value={query} onChange={event => setQuery(event.target.value)} /></label>
-      <button type="button" className="account-link" onClick={() => setSelected(new Set(sources.map(source => source.id)))}>Selecionar todas</button>
-      <button type="button" className="account-link" onClick={() => setSelected(new Set())}>Limpar</button>
+      <div className="source-options-actions">
+        <button type="button" className="account-primary" onClick={() => setSelected(new Set(sources.map(source => source.id)))}>Selecionar todas</button>
+        <button type="button" className="account-primary" onClick={() => setSelected(new Set())}>Limpar</button>
+      </div>
     </div>
     <div className="source-options">
       {visible.map(source => <label key={source.id} className={selected.has(source.id) ? 'is-chosen' : ''}>
