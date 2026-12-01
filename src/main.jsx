@@ -81,23 +81,25 @@ function Catalog({ catalogs, onProfile, onExplore, onLogout }) {
   }
 
   return <>
-    <header className="topbar">
-      <div className="shell topbar-content">
-        <Brand />
-        <div className="global-actions">
-          <a href="/api/backup" className="global-backup" aria-label="Baixar backup das minhas fontes"><Download size={16} /><span>Backup</span></a>
-          <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}</button>
-          <button className="update-all" onClick={onExplore}><Compass size={16} /> Explorar fontes</button>
-          <button className="update-all" onClick={onProfile}><UserRound size={16} /> Meu perfil</button>
-          <button className="global-backup sign-out" onClick={onLogout}><LogOut size={16} /> Sair</button>
+    <div className="radar-navigation">
+      <header className="topbar">
+        <div className="shell topbar-content">
+          <Brand />
+          <div className="global-actions">
+            <a href="/api/backup" className="global-backup" aria-label="Baixar backup das minhas fontes"><Download size={16} /><span>Backup</span></a>
+            <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}</button>
+            <button className="update-all" onClick={onExplore}><Compass size={16} /> Explorar fontes</button>
+            <button className="update-all" onClick={onProfile}><UserRound size={16} /> Meu perfil</button>
+            <button className="global-backup sign-out" onClick={onLogout}><LogOut size={16} /> Sair</button>
+          </div>
         </div>
-      </div>
-    </header>
-    {sources?.length > 0 && <div className="source-bar">
-      <nav className="shell source-tabs" aria-label="Fontes de oportunidades">
-        {orderSources(sources, radarSourceName).map(source => <a key={source.id} href={'#' + source.id} aria-current={active.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
-      </nav>
-    </div>}
+      </header>
+      {sources?.length > 0 && <div className="source-bar">
+        <nav className="shell source-tabs" aria-label="Fontes de oportunidades">
+          {orderSources(sources, radarSourceName).map(source => <a key={source.id} href={'#' + source.id} aria-current={active.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
+        </nav>
+      </div>}
+    </div>
     <main className="shell">
       {fatal && <p role="alert" className="notice"><CircleAlert size={18} />{fatal}</p>}
       {!sources && !fatal && <p className="source-empty" role="status">Carregando fontes…</p>}

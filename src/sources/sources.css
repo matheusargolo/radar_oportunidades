@@ -5,9 +5,12 @@
 .update-all:disabled{opacity:.64}
 .source-bar{background:#fff;border-bottom:1px solid var(--line)}
 .source-tabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;padding-block:6px;text-align:center}
-.source-tabs a{max-width:100%;overflow-wrap:anywhere;color:#405c52;padding:9px 10px 7px;font-weight:650;font-size:1rem;border-bottom:3px solid transparent}
+.source-tabs a{flex:none;max-width:100%;overflow-wrap:anywhere;color:#405c52;padding:9px 10px 7px;font-weight:650;font-size:1rem;line-height:1.25;border-bottom:3px solid transparent}
 .source-tabs a[aria-current="page"]{border-color:#087657;color:#086a4d;background:#eaf5ee}
 .source-tabs a:focus-visible{outline-offset:-4px}
+@media(min-width:701px) and (min-height:600px){
+  .radar-navigation{position:sticky;top:0;z-index:2}
+}
 .source-controls select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:#204c3e;background:#fff;min-height:40px}
 .batch-result{margin:16px 0}
 .source-view{padding:18px 0 36px;--accent:#116958;--soft:#e3f0e9}
