@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, CalendarDays, CircleAlert, RefreshCw, Search } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, CircleAlert, Search } from 'lucide-react'
 import { acceptsProposal, displayDeadline, deadlineDay } from '../../server/opportunities.js'
+import { SourceHeading } from './heading.jsx'
 
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
 const quantity = new Intl.NumberFormat('pt-BR')
 
 function Detail({ label, value }) {
@@ -38,18 +38,11 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, titl
   const openCount = track ? catalog.items.filter(item => acceptsProposal(item)).length : 0
 
   return <div className={'source-view source-' + variant}>
-    <header className="source-heading">
-      <div><h1>{title}</h1><p>{description}</p></div>
-      <div className="source-actions">
-        <button onClick={onSync} className="source-refresh" disabled={loading || syncing}><RefreshCw size={17} className={loading || syncing ? 'spinning' : ''} />{syncing ? 'Atualizando…' : 'Atualizar fonte'}</button>
-        <a href={source.url} className="backup" target="_blank" rel="noreferrer">Portal oficial <ArrowUpRight size={16} /></a>
-      </div>
-    </header>
+    <SourceHeading {...{ source, title, description, loading, syncing, onSync }} syncedAt={catalog.syncedAt} />
     {error && <p role="alert" className="notice"><CircleAlert size={18} />{error}{catalog.syncedAt && ' Exibindo a última cópia local.'}</p>}
     <div className="source-meta" aria-live="polite">
       <strong>{quantity.format(catalog.items.length)} {label.toLowerCase()}</strong>
       {track && <span>{quantity.format(openCount)} com inscrições abertas</span>}
-      {catalog.syncedAt && <span>Atualizado em {dateFormat.format(new Date(catalog.syncedAt))}</span>}
     </div>
     {catalog.items.length > 0 && <div className="source-controls">
       <label className="search"><Search size={18} /><input type="search" aria-label={'Buscar em ' + source.name} placeholder="Buscar por palavra-chave" value={query} onChange={event => { setQuery(event.target.value);setLimit(24) }} /></label>

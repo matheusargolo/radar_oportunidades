@@ -3,7 +3,8 @@
 .login-card .brand{color:#164338;margin-bottom:30px}.login-card h1,.account-page h1{font-size:clamp(2rem,5vw,3rem);margin-bottom:8px}
 .login-card p,.account-panel p{color:var(--muted);line-height:1.5;margin-top:8px}
 .login-card form,.account-form{display:grid;gap:13px}.login-card form{margin:22px 0 13px}
-.login-card label,.account-form label,.create-account label{display:grid;gap:6px;font-size:.9rem;font-weight:650;color:#23493e}
+.login-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.login-card label,.account-form label,.create-account label{display:grid;gap:6px;font-size:1rem;font-weight:650;color:#23493e}
 .login-card input,.account-form input,.create-account input{width:100%;border:1px solid #cddfd6;border-radius:8px;padding:10px 11px;color:#183d34;font:inherit;min-height:44px}
 .account-primary{background:#087052;color:white;padding:10px 15px;border:0;border-radius:8px;font-weight:700;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .account-primary:hover{background:#085b44}.account-primary:disabled{opacity:.55}
@@ -25,5 +26,4 @@ p.account-error{background:#ffe9e5;color:#8a3320}p.account-success{background:#e
 .user-list{margin:12px 0 0;padding:0;list-style:none}.user-list li{border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:11px 0}
 .user-list li div:first-child{display:grid;gap:4px}.user-list li span{color:var(--muted);font-size:.88rem}.user-actions{display:flex;gap:10px}
 .sign-out{background:none;border:0}.topbar .global-actions{flex-wrap:wrap}
-.account-success code{overflow-wrap:anywhere}.account-success button{margin-left:8px}
 @media(max-width:520px){.login-card{padding:25px}.create-account label{width:100%;flex:auto}.account-panel{padding:14px}}

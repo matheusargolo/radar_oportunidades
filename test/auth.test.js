@@ -8,7 +8,7 @@ import { createAuth } from '../server/auth.js'
 import { startServer } from '../server/index.js'
 import { createStore } from '../server/store.js'
 
-test('contas, preferências isoladas, gestão de acesso e recuperação de senha', async t => {
+test('contas, convites, aprovação, recuperação de senha e preferências de fontes', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'radar-auth-'))
   const auth = createAuth(directory)
   const adminEmail = 'admin@example.test'
@@ -54,6 +54,11 @@ test('contas, preferências isoladas, gestão de acesso e recuperação de senha
   assert.deepEqual((await (await request('sources', researcher)).json()).map(source => source.id), ['primeira'])
   assert.equal((await request('sources/segunda', researcher)).status, 403)
   assert.equal((await request('sync?summary=1', researcher, 'POST')).status, 200)
+  assert.equal((await request('sources/segunda?explore=1')).status, 401)
+  assert.deepEqual((await (await request('sources?all=1', researcher)).json()).map(source => source.id), ['primeira', 'segunda'])
+  assert.equal((await request('sources/segunda?explore=1', researcher)).status, 200)
+  assert.equal((await request('sources/segunda/sync?explore=1', researcher, 'POST')).status, 200)
+  assert.deepEqual((await (await request('sources', researcher)).json()).map(source => source.id), ['primeira'])
   const backup = await (await request('backup', researcher)).json()
   assert.deepEqual(Object.keys(backup.sources), ['primeira'])
   assert.equal((await request('admin/users/' + user.id, admin, 'PATCH', { action: 'promote' })).status, 200)
@@ -72,4 +77,41 @@ test('contas, preferências isoladas, gestão de acesso e recuperação de senha
   assert.equal((await request('recovery/reset', null, 'POST', next)).status, 400)
   assert.equal((await request('sources', oldSession)).status, 401)
   assert.ok(await login(email, next.password))
+
+  const registration = { email: 'cadastro@example.test', name: 'Cadastro pendente', password: 'Senha-teste-cadastro-2026' }
+  assert.equal((await request('registration', null, 'POST', registration)).status, 202)
+  assert.equal((await request('session', null, 'POST', { login: registration.email, password: registration.password })).status, 403)
+  const { users } = await (await request('admin/users', admin)).json()
+  const applicant = users.find(account => account.login === registration.email)
+  assert.equal(applicant.pending, true)
+  assert.equal((await request('admin/users/' + applicant.id, admin, 'PATCH', { action: 'promote' })).status, 400)
+  assert.equal((await request('admin/users/' + applicant.id, admin, 'PATCH', { action: 'approve' })).status, 200)
+  const applicantSession = await login(registration.email, registration.password)
+  assert.equal((await request('sources/segunda/sync?explore=1', applicantSession, 'POST')).status, 200)
+  assert.deepEqual(await (await request('sources', applicantSession)).json(), [])
+
+  const invite = { name: 'Convidado', email: 'convite@example.test' }
+  assert.equal((await request('admin/invitations', applicantSession, 'POST', invite)).status, 403)
+  const invited = await request('admin/invitations', admin, 'POST', invite)
+  assert.equal(invited.status, 202)
+  const confirmation = await invited.json()
+  assert.equal(confirmation.token, undefined)
+  assert.ok(confirmation.expiresAt > Date.now() + 71 * 3600 * 1000)
+  assert.equal(messages.at(-1).kind, 'invitation')
+  assert.equal(messages.at(-1).email, invite.email)
+  const invitation = { token: messages.at(-1).token, password: 'Senha-teste-convite-2026' }
+  assert.equal((await request('invitations/accept', null, 'POST', invitation)).status, 200)
+  assert.equal((await request('invitations/accept', null, 'POST', invitation)).status, 400)
+  const invitedSession = await login(invite.email, invitation.password)
+  const profile = await request('profile', invitedSession, 'PUT', { name: 'Nome atualizado' })
+  assert.equal((await profile.json()).user.name, 'Nome atualizado')
+  const emailChange = { email: 'novo@example.test', password: invitation.password }
+  assert.equal((await request('profile/email', invitedSession, 'PUT', emailChange)).status, 202)
+  assert.equal(messages.at(-1).kind, 'email')
+  assert.equal(messages.at(-1).email, emailChange.email)
+  const verify = { token: messages.at(-1).token }
+  assert.equal((await request('profile/email/confirm', null, 'POST', verify)).status, 200)
+  assert.equal((await request('profile/email/confirm', null, 'POST', verify)).status, 400)
+  assert.equal((await request('sources', invitedSession)).status, 401)
+  assert.ok(await login(emailChange.email, invitation.password))
 })

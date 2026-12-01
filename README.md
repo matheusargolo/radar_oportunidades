@@ -32,13 +32,17 @@ docker compose exec app node server/admin.js admin@example.test "Nome do adminis
 
 Na execução direta, use `npm run admin:create -- admin@example.test "Nome do administrador"`. As contas, preferências e sessões ficam em `accounts.sqlite` no diretório de dados. O arquivo JSON de oportunidades guarda apenas dados do catálogo.
 
-No primeiro acesso, cada pessoa escolhe as fontes em **Meu perfil**. Administradores e pesquisadores consultam, atualizam e exportam as próprias fontes. Em **Gestão de usuários**, a administração cria pesquisadores, promove, altera o perfil de outros administradores, suspende e reativa contas. A suspensão encerra as sessões existentes.
+No primeiro acesso, cada pessoa escolhe as fontes em **Meu perfil**. Nessa página também é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
 
-No Docker local, use **Esqueci minha senha** e abra [Mailpit](http://localhost:8025) para ler o link. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
+Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar uma fonte de cada vez. As abas do Radar, a atualização em lote e o backup seguem as fontes salvas em **Meu perfil**.
+
+Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
+
+No Docker local, abra [Mailpit](http://localhost:8025) para ler convites, confirmações e links de recuperação enviados pela aplicação. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
 
 ## Importar e atualizar
 
-Ao abrir uma aba sem backup, o Radar consulta aquela fonte. Depois, ele reutiliza o catálogo salvo. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar todas** para carregar as fontes cadastradas. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
+Ao abrir uma aba sem backup, o Radar consulta aquela fonte. Depois, ele reutiliza o catálogo salvo. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar minhas fontes** para atualizar as fontes do perfil. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
 
 Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A disponibilidade combina a indicação de abertura de cada fonte com o prazo informado. O painel usa o horário de Brasília para datas sem hora.
 
@@ -55,7 +59,7 @@ As próximas integrações e os links dos portais estão na [mapa de portais e p
 1. Crie um módulo em `server/sources/` com o contrato descrito no [AGENTS.md](AGENTS.md).
 2. Registre o coletor em `server/sources/index.js` e a visualização correspondente em `src/sources/index.jsx`.
 3. Cubra o normalizador e a paginação da fonte com testes offline e execute `npm test` e `npm run build`.
-4. Inicie a aplicação e clique em **Atualizar dados**. O catálogo, o filtro de fonte e a exportação já usam o registro de fontes.
+4. Inicie a aplicação e clique em **Atualizar fonte**. O catálogo, o filtro de fonte e a exportação já usam o registro de fontes.
 
 ## Testes
 

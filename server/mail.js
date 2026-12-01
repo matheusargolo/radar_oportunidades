@@ -13,14 +13,20 @@ export function createMailer(env = process.env) {
     socketTimeout: 10000,
   })
   const base = new URL(env.RADAR_BASE_URL || 'http://localhost:3000')
-  return async ({ email, token }) => {
+  const messages = {
+    reset: ['redefinir', 'Redefinição de senha do Radar', 'Abra o link para redefinir sua senha. Ele vale por 30 minutos e só pode ser usado uma vez.'],
+    invitation: ['convite', 'Convite para o Radar de Oportunidades', 'Abra o link para aceitar o convite e criar sua senha. Ele vale por 72 horas e só pode ser usado uma vez.'],
+    email: ['confirmar-email', 'Confirme seu novo e-mail no Radar', 'Confirme o novo e-mail no endereço abaixo. Ele vale por 30 minutos e só pode ser usado uma vez.'],
+  }
+  return async ({ email, token, kind = 'reset' }) => {
+    const [parameter, subject, body] = messages[kind]
     const url = new URL('/', base)
-    url.hash = 'redefinir=' + token
+    url.hash = parameter + '=' + token
     await transport.sendMail({
       from: env.RADAR_MAIL_FROM || 'Radar de Oportunidades <radar@example.invalid>',
       to: email,
-      subject: 'Redefinição de senha do Radar de Oportunidades',
-      text: 'Abra o endereço abaixo para definir uma nova senha. O link vale por 30 minutos e pode ser usado uma vez.\n\n' + url.href,
+      subject,
+      text: body + '\n\n' + url.href,
     })
   }
 }

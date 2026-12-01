@@ -17,12 +17,12 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 ## Contas
 
 - `server/auth.js` usa SQLite no diretório de dados para contas, sessões, permissões e preferências. As rotas ficam em `server/auth-routes.js` e a interface em `src/account.jsx`.
-- Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões e links de recuperação fora dos logs e do Git.
-- Ambos os papéis consultam as próprias fontes. As rotas de gestão exigem administrador. A suspensão invalida as sessões e os links de recuperação ativos.
+- Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões, convites e links de recuperação ou confirmação fora dos logs e do Git.
+- A exploração autentica o usuário e consulta uma fonte por vez, sem gravar preferências. Lote, backup e abas usam as fontes do perfil. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
 
 ## Fontes cadastradas
 
-Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). Cada coletor registrado em `server/sources/index.js` tem sua visualização em `src/sources/index.jsx`.
+Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). Cada coletor registrado em `server/sources/index.js` tem sua visualização em `src/sources/index.jsx`. Use `SourceHeading` e os estilos compartilhados em `src/sources/`, preservando os campos e a apresentação de cada fonte.
 
 ## Contrato de um coletor
 

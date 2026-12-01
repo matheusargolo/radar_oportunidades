@@ -28,6 +28,15 @@ export function sameOrigin(request) {
   try { return new URL(origin).host === request.headers.host } catch { return false }
 }
 
+async function deliver(send, recipient, kind, response, json) {
+  try {
+    await send({ ...recipient, kind })
+    json(response, 202, { ok: true, ...(recipient.expiresAt && { expiresAt: recipient.expiresAt }) })
+  } catch {
+    json(response, 502, { error: 'O servidor de e-mail não aceitou a mensagem. Tente novamente.' })
+  }
+}
+
 export function authRoutes(auth, store, json, sendReset) {
   const attempts = new Map()
   const windowMs = 5 * 60 * 1000
@@ -53,7 +62,9 @@ export function authRoutes(auth, store, json, sendReset) {
       attempt.count++
       attempts.set(address, attempt)
       const session = await auth.login(login, password)
-      if (session) {
+      if (session?.pending) {
+        json(response, 403, { error: 'Seu cadastro aguarda aprovação de um administrador.' })
+      } else if (session) {
         attempts.delete(address)
         auth.logout(token)
         response.setHeader('Set-Cookie', sessionCookie(session.token))
@@ -94,7 +105,73 @@ export function authRoutes(auth, store, json, sendReset) {
       else json(response, 400, { error: 'Link inválido ou expirado, ou senha fora dos limites de 14 a 128 caracteres.' })
       return true
     }
+    if (method === 'POST' && path === '/api/registration') {
+      const { email, name, password } = await readBody(request)
+      const now = Date.now()
+      for (const [id, entry] of attempts) if (entry.until <= now) attempts.delete(id)
+      const key = 'registration:' + request.socket.remoteAddress
+      const attempt = attempts.get(key) || { count: 0, until: now + windowMs }
+      if (attempt.count >= 6) {
+        json(response, 429, { error: 'Muitos cadastros. Aguarde alguns minutos.' })
+      } else {
+        attempt.count++
+        attempts.set(key, attempt)
+        const result = await auth.register(email, name, password)
+        if (result.code === 400) json(response, 400, { error: result.error })
+        else json(response, 202, { ok: true })
+      }
+      return true
+    }
+    if (method === 'POST' && path === '/api/invitations/accept') {
+      const { token, password } = await readBody(request)
+      const accepted = await auth.acceptInvitation(token, password)
+      json(response, accepted ? 200 : 400, accepted ? { ok: true } : { error: 'Convite inválido ou expirado, ou senha fora dos limites de 14 a 128 caracteres.' })
+      return true
+    }
+    if (method === 'POST' && path === '/api/profile/email/confirm') {
+      const { token } = await readBody(request)
+      const confirmed = auth.confirmEmail(token)
+      json(response, confirmed ? 200 : 400, confirmed ? { ok: true } : { error: 'Link inválido, expirado ou e-mail já utilizado.' })
+      return true
+    }
     if (!user) return false
+    if (method === 'PUT' && path === '/api/profile') {
+      const { name } = await readBody(request)
+      const updated = auth.setName(user.id, name)
+      json(response, updated ? 200 : 400, updated ? { user: updated } : { error: 'Informe um nome válido.' })
+      return true
+    }
+    if (method === 'PUT' && path === '/api/profile/email') {
+      const { email, password } = await readBody(request)
+      if (!sendReset) {
+        json(response, 503, { error: 'O envio de e-mail ainda não está configurado nesta instalação.' })
+        return true
+      }
+      const result = await auth.issueEmailChange(user.id, email, password)
+      if (result.error) json(response, result.code, { error: result.error })
+      else await deliver(sendReset, result, 'email', response, json)
+      return true
+    }
+    if (path === '/api/admin/invitations') {
+      if (user.role !== 'admin') {
+        json(response, 403, { error: 'Acesso reservado a administradores.' })
+      } else if (method === 'GET') {
+        json(response, 200, { invitations: auth.listInvitations() })
+      } else if (method === 'DELETE') {
+        const { email } = await readBody(request)
+        const removed = auth.cancelInvitation(user.id, email)
+        json(response, removed ? 200 : 404, removed ? { invitations: auth.listInvitations() } : { error: 'Convite não encontrado.' })
+      } else if (method === 'POST') {
+        const { email, name } = await readBody(request)
+        if (!sendReset) json(response, 503, { error: 'O envio de e-mail ainda não está configurado nesta instalação.' })
+        else {
+          const result = auth.invite(user.id, email, name)
+          if (result.error) json(response, result.code, { error: result.error })
+          else await deliver(sendReset, result, 'invitation', response, json)
+        }
+      } else return false
+      return true
+    }
     if (method === 'PUT' && path === '/api/profile/sources') {
       const { sourceIds } = await readBody(request)
       const available = new Set(store.listSources().map(source => source.id))

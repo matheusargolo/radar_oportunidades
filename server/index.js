@@ -46,12 +46,12 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
       if (sourceId && !store.sourceCatalog(null, sourceId)) {
         return json(response, 404, { error: 'Fonte desconhecida.' })
       }
-      if (sourceId && !chosen.has(sourceId)) return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
+      if (sourceId && !chosen.has(sourceId) && url.searchParams.get('explore') !== '1') return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
       if (request.method === 'GET' && sourceId && !sourceRoute[2]) {
         return json(response, 200, store.sourceCatalog(await store.read(), sourceId))
       }
       if (request.method === 'POST' && (path === '/api/sync' || sourceRoute?.[2])) {
-        if (!chosen.size) return json(response, 400, { error: 'Escolha fontes antes de atualizar.' })
+        if (!sourceId && !chosen.size) return json(response, 400, { error: 'Escolha fontes antes de atualizar.' })
         try {
           const { snapshot, failures, updated } = await store.sync(sourceId ?? [...chosen])
           for (const failure of failures) console.error(`Falha em ${failure.name}: ${failure.message}`)

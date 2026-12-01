@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownWideNarrow, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Database, Download, Layers3, RefreshCw, Search, X } from 'lucide-react'
 import { acceptsProposal, displayDeadline } from '../../server/opportunities.js'
+import { SourceHeading } from './heading.jsx'
 
 const formatNumber = new Intl.NumberFormat('pt-BR')
 const textOrder = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' })
-const formatSync = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
 const searchable = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const tabs = [['all', 'Todas'], ['open', 'Aceitam propostas'], ['closed', 'Não aceitam propostas']]
 const orderOptions = [
@@ -28,7 +28,7 @@ function Select({ Icon, label, value, onChange, options }) {
   </label>
 }
 
-export function PetrobrasView({ source, catalog, loading, syncing, error, onSync }) {
+export function PetrobrasView({ source, catalog, loading, syncing, error, onSync, explore }) {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all')
   const [status, setStatus] = useState('')
@@ -85,20 +85,9 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
     setPage(1)
   }
 
-  return <div className="petrobras-view">
-      <section className="hero">
-        <div className="hero-copy">
-          <h1>Oportunidades Petrobras</h1>
-          <p>Acompanhe as chamadas do SIGITEC e confira quais ainda recebem propostas.</p>
-        </div>
-        <div className="hero-actions">
-          <button className="primary" onClick={onSync} disabled={loading || syncing}><RefreshCw size={17} className={loading || syncing ? 'spinning' : ''} />{syncing ? 'Atualizando…' : 'Atualizar dados'}</button>
-          <span className="sync-label" aria-live="polite">
-            <Database size={14} />
-            {catalog.syncedAt ? 'Última atualização: ' + formatSync.format(new Date(catalog.syncedAt)) : loading ? 'Carregando catálogo…' : 'Sem cópia local'}
-          </span>
-        </div>
-      </section>
+  return <div className="source-view petrobras-view">
+      <SourceHeading {...{ source, loading, syncing, onSync }} syncedAt={catalog.syncedAt}
+        title="Oportunidades Petrobras" description="Acompanhe as chamadas do SIGITEC e confira quais ainda recebem propostas." />
 
       <section className="stats" aria-label="Resumo do catálogo">
         {[[Layers3, 'all', 'Oportunidades no catálogo'], [CircleCheck, 'open', 'Aceitam propostas'], [CalendarDays, 'closed', 'Não aceitam propostas']].map(([Icon, key, label]) =>
@@ -114,7 +103,7 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
       <section className="catalog" aria-labelledby="catalog-title">
         <div className="catalog-head">
           <h2 id="catalog-title">Catálogo de oportunidades</h2>
-          {catalog.syncedAt && <a className="backup" href="/api/backup"><Download size={16} /> Baixar backup</a>}
+          {catalog.syncedAt && !explore && <a className="backup" href="/api/backup"><Download size={16} /> Baixar backup</a>}
         </div>
         <div className="tabs" role="group" aria-label="Disponibilidade para propostas">
           {tabs.map(([id, label]) => <button key={id} onClick={() => filter(setTab, id)} aria-pressed={tab === id} className={tab === id ? 'active' : ''}>{label} <span>{formatNumber.format(counts[id])}</span></button>)}
@@ -140,7 +129,7 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
                 <td><a className="row-link" href={item.url} target="_blank" rel="noreferrer" aria-label={'Abrir no portal: ' + item.title}><ArrowUpRight size={18} /></a></td>
               </tr>)}
               {!visible.length && <tr><td colSpan={5}><div className="empty" aria-live="polite">
-                {loading ? <><RefreshCw className="spinning" size={28} /><strong>Carregando oportunidades</strong><p>Na primeira visita, o Radar consulta este portal.</p></> : catalog.syncedAt ? <><Search size={28} /><strong>Nenhuma oportunidade encontrada</strong><p>Tente outros termos ou limpe os filtros.</p><button className="backup" onClick={clearFilters}>Limpar filtros</button></> : <><Database size={28} /><strong>Catálogo indisponível</strong><p>Use Atualizar dados para consultar esta fonte.</p></>}
+                {loading ? <><RefreshCw className="spinning" size={28} /><strong>Carregando oportunidades</strong><p>Na primeira visita, o Radar consulta este portal.</p></> : catalog.syncedAt ? <><Search size={28} /><strong>Nenhuma oportunidade encontrada</strong><p>Tente outros termos ou limpe os filtros.</p><button className="backup" onClick={clearFilters}>Limpar filtros</button></> : <><Database size={28} /><strong>Catálogo indisponível</strong><p>Use Atualizar fonte para consultar esta fonte.</p></>}
               </div></td></tr>}
             </tbody>
           </table>
@@ -155,6 +144,5 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
           </div>
         </div>
       </section>
-      <footer><span>Fonte dos dados</span><a href={source.url} target="_blank" rel="noreferrer">{source.name}</a></footer>
   </div>
 }
