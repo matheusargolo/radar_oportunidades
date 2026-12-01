@@ -86,6 +86,10 @@ body:has(.opportunity-dialog[open]){overflow:hidden}
 .explore-controls p{color:var(--muted);margin:0;line-height:1.45}
 .explore-picker{display:grid;gap:6px;font-weight:650;width:min(100%,360px)}
 .explore-controls select{width:100%;min-height:44px;padding:8px 10px;border:1px solid #c1d5c9;border-radius:8px;background:#fff;color:var(--dark)}
+@media(min-width:821px) and (max-width:1240px){
+  .radar-navigation .global-actions{gap:8px;justify-content:flex-end}
+  .radar-navigation .update-all{padding-inline:9px;font-size:.95rem}
+}
 @media(max-width:820px){
   .topbar-content{height:auto;min-height:58px;flex-wrap:wrap;padding-block:8px}
 }

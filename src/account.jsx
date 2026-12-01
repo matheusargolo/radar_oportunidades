@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Radar, Search, Settings } from 'lucide-react'
+import { Check, LogOut, Moon, Radar, Search, Settings, Sun } from 'lucide-react'
 import { api } from './api.js'
 import { orderSources } from './source-order.js'
 
@@ -9,6 +9,26 @@ function AccountRole({ role }) {
 
 export function Brand() {
   return <div className="brand"><span className="brand-icon"><Radar size={22} /></span><span>Radar <strong>de Oportunidades</strong></span></div>
+}
+
+function Appearance() {
+  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme)
+  const dark = theme !== 'light'
+
+  function toggleTheme() {
+    const next = dark ? 'light' : 'dark'
+    document.documentElement.dataset.theme = next
+    setTheme(next)
+    try { localStorage.setItem('radar-theme', next) } catch {}
+  }
+
+  return <section className="account-panel theme-control">
+    <h2>Aparência</h2>
+    <button type="button" className="account-primary" onClick={toggleTheme}>
+      {dark ? <Sun size={17} /> : <Moon size={17} />}
+      {dark ? 'Usar modo claro' : 'Usar modo escuro'}
+    </button>
+  </section>
 }
 
 export function Login({ action, onLogin, onBack }) {
@@ -206,7 +226,6 @@ function Users({ user }) {
     } catch (failure) { setError(failure.message) } finally { setBusy(false) }
   }
   return <section className="account-panel">
-    <h2>Gestão de usuários</h2>
     <form className="create-account" onSubmit={create}>
       <label>Nome<input name="name" required maxLength="120" /></label>
       <label>E-mail<input name="email" type="email" required maxLength="254" /></label>
@@ -246,26 +265,45 @@ function Users({ user }) {
   </section>
 }
 
-export function Profile({ user, onSaved, onIdentity, onExplore, onClose, onLogout }) {
+function AccountNavigation({ children, onLogout }) {
+  return <header className="topbar"><div className="shell topbar-content"><Brand /><div className="global-actions">
+    {children}
+    <button className="update-all" onClick={onLogout}><LogOut size={16} /> Sair</button>
+  </div></div></header>
+}
+
+export function UserManagement({ user, onClose, onLogout }) {
+  return <>
+    <AccountNavigation onLogout={onLogout}>
+      <button className="update-all" onClick={onClose}>Voltar</button>
+    </AccountNavigation>
+    <main className="shell account-page">
+      <h1>Gestão de usuários</h1>
+      <Users user={user} />
+    </main>
+  </>
+}
+
+export function Profile({ user, onSaved, onIdentity, onExplore, onManage, onClose, onLogout }) {
   const [settings, setSettings] = useState(false)
 
   return <>
-    <header className="topbar"><div className="shell topbar-content"><Brand /><div className="global-actions">
+    <AccountNavigation onLogout={onLogout}>
       {user.sourceIds?.length > 0 && <button className="update-all" onClick={onClose}>Voltar ao Radar</button>}
-      <button className="update-all" onClick={() => setSettings(value => !value)}><Settings size={16} />{settings ? 'Voltar ao perfil' : 'Configurações'}</button>
+      <button className="update-all" onClick={() => setSettings(value => !value)}><Settings size={16} />{settings ? 'Voltar às preferências' : 'Configurações'}</button>
+      {onManage && <button className="update-all" onClick={onManage}>Gestão de usuários</button>}
       <button className="update-all" onClick={onExplore}>Explorar fontes</button>
-      <button className="update-all" onClick={onLogout}><LogOut size={16} /> Sair</button>
-    </div></div></header>
+    </AccountNavigation>
     <main className="shell account-page">
       <p className="account-identity">{user.name} · <AccountRole role={user.role} /></p>
-      <h1>{settings ? 'Configurações' : 'Meu perfil'}</h1>
+      <h1>{settings ? 'Configurações' : 'Preferências'}</h1>
       {settings && <>
         <ProfileDetails user={user} onUpdate={onIdentity} />
         <Password />
       </>}
       <div hidden={settings}>
+        <Appearance />
         <Sources user={user} onSaved={onSaved} />
-        {user.role === 'admin' && <Users user={user} />}
       </div>
     </main>
   </>

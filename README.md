@@ -18,7 +18,7 @@ O serviço `radaroportunidades` roda no Render Free, em Virginia, com a imagem d
 
 O serviço foi criado pela CLI do Render. O arquivo `render.yaml` registra a configuração para reproduzir a instalação como Blueprint. Para uma nova instalação, autorize o repositório privado `matheusargolo/radar_oportunidades` no Render e informe `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` na configuração do serviço. Use uma URL `libsql://` ou `https://`. Se começar com o banco vazio, defina `RADAR_INITIAL_ADMIN_EMAIL` e `RADAR_INITIAL_ADMIN_PASSWORD` com uma senha de pelo menos 14 caracteres. Depois que a primeira conta for criada, remova a senha inicial das variáveis do serviço. [Render](https://dashboard.render.com/) · [Turso](https://app.turso.tech/)
 
-Após publicar, abra a URL HTTPS e confirme o login. Seus colegas podem usar **Criar conta**. Aprove os cadastros em **Meu perfil → Gestão de usuários**.
+Após publicar, abra a URL HTTPS e confirme o login. Seus colegas podem usar **Criar conta**. Administradores aprovam os cadastros no menu **Gestão de usuários**.
 
 Para migrar outra instalação do Docker local para um Turso novo, configure as duas variáveis do Turso em `.env.turso` e rode a importação antes de criar o primeiro administrador. Use `--catalog-only` depois de `/app/data` para importar apenas o catálogo.
 
@@ -51,9 +51,9 @@ docker compose exec app node server/admin.js admin@example.test "Nome do adminis
 
 Na execução direta, use `npm run admin:create -- admin@example.test "Nome do administrador"`. As contas, preferências e sessões ficam em `accounts.sqlite` no diretório de dados. O arquivo JSON de oportunidades guarda apenas dados do catálogo.
 
-No primeiro acesso, cada pessoa escolhe as fontes em **Meu perfil**. Em **Meu perfil → Configurações**, é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
+No primeiro acesso, cada pessoa escolhe as fontes e o tema em **Preferências**. O Radar abre em modo escuro por padrão e guarda a escolha do tema no navegador. Em **Preferências → Configurações**, é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca de e-mail exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
 
-Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar uma fonte de cada vez. As abas do Radar, a atualização em lote e o backup seguem as fontes salvas em **Meu perfil**.
+Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar uma fonte de cada vez. As abas do Radar, a atualização em lote e o backup seguem as fontes salvas em **Preferências**.
 
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 

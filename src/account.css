@@ -15,6 +15,8 @@ p.account-error{background:#ffe9e5;color:#8a3320}p.account-success{background:#e
 .account-page{padding-block:25px 46px}.account-identity{font-size:.9rem;color:var(--muted);margin:0 0 6px}
 .account-panel{padding:20px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-top:18px}
 .account-panel h2{margin:0 0 6px}.account-form{max-width:530px}
+.theme-control{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.theme-control h2{margin:0}
 .source-options-toolbar,.account-foot,.create-account{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:13px 0}
 .source-options-toolbar .search{flex:1;min-width:min(100%,180px)}
 .source-options-actions{display:flex;gap:8px;flex-wrap:wrap}

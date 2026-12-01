@@ -21,7 +21,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .shell{width:calc(100% - clamp(28px, 4vw, 80px));margin-inline:auto}
 .topbar{background:#082f2a;color:#fff}
-.topbar-content{height:68px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.topbar-content{min-height:68px;padding-block:8px;display:flex;align-items:center;justify-content:space-between;gap:20px}
 .brand{font-size:19px;font-weight:550;letter-spacing:-.045em;display:flex;align-items:center;gap:11px;white-space:nowrap}
 .brand strong{font-weight:750}
 .brand-icon{background:#c9f071;color:#153e2a;width:36px;height:36px;border-radius:10px;display:grid;place-items:center}

@@ -7,10 +7,11 @@ import { useSourceCatalogs } from './source-catalogs.js'
 import { orderSources } from './source-order.js'
 import { sourceViews } from './sources/index.jsx'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
-import { Brand, Login, Profile } from './account.jsx'
+import { Brand, Login, Profile, UserManagement } from './account.jsx'
 import './styles.css'
 import './account.css'
 import './sources/sources.css'
+import './dark.css'
 
 const empty = { items: [], syncedAt: null }
 const selectedHash = () => window.location.hash.slice(1)
@@ -51,7 +52,7 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
   </>
 }
 
-function Catalog({ catalogs, onProfile, onExplore, onLogout }) {
+function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
   const [sources, setSources] = useState(null)
   const [selectedId, setSelectedId] = useState(selectedHash)
   const [updatingAll, setUpdatingAll] = useState(false)
@@ -89,7 +90,8 @@ function Catalog({ catalogs, onProfile, onExplore, onLogout }) {
             <a href="/api/backup" className="global-backup" aria-label="Baixar backup das minhas fontes"><Download size={16} /><span>Backup</span></a>
             <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}</button>
             <button className="update-all" onClick={onExplore}><Compass size={16} /> Explorar fontes</button>
-            <button className="update-all" onClick={onProfile}><UserRound size={16} /> Meu perfil</button>
+            <button className="update-all" onClick={onProfile}><UserRound size={16} /> Preferências</button>
+            {onManage && <button className="update-all" onClick={onManage}>Gestão de usuários</button>}
             <button className="global-backup sign-out" onClick={onLogout}><LogOut size={16} /> Sair</button>
           </div>
         </div>
@@ -107,7 +109,7 @@ function Catalog({ catalogs, onProfile, onExplore, onLogout }) {
         {result.error || `${result.updated} fontes atualizadas.`}
         {result.failed?.length > 0 && ' Falha em: ' + result.failed.map(source => source.name).join(', ') + '.'}
       </p>}
-      {sources?.length === 0 && <p className="source-empty">Escolha fontes em Meu perfil para começar.</p>}
+      {sources?.length === 0 && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
       {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} />}
     </main>
   </>
@@ -155,12 +157,15 @@ function accountAction() {
 function SignedIn({ user, onIdentity, onLogout }) {
   const [profile, setProfile] = useState(false)
   const [exploring, setExploring] = useState(false)
+  const [managing, setManaging] = useState(false)
   const catalogs = useSourceCatalogs(user.id)
+  const openManagement = user.role === 'admin' ? () => setManaging(true) : undefined
 
+  if (managing && openManagement) return <UserManagement user={user} onClose={() => setManaging(false)} onLogout={onLogout} />
   if (exploring) return <Explorer catalogs={catalogs} onClose={() => setExploring(false)} />
-  if (profile || !user.sourceIds?.length) return <Profile user={user} onClose={() => setProfile(false)} onLogout={onLogout} onExplore={() => setExploring(true)} onIdentity={onIdentity}
+  if (profile || !user.sourceIds?.length) return <Profile user={user} onClose={() => setProfile(false)} onLogout={onLogout} onExplore={() => setExploring(true)} onManage={openManagement} onIdentity={onIdentity}
     onSaved={updated => { onIdentity(updated); setProfile(false) }} />
-  return <Catalog catalogs={catalogs} onProfile={() => setProfile(true)} onExplore={() => setExploring(true)} onLogout={onLogout} />
+  return <Catalog catalogs={catalogs} onProfile={() => setProfile(true)} onExplore={() => setExploring(true)} onManage={openManagement} onLogout={onLogout} />
 }
 
 function App() {
