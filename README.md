@@ -51,13 +51,15 @@ docker compose exec app node server/admin.js admin@example.test "Nome do adminis
 
 Na execução direta, use `npm run admin:create -- admin@example.test "Nome do administrador"`. As contas, preferências e sessões ficam em `accounts.sqlite` no diretório de dados. O arquivo JSON de oportunidades guarda apenas dados do catálogo.
 
-No primeiro acesso, cada pessoa escolhe as fontes em **Meu perfil**. Nessa página também é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
+No primeiro acesso, cada pessoa escolhe as fontes em **Meu perfil**. Em **Meu perfil → Configurações**, é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
 
 Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar uma fonte de cada vez. As abas do Radar, a atualização em lote e o backup seguem as fontes salvas em **Meu perfil**.
 
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 
 No Docker local, abra [Mailpit](http://localhost:8025) para ler convites, confirmações e links de recuperação enviados pela aplicação. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
+
+O transporte em `server/mail.js` também aceita `kind: 'notification'` com `email`, `subject` e `text` para uso futuro. O Radar ainda não dispara notificações automáticas. Para habilitar envio real no Render Free, configure um remetente verificado e as credenciais do provedor no painel. Se o provedor oferecer SMTP na porta 2525, use `RADAR_SMTP_PORT=2525`, `RADAR_SMTP_SECURE=0` e `RADAR_SMTP_REQUIRE_TLS=1`. [Portas SMTP no Render](https://render.com/articles/can-i-send-email-over-smtp-from-render)
 
 ## Importar e atualizar
 

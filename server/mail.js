@@ -18,15 +18,15 @@ export function createMailer(env = process.env) {
     invitation: ['convite', 'Convite para o Radar de Oportunidades', 'Abra o link para aceitar o convite e criar sua senha. Ele vale por 72 horas e só pode ser usado uma vez.'],
     email: ['confirmar-email', 'Confirme seu novo e-mail no Radar', 'Confirme o novo e-mail no endereço abaixo. Ele vale por 30 minutos e só pode ser usado uma vez.'],
   }
-  return async ({ email, token, kind = 'reset' }) => {
-    const [parameter, subject, body] = messages[kind]
-    const url = new URL('/', base)
-    url.hash = parameter + '=' + token
-    await transport.sendMail({
-      from: env.RADAR_MAIL_FROM || 'Radar de Oportunidades <radar@example.invalid>',
-      to: email,
-      subject,
-      text: body + '\n\n' + url.href,
-    })
+  const from = env.RADAR_MAIL_FROM || 'Radar de Oportunidades <radar@example.invalid>'
+  return async ({ email, token, kind = 'reset', subject, text }) => {
+    if (kind !== 'notification') {
+      const [parameter, accountSubject, body] = messages[kind]
+      const url = new URL('/', base)
+      url.hash = parameter + '=' + token
+      subject = accountSubject
+      text = body + '\n\n' + url.href
+    }
+    await transport.sendMail({ from, to: email, subject, text })
   }
 }

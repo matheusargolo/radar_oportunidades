@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Radar, Search } from 'lucide-react'
+import { Check, LogOut, Radar, Search, Settings } from 'lucide-react'
 import { api } from './api.js'
 import { orderSources } from './source-order.js'
 
@@ -241,19 +241,26 @@ function Users({ user }) {
 }
 
 export function Profile({ user, onSaved, onIdentity, onExplore, onClose, onLogout }) {
+  const [settings, setSettings] = useState(false)
+
   return <>
     <header className="topbar"><div className="shell topbar-content"><Brand /><div className="global-actions">
       {user.sourceIds?.length > 0 && <button className="update-all" onClick={onClose}>Voltar ao Radar</button>}
+      <button className="update-all" onClick={() => setSettings(value => !value)}><Settings size={16} />{settings ? 'Voltar ao perfil' : 'Configurações'}</button>
       <button className="update-all" onClick={onExplore}>Explorar fontes</button>
       <button className="update-all" onClick={onLogout}><LogOut size={16} /> Sair</button>
     </div></div></header>
     <main className="shell account-page">
       <p className="account-identity">{user.name} · <AccountRole role={user.role} /></p>
-      <h1>Meu perfil</h1>
-      <ProfileDetails user={user} onUpdate={onIdentity} />
-      <Sources user={user} onSaved={onSaved} />
-      {user.role === 'admin' && <Users user={user} />}
-      <Password />
+      <h1>{settings ? 'Configurações' : 'Meu perfil'}</h1>
+      {settings && <>
+        <ProfileDetails user={user} onUpdate={onIdentity} />
+        <Password />
+      </>}
+      <div hidden={settings}>
+        <Sources user={user} onSaved={onSaved} />
+        {user.role === 'admin' && <Users user={user} />}
+      </div>
     </main>
   </>
 }
