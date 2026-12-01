@@ -16,6 +16,18 @@ function Invoke-Checked([string]$executable, [string[]]$arguments) {
     }
 }
 
+function Start-DockerIfNeeded {
+    $savedPreference = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        & docker info --format '{{.ServerVersion}}' 2>$null | Out-Null
+        $dockerReady = $LASTEXITCODE -eq 0
+    } finally {
+        $ErrorActionPreference = $savedPreference
+    }
+    if (!$dockerReady) { Invoke-Checked docker @('desktop', 'start', '--timeout', '120') }
+}
+
 function Wait-ForRadar {
     for ($attempt = 0; $attempt -lt 20; $attempt++) {
         try {
@@ -48,6 +60,8 @@ try {
     Invoke-Checked git @('fetch', '--no-tags', 'origin', 'refs/heads/main')
     $target = Invoke-Checked git @('rev-parse', 'FETCH_HEAD')
     $checkout = Invoke-Checked git @('rev-parse', 'HEAD')
+
+    Start-DockerIfNeeded
 
     if ($QuickTunnelContainer) {
         $savedPreference = $ErrorActionPreference
@@ -95,7 +109,7 @@ try {
             Write-Warning 'A nova versao falhou. Restaurando a imagem anterior.'
             $rollback = if ($previousRevision -match '^[a-f0-9]{40}$') { $previousRevision } else { $checkout }
             Invoke-Checked git @('checkout', '--detach', $rollback)
-            $env:RADAR_REVISION = $rollback
+            $env:RADAR_REVISION = if ($previousRevision -match '^[a-f0-9]{40}$') { $previousRevision } else { 'local' }
             Invoke-Checked docker @('tag', $previousImage, 'radar_oportunidades')
             Invoke-Checked docker ($compose + @('up', '-d', '--no-build', 'app', 'mail'))
             Wait-ForRadar

@@ -23,12 +23,14 @@ Use um clone exclusivo em uma pasta local fora da sua pasta de desenvolvimento. 
 ```powershell
 $deploy = Join-Path $env:LOCALAPPDATA "RadarOportunidades\publicacao"
 git clone --branch main https://github.com/matheusargolo/radar_oportunidades.git $deploy
-& "$deploy\scripts\deploy-windows.ps1" -EnvFile "C:\caminho\radar.env"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$deploy\scripts\deploy-windows.ps1" -EnvFile "C:\caminho\radar.env"
 ```
 
-No Agendador de Tarefas, execute o script de cinco em cinco minutos com o mesmo usuário que tem acesso ao Docker Desktop e ao GitHub. O script acompanha `origin/main`, compila a nova imagem antes de substituir o contêiner e verifica a API. Quando a nova versão falha ao iniciar, o script tenta restaurar a imagem anterior. Envie alterações para a `main` para publicar. Commits que ficaram só no seu computador continuam locais.
+No Agendador de Tarefas, execute o script no login do Windows e de cinco em cinco minutos com o mesmo usuário que tem acesso ao Docker Desktop e ao GitHub. O script inicia o Docker Desktop se o serviço estiver parado. O script acompanha `origin/main`, compila a nova imagem antes de substituir o contêiner e verifica a API. Quando a nova versão falha ao iniciar, o script tenta restaurar a imagem anterior. Envie alterações para a `main` para publicar. Commits que ficaram só no seu computador continuam locais.
 
 Para Quick Tunnel, passe `-QuickTunnelContainer radar_oportunidades_tunnel`. O script acompanha o endereço registrado no log do contêiner. Use `-LogPath` para registrar as execuções e a etiqueta `org.opencontainers.image.revision` do contêiner para identificar a revisão que está rodando.
+
+Para encerrar a sessão de testes, desabilite a tarefa de publicação e pare o contêiner do túnel. O catálogo e as contas ficam no volume Docker.
 
 ## Rodar sem Docker
 
