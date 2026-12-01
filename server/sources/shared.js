@@ -1,15 +1,19 @@
-import { load } from 'cheerio'
+import { loadBuffer } from 'cheerio'
 
 export const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim()
 
 export async function page(fetch, url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(18_000) })
   if (!response.ok) throw new Error(`A origem respondeu com HTTP ${response.status}.`)
-  return { $: load(await response.text()), url: response.url || url }
+  const charset = response.headers.get('content-type')?.match(/charset=([^;\s]+)/i)?.[1].replace(/^["']|["']$/g, '')
+  const $ = loadBuffer(Buffer.from(await response.arrayBuffer()), {
+    encoding: { transportLayerEncodingLabel: charset },
+  })
+  return { $, url: response.url || url }
 }
 
-export async function data(fetch, url) {
-  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(18_000) })
+export async function data(fetch, url, timeout = 18_000) {
+  const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(timeout) })
   if (response.status === 204) return null
   if (!response.ok) throw new Error(`A origem respondeu com HTTP ${response.status}.`)
   return response.json()
@@ -31,7 +35,7 @@ export function deadlineOf(text) {
   return dates(text).at(-1) ?? ''
 }
 
-const dateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', dateStyle: 'short' })
+const dateFormatter = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
 export const today = () => dateFormatter.format(new Date())
 
 export function withinWindow(deadline, start) {

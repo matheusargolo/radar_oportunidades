@@ -1,6 +1,6 @@
 # Radar de Oportunidades
 
-Catálogo de chamadas públicas em React, com busca por código, título, objetivo ou nome da fonte. A tabela tem filtros de disponibilidade, status e fonte, ordenação, paginação e links para os editais. A primeira integração é o SIGITEC Petrobras.
+Catálogo em React com chamadas públicas, projetos e dados abertos. A Petrobras tem uma tabela com ordenação e paginação. As demais fontes apresentam os campos que o portal publica, com busca e filtros quando aplicáveis. Cada fonte integrada tem uma aba com visualização própria. A lista de fontes fica na barra de navegação e no seletor ao lado.
 
 ## Rodar com Docker
 
@@ -24,18 +24,22 @@ Abra http://localhost:3000. Para desenvolvimento com recarregamento automático,
 
 ## Importar e atualizar
 
-Na primeira abertura sem backup, a aplicação consulta as fontes cadastradas. Depois disso, é possível usar o catálogo salvo sem consultar os portais. Use **Atualizar dados** para sincronizar, inclusive depois de cadastrar uma fonte nova. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
+Ao abrir uma aba sem backup, o Radar consulta aquela fonte. Depois, ele reutiliza o catálogo salvo. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar todas** para carregar as fontes cadastradas. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
 
 Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A disponibilidade combina a indicação de abertura de cada fonte com o prazo informado. O painel usa o horário de Brasília para datas sem hora.
 
 Use **Baixar backup** para exportar o catálogo em JSON. O arquivo local padrão é `data/opportunities.json` e pode ser restaurado nesse caminho ou no diretório definido em `DATA_DIR`. O backup da versão anterior é lido automaticamente e o arquivo em disco continua disponível até a primeira sincronização bem-sucedida.
+
+## Coletores com navegador
+
+Finep, Conexões para Inovação e BID usam o navegador para ler o conteúdo renderizado. A imagem Docker inclui Chromium. Na execução direta, use Chrome, Edge ou Chromium instalado, ou configure o caminho do executável em `RADAR_CHROME`. A Finep percorre as páginas, o que pode levar alguns minutos.
 
 ## Adicionar uma fonte
 
 As próximas integrações e os links dos portais estão na [mapa de portais e pontos de coleta](docs/fontes.md).
 
 1. Crie um módulo em `server/sources/` com o contrato descrito no [AGENTS.md](AGENTS.md).
-2. Registre o coletor em `server/sources/index.js`.
+2. Registre o coletor em `server/sources/index.js` e a visualização correspondente em `src/sources/index.jsx`.
 3. Cubra o normalizador e a paginação da fonte com testes offline e execute `npm test` e `npm run build`.
 4. Inicie a aplicação e clique em **Atualizar dados**. O catálogo, o filtro de fonte e a exportação já usam o registro de fontes.
 

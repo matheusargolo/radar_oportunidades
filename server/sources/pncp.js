@@ -9,15 +9,15 @@ export default { id: 'pncp', name: 'PNCP', url, async collect({ fetch }) {
   const dataFinal = end.toISOString().slice(0, 10).replaceAll('-', '')
   const rows = []
   for (let page = 1; page <= 3; page++) {
-    const query = new URLSearchParams({ dataFinal, codigoModalidadeContratacao: '12', pagina: String(page), tamanhoPagina: '50' })
-    const response = await data(fetch, endpoint + '?' + query)
+    const query = new URLSearchParams({ dataFinal, codigoModalidadeContratacao: '12', pagina: String(page), tamanhoPagina: '25' })
+    const response = await data(fetch, endpoint + '?' + query, 35_000)
     if (!response) break
     if (!Array.isArray(response.data)) throw new Error('Formato de contratações não reconhecido.')
     rows.push(...response.data)
-    if (page >= response.totalPaginas || response.data.length < 50) break
+    if (page >= response.totalPaginas || response.data.length < 25) break
   }
   return result(rows.map(row => {
-    const deadline = row.dataEncerramentoProposta || ''
+    const deadline = row.dataEncerramentoProposta?.replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)$/, '$1-03:00') || ''
     const official = row.orgaoEntidade?.cnpj && row.anoCompra && row.sequencialCompra
     return {
       id: row.numeroControlePNCP, title: row.objetoCompra, code: row.numeroCompra,

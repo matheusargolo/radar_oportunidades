@@ -22,7 +22,7 @@ function FapespView(props) {
 }
 
 function ConfapView(props) {
-  return <Listing {...props} title="Cooperação CONFAP" description="Chamadas nacionais e transnacionais, com a etapa divulgada pelo CONFAP." fields={["Etapa"]} variant="research" track={true} label="Chamadas" />
+  return <Listing {...props} title="Cooperação CONFAP" description="Chamadas nacionais e transnacionais, com a etapa divulgada pelo CONFAP." fields={["Etapa","Submissão"]} variant="research" track={true} label="Chamadas" />
 }
 
 function FundepView(props) {
@@ -50,7 +50,7 @@ function CoppeView(props) {
 }
 
 function SoftexView(props) {
-  return <Listing {...props} title="Editais e retificações Softex" description="Documentos de chamadas, retificações e resultados organizados pela Softex." fields={["Tipo"]} variant="calls" track={false} label="Documentos" />
+  return <Listing {...props} title="Editais e retificações Softex" description="Documentos de chamadas, retificações e resultados organizados pela Softex." fields={["Tipo","Publicação"]} variant="calls" track={false} label="Documentos" />
 }
 
 function PpiView(props) {
@@ -94,7 +94,7 @@ function IpeaView(props) {
 }
 
 function PncpView(props) {
-  return <Listing {...props} title="Compras públicas no PNCP" description="Recorte de avisos com recebimento de propostas na API nacional de contratações." fields={["Órgão","Município","Modalidade","Valor"]} variant="procurement" track={true} label="Avisos" />
+  return <Listing {...props} title="Compras públicas no PNCP" description="Até 75 avisos de credenciamento com recebimento de propostas nos próximos 45 dias." fields={["Órgão","Município","Modalidade","Valor"]} variant="procurement" track={true} label="Avisos" />
 }
 
 function TransferegovView(props) {

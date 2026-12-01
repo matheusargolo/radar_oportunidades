@@ -6,7 +6,7 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.12 ou mais recen
 
 | Caminho | Responsabilidade |
 | --- | --- |
-| `src/main.jsx`, `src/styles.css` | Painel em português, busca, filtros, ordenação e paginação |
+| `src/main.jsx`, `src/sources/` | Navegação por fonte, visualizações, busca e filtros |
 | `server/sources/index.js` | Registro de coletores |
 | `server/sources/petrobras.js` | Coleta e normalização exclusivas do SIGITEC |
 | `server/opportunities.js` | Interpretação de prazo e disponibilidade, compartilhada com React |
@@ -14,9 +14,9 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.12 ou mais recen
 | `server/index.js`, `server/sync.js` | API, exportação, arquivos do build e sincronização via CLI |
 | `test/opportunities.test.js` | Testes offline de prazos, backup e falhas parciais |
 
-## Fontes planejadas
+## Fontes cadastradas
 
-A FAPERJ é a próxima integração. Use um módulo próprio em `server/sources/faperj.js`. Consulte o [mapa de portais e pontos de coleta](docs/fontes.md) antes de registrar novos coletores.
+Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). Cada coletor registrado em `server/sources/index.js` tem sua visualização em `src/sources/index.jsx`.
 
 ## Contrato de um coletor
 
@@ -29,8 +29,8 @@ Cada coletor implementa a extração, a paginação, a leitura de prazos e a tra
 ## Persistência e verificação
 
 - Preserve `data/opportunities.json`. A versão 2 guarda uma entrada por fonte com `syncedAt`, `items` normalizados e `records` de origem. A versão 1 deve continuar legível como uma cópia do SIGITEC Petrobras sem consulta externa.
-- A primeira abertura consulta as fontes se a cópia local estiver ausente. Atualizações posteriores são explícitas. Em uma falha parcial, grave os resultados completos das fontes que responderam e mantenha as demais cópias.
+- A primeira abertura de uma aba consulta a fonte se a cópia local estiver ausente. Atualizações posteriores são explícitas. Em uma falha parcial, grave os resultados completos das fontes que responderam e mantenha as demais cópias.
 - O arquivo `opportunities.lock` serializa a leitura e a gravação entre servidor e CLI. Após um encerramento forçado, se o bloqueio persistir, confirme que não há gravação em andamento antes de remover esse arquivo do diretório de dados.
-- A busca e os filtros atuam sobre todo o catálogo. Pagine depois de filtrar e ordenar.
+- A busca e os filtros atuam sobre a fonte selecionada. Pagine depois de filtrar e ordenar.
 - Mantenha dados, arquivos temporários, dependências e builds fora do Git. Use `DATA_DIR` isolado nos testes de integração.
 - Rode `npm test` e `npm run build`. Após mudanças no painel, confirme a filtragem por fonte e a rolagem da tabela em telas estreitas. Após mudanças no Compose, verifique o build e confirme que os dados do volume anterior continuam acessíveis.

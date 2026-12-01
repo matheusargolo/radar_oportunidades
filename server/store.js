@@ -106,7 +106,19 @@ export function createStore({
   }
 
   async function download(selected) {
-    const results = await Promise.allSettled(selected.map(collect))
+    const results = []
+    let next = 0
+    async function worker() {
+      while (next < selected.length) {
+        const index = next++
+        try {
+          results[index] = { status: 'fulfilled', value: await collect(selected[index]) }
+        } catch (reason) {
+          results[index] = { status: 'rejected', reason }
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(6, selected.length) }, worker))
     const successes = []
     const failures = []
     for (const [index, result] of results.entries()) {

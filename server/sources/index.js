@@ -1,7 +1,77 @@
 import { petrobras } from './petrobras.js'
 import erasmus from './erasmus.js'
 
-export const sources = [petrobras, erasmus]
+import faperj from './faperj.js'
+import fapesp from './fapesp.js'
+import cnpq from './cnpq.js'
+import capes from './capes.js'
+import finep from './finep.js'
+import embrapii from './embrapii.js'
+import coppe from './coppe.js'
+import rnp from './rnp.js'
+import softex from './softex.js'
+import ppi from './ppi.js'
+import senai from './senai.js'
+import fundep from './fundep.js'
+import aneel from './aneel.js'
+import anp from './anp.js'
+import enap from './enap.js'
+import ufrj from './ufrj.js'
+import conexoes from './conexoes.js'
+import bndes from './bndes.js'
+import shell from './shell.js'
+import cpfl from './cpfl.js'
+import cgi from './cgi.js'
+import ipea from './ipea.js'
+import pncp from './pncp.js'
+import transferegov from './transferegov.js'
+import confap from './confap.js'
+import horizon from './horizon.js'
+import euraxess from './euraxess.js'
+import cyted from './cyted.js'
+import bid from './bid.js'
+import fomenta from './fomenta.js'
+import capitaai from './capitaai.js'
+import firjan from './firjan.js'
+import atlas from './atlas.js'
+
+export const sources = [
+  petrobras,
+  faperj,
+  fapesp,
+  cnpq,
+  capes,
+  finep,
+  embrapii,
+  coppe,
+  rnp,
+  softex,
+  ppi,
+  senai,
+  fundep,
+  aneel,
+  anp,
+  enap,
+  ufrj,
+  conexoes,
+  bndes,
+  shell,
+  cpfl,
+  cgi,
+  ipea,
+  pncp,
+  transferegov,
+  confap,
+  erasmus,
+  horizon,
+  euraxess,
+  cyted,
+  bid,
+  fomenta,
+  capitaai,
+  firjan,
+  atlas,
+]
 
 export function sourceInfo({ id, name, url }) {
   return { id, name, url }

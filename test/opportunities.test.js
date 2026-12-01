@@ -43,6 +43,7 @@ test('a leitura é local e uma atualização inválida preserva a cópia anterio
   let content = [row]
   const store = createStore({
     directory,
+    collectors: [petrobras],
     now: () => new Date('2026-12-01T14:00:00Z'),
     fetchList: async url => {
       assert.equal(url, LIST_URL)

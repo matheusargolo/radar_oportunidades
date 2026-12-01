@@ -1,13 +1,13 @@
 # Portais e pontos de coleta
 
-Levantamento de 1º de dezembro de 2026. A FAPERJ é a próxima integração. O SIGITEC Petrobras já está ativo. A [lista em texto simples](portais.txt) reúne os endereços informados.
+Levantamento de 1º de dezembro de 2026. O Radar tem uma aba por fonte. O Erasmus+ também tem integração própria pela [listagem oficial de chamadas](https://erasmus-plus.ec.europa.eu/funding-calls). A [lista em texto simples](portais.txt) reúne os endereços informados.
 
 | Instituição ou portal | Endereço informado | Onde extrair os dados |
 | --- | --- | --- |
-| FAPERJ | [Portal](https://www.faperj.br/) | Próxima integração. Use a [lista anual de editais e resultados](https://www.faperj.br/?id=28.5.7), com título, número, link oficial, cronograma e resultados em HTML. Os [anos anteriores](https://www.faperj.br/?id=343.6.6) estão no rodapé da lista anual. |
+| FAPERJ | [Portal](https://www.faperj.br/) | A coleta usa a [lista anual de editais e resultados](https://www.faperj.br/?id=28.5.7), com título, número, link oficial, cronograma e resultados em HTML. Os [anos anteriores](https://www.faperj.br/?id=343.6.6) estão no rodapé da lista anual. |
 | Petrobras – SIGITEC | [Portal](https://sigitec-competitividade.petrobras.com.br/v2/public/opportunities) | Coletor ativo. Usa o serviço JSON público do próprio portal e guarda também chamadas encerradas. |
 | Petrobras – Conexões para Inovação | [Portal](https://petrobras.com.br/inovacao-e-tecnologia/inovacao-aberta) | Use o [portal Conexões](https://conexoes-inovacao.petrobras.com.br/conexoesinovacao/s/programa-conexoes?language=pt_BR) para descobrir as trilhas, como [Startups](https://conexoes-inovacao.petrobras.com.br/s/startups?language=pt_BR). Alguns desafios encaminham ao SIGITEC ou a outro sistema. Identifique duplicatas pelo destino oficial. |
-| Finep | [Portal](https://www.finep.gov.br/oportunidades/) | Muito alto. PD&I, infraestrutura e parcerias. A página oferece a busca de oportunidades. A busca tem filtros por situação da inscrição e tipo de oportunidade. Os resultados são carregados por JavaScript. O endpoint usado pela busca retornou HTTP 403 sem autenticação e a página legada exibiu manutenção. Avaliar a coleta pela interface pública renderizada. O [edital Cooperamais ICT](https://www.finep.gov.br/documents/20120/758476/Edital%2Bda%2BCHAMADA%2BP%C3%9ABLICA%2BCOOPERAMAIS_ICT.pdf/d73f2a2c-61b9-b0c0-9b3c-81a1eaad6e18) exemplifica cronograma em PDF. |
+| Finep | [Portal](https://www.finep.gov.br/oportunidades/) | Muito alto. PD&I, infraestrutura e parcerias. A página oferece a busca de oportunidades. A busca tem filtros por situação da inscrição e tipo de oportunidade. Os resultados são carregados por JavaScript. O endpoint usado pela busca retornou HTTP 403 sem autenticação e a página legada exibiu manutenção. O módulo percorre a listagem pública renderizada no navegador. O [edital Cooperamais ICT](https://www.finep.gov.br/documents/20120/758476/Edital%2Bda%2BCHAMADA%2BP%C3%9ABLICA%2BCOOPERAMAIS_ICT.pdf/d73f2a2c-61b9-b0c0-9b3c-81a1eaad6e18) exemplifica cronograma em PDF. |
 | CNPq | [Portal](https://www.gov.br/cnpq/pt-br/chamadas/abertas-para-submissao) | Muito alto. Pesquisa, bolsas e tecnologia. O HTML traz cada chamada com título, página individual, conteúdo e anexos. Para manter encerradas, consultar também a coleção de todas as chamadas e os resultados. |
 | CAPES | [Portal](https://www.gov.br/capes/pt-br/assuntos/editais-e-resultados-capes) | Alto. Redes de pesquisa e cooperação internacional. O índice separa editais abertos e encerrados por programa. Consultar as páginas individuais para número do edital, fases e prazo. |
 | EMBRAPII | [Portal](https://embrapii.org.br/) | Muito alto. Pesquisa aplicada com empresas. A seção de [Chamadas Públicas em Transparência](https://embrapii.org.br/transparencia/) traz chamadas com documentos. Distinguir chamadas internas, resultados e oportunidades abertas a parceiros. |
@@ -39,7 +39,7 @@ Levantamento de 1º de dezembro de 2026. A FAPERJ é a próxima integração. O 
 | Firjan – Radar de Recursos | [Portal](https://www.firjan.com.br/firjan/empresas/competitividade-empresarial/captacao-de-recursos-para-projetos/radar-de-recursos/) | Radar e boletins de prospecção. Usar para localizar chamadas e seguir para o edital do órgão responsável. |
 | Atlas da Inovação | [Portal](https://trasatti.github.io/Atlas/) | Diretório com chamadas e links às fontes oficiais. Útil para descobrir programas e evitar cadastrar o mesmo edital por vários caminhos. |
 
-## Primeira implementação da FAPERJ
+## Coleta da FAPERJ
 
 Comece pela [lista anual oficial](https://www.faperj.br/?id=28.5.7). Uma requisição direta retornou o HTML com o link e o título do edital. Organize cada registro pelo número e ano e associe o cronograma ao respectivo documento. Siga os links dos anos anteriores quando incluir histórico.
 
