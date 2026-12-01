@@ -22,8 +22,8 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 
 ## Publicação para testes
 
-- A publicação do Windows roda em um clone dedicado e acompanha `origin/main`. Use `scripts/deploy-windows.ps1` para compilar, aplicar e validar a versão. Verifique a etiqueta `org.opencontainers.image.revision` e o log do agendador após o push.
-- Preserve o nome do projeto Compose, a rede do túnel e o volume de dados ao atualizar. Use `docker compose up` para trocar o app, mantendo o túnel ativo durante a publicação. Mantenha a configuração da implantação, os segredos SMTP e os tokens de túnel fora do Git.
+- Use o serviço Railway conectado à `main` conforme o [README](README.md#publicar-na-nuvem-para-testes). `railway.toml` usa a imagem Docker e verifica `/api/session`. Confirme a revisão publicada e o HTTP 200 na URL HTTPS após o deploy.
+- Preserve o volume em `/app/data`. Ele guarda `accounts.sqlite` e `opportunities.json`. O script de entrada corrige a permissão do diretório quando inicia como root e executa a aplicação com o usuário `node`. Mantenha credenciais SMTP e segredos da plataforma fora do Git.
 
 ## Fontes cadastradas
 

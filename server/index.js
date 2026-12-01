@@ -104,4 +104,11 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
   return server.listen(port, host, () => console.log(`Radar de Oportunidades em http://${host}:${server.address().port}`))
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) startServer()
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const domain = process.env.RAILWAY_PUBLIC_DOMAIN
+  if (domain) {
+    process.env.RADAR_BASE_URL ??= 'https://' + domain
+    process.env.RADAR_SECURE_COOKIE ??= '1'
+  }
+  startServer()
+}

@@ -10,27 +10,16 @@ docker compose up --build -d
 
 Abra http://localhost:3000. Os dados ficam no volume `radar_oportunidades_data`. Para usar outro volume, defina `RADAR_DATA_VOLUME` no ambiente ou no arquivo local `.env`. Em instalações anteriores à troca de nome, pare o contêiner antigo antes de subir o novo e preserve o volume `aplicacao_oportunidades_petrobras_opportunities` ou copie seu backup para o volume novo.
 
-## Publicar para testes
+## Publicar na nuvem para testes
 
-Para compartilhar a instância Docker por HTTPS, conecte um túnel ao serviço `app:3000` na rede `radar_oportunidades_default`. O túnel e o Docker precisam continuar ativos na máquina que hospeda o Radar. Um Quick Tunnel da Cloudflare gera um endereço temporário que pode mudar se o túnel reiniciar. Para um endereço fixo, configure um túnel nomeado com domínio no Cloudflare ou use o domínio de desenvolvimento de uma conta ngrok.
+O Radar pode ser publicado no Railway a partir da `main` deste repositório. Cada push nessa branch pode iniciar um deploy automático. O Railway oferece o endereço HTTPS e a aplicação roda nos servidores da plataforma.
 
-Configure `RADAR_BASE_URL` com a URL HTTPS e `RADAR_SECURE_COOKIE=1` no arquivo de configuração da instância. Publique apenas a porta da aplicação pelo túnel. Os testadores podem usar **Criar conta** e aguardar aprovação em **Meu perfil → Gestão de usuários**. Para entregar convites e recuperação de senha fora da máquina, configure um SMTP real.
+1. Conecte somente o repositório privado `matheusargolo/radar_oportunidades` ao Railway. Crie um serviço com origem nesse repositório na branch `main`. O arquivo `railway.toml` seleciona o Dockerfile e verifica o endpoint `/api/session`.
+2. Anexe um volume em `/app/data` antes de cadastrar contas ou sincronizar fontes. Configure `RAILWAY_RUN_UID=0` para o processo de inicialização acertar a permissão do volume e iniciar o Node com o usuário `node`. Mantenha uma réplica, com a porta `3000`.
+3. Gere um domínio público HTTPS em **Networking**. A aplicação usa `RAILWAY_PUBLIC_DOMAIN` para os links e ativa cookies seguros. Ative **Serverless** para reduzir o consumo quando o serviço estiver ocioso.
+4. Abra um shell com `railway ssh`. Na pasta `/app`, crie o primeiro administrador com `runuser -u node -- node server/admin.js admin@example.test "Nome do administrador"`. Configure SMTP real se precisar enviar convites ou recuperação de senha. Os testadores podem usar **Criar conta** e aguardar aprovação.
 
-### Publicação automática no Windows
-
-Use um clone exclusivo em uma pasta local fora da sua pasta de desenvolvimento. Mantenha o arquivo de ambiente fora do Git e use o mesmo `RADAR_DATA_VOLUME` da instância para preservar as contas e o catálogo.
-
-```powershell
-$deploy = Join-Path $env:LOCALAPPDATA "RadarOportunidades\publicacao"
-git clone --branch main https://github.com/matheusargolo/radar_oportunidades.git $deploy
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$deploy\scripts\deploy-windows.ps1" -EnvFile "C:\caminho\radar.env"
-```
-
-No Agendador de Tarefas, execute o script no login do Windows e de cinco em cinco minutos com o mesmo usuário que tem acesso ao Docker Desktop e ao GitHub. O script inicia o Docker Desktop se o serviço estiver parado. O script acompanha `origin/main`, compila a nova imagem antes de substituir o contêiner e verifica a API. Quando a nova versão falha ao iniciar, o script tenta restaurar a imagem anterior. Envie alterações para a `main` para publicar. Commits que ficaram só no seu computador continuam locais.
-
-Para Quick Tunnel, passe `-QuickTunnelContainer radar_oportunidades_tunnel`. O script acompanha o endereço registrado no log do contêiner. Use `-LogPath` para registrar as execuções e a etiqueta `org.opencontainers.image.revision` do contêiner para identificar a revisão que está rodando.
-
-Para encerrar a sessão de testes, desabilite a tarefa de publicação e pare o contêiner do túnel. O catálogo e as contas ficam no volume Docker.
+O plano gratuito inclui crédito mensal limitado e volume persistente de 0,5 GB. O uso do Chromium torna o consumo maior durante coletas. Acompanhe o painel de uso e mantenha cópias do catálogo e do SQLite. [Plano gratuito](https://docs.railway.com/pricing/free-plan) · [Volumes](https://docs.railway.com/volumes/reference) · [Deploy automático pelo GitHub](https://docs.railway.com/deployments/github-autodeploys).
 
 ## Rodar sem Docker
 

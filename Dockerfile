@@ -17,6 +17,8 @@ COPY --from=build /app/dist ./dist
 COPY --from=build /app/node_modules ./node_modules
 COPY package.json ./
 COPY server ./server
+COPY scripts/docker-entrypoint.sh /usr/local/bin/radar-entrypoint
 USER node
 EXPOSE 3000
+ENTRYPOINT ["/bin/sh", "/usr/local/bin/radar-entrypoint"]
 CMD ["node", "server/index.js"]
