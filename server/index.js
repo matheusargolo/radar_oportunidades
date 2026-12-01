@@ -2,7 +2,6 @@ import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { PORTAL_URL } from './opportunities.js'
 import { createStore } from './store.js'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
@@ -13,30 +12,32 @@ function json(response, code, value) {
   response.end(JSON.stringify(value))
 }
 
-function summary(snapshot) {
-  return { source: PORTAL_URL, syncedAt: snapshot?.syncedAt ?? null, items: snapshot?.items ?? [] }
-}
-
 export function startServer({ store = createStore(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
   const server = createServer(async (request, response) => {
     try {
       const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname)
       if (request.method === 'GET' && path === '/api/opportunities') {
-        return json(response, 200, summary(await store.read()))
+        return json(response, 200, store.catalog(await store.read()))
       }
       if (request.method === 'POST' && path === '/api/sync') {
         if (request.headers['sec-fetch-site'] === 'cross-site') return json(response, 403, { error: 'Origem não permitida.' })
         try {
-          return json(response, 200, summary(await store.sync()))
+          const { snapshot, failures, updated } = await store.sync()
+          for (const failure of failures) console.error(`Falha em ${failure.name}: ${failure.message}`)
+          const failedSources = failures.map(({ id, name }) => ({ id, name }))
+          if (!updated) {
+            return json(response, 502, { error: `Nenhuma fonte foi atualizada. ${failedSources.map(source => source.name).join(', ')}`.trim(), failedSources })
+          }
+          return json(response, 200, { ...store.catalog(snapshot), failedSources })
         } catch (error) {
           console.error('Falha na sincronização:', error.message)
-          return json(response, 502, { error: 'Não foi possível atualizar pelo portal da Petrobras. Tente novamente mais tarde.' })
+          return json(response, 500, { error: 'Não foi possível salvar a atualização do catálogo.' })
         }
       }
       if (request.method === 'GET' && path === '/api/backup') {
         const snapshot = await store.read()
         if (!snapshot) return json(response, 404, { error: 'Ainda não há uma cópia local.' })
-        response.setHeader('Content-Disposition', 'attachment; filename="oportunidades-petrobras.json"')
+        response.setHeader('Content-Disposition', 'attachment; filename="radar-oportunidades.json"')
         return json(response, 200, snapshot)
       }
       const file = resolve(dist, `.${path === '/' ? '/index.html' : path}`)

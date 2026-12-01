@@ -1,35 +1,60 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
-import { LIST_URL, PORTAL_URL, normalizeOpportunities } from './opportunities.js'
+import { setTimeout } from 'node:timers/promises'
+import { restoreLegacySnapshot, sources, sourceInfo } from './sources/index.js'
 
-export function createStore({ directory = process.env.DATA_DIR || 'data', fetchList = fetch, now = () => new Date() } = {}) {
+function validateItems(items) {
+  if (!Array.isArray(items)) throw new Error('Lista de oportunidades inválida.')
+  const ids = new Set()
+  for (const item of items) {
+    const textFields = ['id', 'title', 'code', 'objective', 'statusLabel', 'deadline', 'url']
+    if (!item || textFields.some(field => typeof item[field] !== 'string') ||
+        !item.id.trim() || !item.title.trim() || typeof item.submissionsOpen !== 'boolean' ||
+        !URL.canParse(item.url) || !['https:', 'http:'].includes(new URL(item.url).protocol) ||
+        ids.has(item.id)) {
+      throw new Error('Oportunidade inválida ou com identificador duplicado.')
+    }
+    ids.add(item.id)
+  }
+}
+
+function readSnapshot(data) {
+  const snapshot = data.version === 1 ? restoreLegacySnapshot(data) : data
+  if (snapshot.version !== 2 || !snapshot.sources || typeof snapshot.sources !== 'object' || Array.isArray(snapshot.sources)) {
+    throw new Error('Formato inválido.')
+  }
+  for (const [id, source] of Object.entries(snapshot.sources)) {
+    if (source.id !== id || typeof source.name !== 'string' || !URL.canParse(source.url) ||
+        !['https:', 'http:'].includes(new URL(source.url).protocol) || !Number.isFinite(Date.parse(source.syncedAt))) {
+      throw new Error('Fonte inválida.')
+    }
+    validateItems(source.items)
+  }
+  return snapshot
+}
+
+export function createStore({
+  directory = process.env.DATA_DIR || 'data',
+  collectors = sources,
+  fetchList = fetch,
+  now = () => new Date(),
+} = {}) {
   const folder = resolve(directory)
   const file = join(folder, 'opportunities.json')
+  const lockFile = join(folder, 'opportunities.lock')
   let activeSync
 
   async function read() {
     try {
-      const data = JSON.parse(await readFile(file, 'utf8'))
-      if (data.version !== 1 || !Array.isArray(data.items) || !data.syncedAt) throw new Error('Formato inválido.')
-      return data
+      return readSnapshot(JSON.parse(await readFile(file, 'utf8')))
     } catch (error) {
       if (error.code === 'ENOENT') return null
       throw new Error('Não foi possível ler o backup local.', { cause: error })
     }
   }
 
-  async function download() {
-    const response = await fetchList(LIST_URL, {
-      headers: { Accept: 'application/json', Referer: PORTAL_URL },
-      signal: AbortSignal.timeout(90_000),
-    })
-    if (!response.ok) throw new Error(`O portal respondeu com HTTP ${response.status}.`)
-    const records = await response.json()
-    const items = normalizeOpportunities(records)
-    if (!items.length) throw new Error('O portal devolveu uma lista vazia. O backup anterior foi preservado, se existente.')
-    const snapshot = { version: 1, source: PORTAL_URL, syncedAt: now().toISOString(), items, records }
-    await mkdir(folder, { recursive: true })
+  async function save(snapshot) {
     const temporary = join(folder, `opportunities-${randomUUID()}.tmp`)
     try {
       await writeFile(temporary, JSON.stringify(snapshot, null, 2) + '\n', { flag: 'wx' })
@@ -37,7 +62,52 @@ export function createStore({ directory = process.env.DATA_DIR || 'data', fetchL
     } finally {
       await rm(temporary, { force: true })
     }
-    return snapshot
+  }
+
+  async function merge(successes) {
+    await mkdir(folder, { recursive: true })
+    const deadline = Date.now() + 5_000
+    let lock
+    while (!lock) {
+      try {
+        lock = await open(lockFile, 'wx')
+      } catch (error) {
+        if (error.code !== 'EEXIST') throw error
+        if (Date.now() >= deadline) throw new Error('O catálogo está bloqueado para gravação.')
+        await setTimeout(50)
+      }
+    }
+    try {
+      const previous = await read()
+      const snapshot = { version: 2, sources: { ...previous?.sources } }
+      for (const source of successes) {
+        const saved = snapshot.sources[source.id]
+        if (!saved || saved.syncedAt <= source.syncedAt) snapshot.sources[source.id] = source
+      }
+      await save(snapshot)
+      return snapshot
+    } finally {
+      await lock.close().finally(() => rm(lockFile, { force: true }))
+    }
+  }
+
+  async function download() {
+    const results = await Promise.allSettled(collectors.map(async source => {
+      const { items, records } = await source.collect({ fetch: fetchList })
+      validateItems(items)
+      return { ...sourceInfo(source), syncedAt: now().toISOString(), items, records }
+    }))
+    const successes = []
+    const failures = []
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'fulfilled') {
+        successes.push(result.value)
+      } else {
+        failures.push({ ...sourceInfo(collectors[index]), message: result.reason?.message ?? String(result.reason) })
+      }
+    }
+    const snapshot = successes.length ? await merge(successes) : await read()
+    return { snapshot, failures, updated: successes.length }
   }
 
   function sync() {
@@ -45,5 +115,16 @@ export function createStore({ directory = process.env.DATA_DIR || 'data', fetchL
     return activeSync
   }
 
-  return { read, sync, file }
+  function catalog(snapshot) {
+    const saved = Object.values(snapshot?.sources ?? {})
+    const sourceCatalog = new Map(collectors.map(source => [source.id, { ...sourceInfo(source), syncedAt: null }]))
+    for (const source of saved) sourceCatalog.set(source.id, { ...sourceInfo(source), syncedAt: source.syncedAt })
+    return {
+      sources: [...sourceCatalog.values()],
+      syncedAt: saved.map(source => source.syncedAt).sort().at(-1) ?? null,
+      items: saved.flatMap(source => source.items.map(item => ({ ...item, sourceId: source.id }))),
+    }
+  }
+
+  return { read, sync, catalog, file }
 }

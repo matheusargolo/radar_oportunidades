@@ -1,6 +1,10 @@
+name: radar_oportunidades
+
 services:
   app:
     build: .
+    image: radar_oportunidades
+    container_name: radar_oportunidades
     ports:
       - "127.0.0.1:3000:3000"
     volumes:
@@ -9,3 +13,4 @@ services:
 
 volumes:
   opportunities:
+    name: ${RADAR_DATA_VOLUME:-radar_oportunidades_data}

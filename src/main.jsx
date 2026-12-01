@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ArrowDownWideNarrow, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Database, Download, Layers3, Radar, RefreshCw, Search, X } from 'lucide-react'
-import { acceptsProposal, displayDeadline, PORTAL_URL } from '../server/opportunities.js'
+import { acceptsProposal, displayDeadline } from '../server/opportunities.js'
 import './styles.css'
 
 const formatNumber = new Intl.NumberFormat('pt-BR')
@@ -14,8 +14,7 @@ const orderOptions = [
   ['title-asc', 'Título de A a Z'], ['title-desc', 'Título de Z a A'],
   ['code-desc', 'Código decrescente'], ['code-asc', 'Código crescente'],
 ]
-const emptyCatalog = { items: [], syncedAt: null }
-let initialCatalog
+const emptyCatalog = { items: [], sources: [], syncedAt: null }
 
 async function api(path, method = 'GET') {
   const response = await fetch('/api/' + path, { method })
@@ -48,6 +47,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all')
   const [status, setStatus] = useState('')
+  const [sourceId, setSourceId] = useState('')
   const [sort, setSort] = useState('code-desc')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -55,8 +55,10 @@ function App() {
 
   useEffect(() => {
     let current = true
-    initialCatalog ??= api('opportunities').then(data => data.syncedAt ? data : api('sync', 'POST'))
-    initialCatalog.then(data => current && setCatalog(data))
+    api('opportunities').then(data => {
+      if (current) setCatalog(data)
+      return data.syncedAt || !current ? data : api('sync', 'POST')
+    }).then(data => current && setCatalog(data))
       .catch(failure => current && setError(failure.message))
       .finally(() => current && setLoading(false))
     return () => { current = false }
@@ -70,6 +72,7 @@ function App() {
   async function sync() {
     setSyncing(true)
     setError('')
+    setCatalog(previous => ({ ...previous, failedSources: [] }))
     try {
       setCatalog(await api('sync', 'POST'))
       setNow(new Date())
@@ -81,11 +84,12 @@ function App() {
     }
   }
 
+  const sourceNames = useMemo(() => new Map(catalog.sources.map(source => [source.id, source.name])), [catalog.sources])
   const items = useMemo(() => catalog.items.map(item => ({
     ...item,
     open: acceptsProposal(item, now),
-    text: searchable([item.code, item.title, item.objective, item.statusLabel].join(' ')),
-  })), [catalog.items, now])
+    text: searchable([item.code, item.title, item.objective, item.statusLabel, sourceNames.get(item.sourceId)].join(' ')),
+  })), [catalog.items, now, sourceNames])
   const counts = useMemo(() => {
     const open = items.filter(item => item.open).length
     return { all: items.length, open, closed: items.length - open }
@@ -96,6 +100,7 @@ function App() {
     const [field, direction] = sort.split('-')
     return items.filter(item =>
       (tab === 'all' || item.open === (tab === 'open')) &&
+      (!sourceId || item.sourceId === sourceId) &&
       (!status || item.statusLabel === status) &&
       words.every(word => item.text.includes(word))
     ).sort((a, b) => {
@@ -105,7 +110,7 @@ function App() {
       if (left && !right) return -1
       return textOrder.compare(left, right) * (direction === 'asc' ? 1 : -1) || textOrder.compare(a.code, b.code)
     })
-  }, [items, query, sort, status, tab])
+  }, [items, query, sort, sourceId, status, tab])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const displayedPage = Math.min(page, pages)
@@ -120,6 +125,7 @@ function App() {
   function clearFilters() {
     setQuery('')
     setStatus('')
+    setSourceId('')
     setTab('all')
     setPage(1)
   }
@@ -127,23 +133,21 @@ function App() {
   return <>
     <header className="topbar">
       <div className="shell topbar-content">
-        <div className="brand"><span className="brand-icon"><Radar size={23} /></span><span>Radar <strong>Petrobras</strong></span></div>
-        <a className="portal-link" href={catalog.source || PORTAL_URL} target="_blank" rel="noreferrer">Portal oficial <ArrowUpRight size={16} /></a>
+        <div className="brand"><span className="brand-icon"><Radar size={23} /></span><span>Radar <strong>de Oportunidades</strong></span></div>
       </div>
     </header>
 
     <main className="shell">
       <section className="hero">
         <div className="hero-copy">
-          <p className="source"><span></span> SIGITEC · PETROBRAS</p>
           <h1>Radar de oportunidades</h1>
-          <p>Acompanhe as chamadas públicas da Petrobras e encontre oportunidades para enviar sua proposta.</p>
+          <p>Consulte chamadas públicas de diferentes fontes e encontre oportunidades para enviar sua proposta.</p>
         </div>
         <div className="hero-actions">
           <button className="primary" onClick={sync} disabled={loading || syncing}><RefreshCw size={17} className={loading || syncing ? 'spinning' : ''} />{syncing ? 'Atualizando…' : 'Atualizar dados'}</button>
           <span className="sync-label" aria-live="polite">
             <Database size={14} />
-            {catalog.syncedAt ? 'Cópia local de ' + formatSync.format(new Date(catalog.syncedAt)) : loading ? 'Carregando catálogo…' : 'Sem cópia local'}
+            {catalog.syncedAt ? 'Última atualização: ' + formatSync.format(new Date(catalog.syncedAt)) : loading ? 'Carregando catálogo…' : 'Sem cópia local'}
           </span>
         </div>
       </section>
@@ -158,6 +162,7 @@ function App() {
       </section>
 
       {error && <div role="alert" className="notice"><CircleAlert size={19} /><span>{error}{catalog.syncedAt && ' Exibindo a última cópia local.'}</span></div>}
+      {!!catalog.failedSources?.length && <div role="alert" className="notice"><CircleAlert size={19} /><span>Falha ao atualizar {catalog.failedSources.map(source => source.name).join(', ')}. As cópias locais disponíveis foram preservadas.</span></div>}
 
       <section className="catalog" aria-labelledby="catalog-title">
         <div className="catalog-head">
@@ -173,6 +178,7 @@ function App() {
             <input type="search" aria-label="Buscar por palavra-chave" placeholder="Buscar por título, código ou palavra-chave" value={query} onChange={event => filter(setQuery, event.target.value)} />
             {query && <button onClick={() => filter(setQuery, '')} aria-label="Limpar busca"><X size={17} /></button>}
           </div>
+          <Select Icon={Database} label="Fonte" value={sourceId} onChange={event => filter(setSourceId, event.target.value)} options={[[ '', 'Todas as fontes' ], ...sourceNames]} />
           <Select Icon={Layers3} label="Status oficial" value={status} onChange={event => filter(setStatus, event.target.value)} options={[[ '', 'Todos os status' ], ...statuses]} />
           <Select Icon={ArrowDownWideNarrow} label="Ordenação" value={sort} onChange={event => filter(setSort, event.target.value)} options={orderOptions} />
         </div>
@@ -180,15 +186,15 @@ function App() {
           <table>
             <thead><tr><th scope="col">Código</th><th scope="col">Oportunidade</th><th scope="col">Prazo de envio</th><th scope="col">Propostas</th><th scope="col"><span className="sr-only">Link oficial</span></th></tr></thead>
             <tbody>
-              {visible.map(item => <tr key={item.url}>
+              {visible.map(item => <tr key={JSON.stringify([item.sourceId, item.id])}>
                 <td><span className="code">{item.code || '—'}</span></td>
-                <td><a className="opportunity" href={item.url} target="_blank" rel="noreferrer">{item.title}</a></td>
+                <td><a className="opportunity" href={item.url} target="_blank" rel="noreferrer">{item.title}</a><span className="status-detail">{sourceNames.get(item.sourceId)}</span></td>
                 <td className="deadline">{displayDeadline(item.deadline)}</td>
-                <td><span className={'badge ' + (item.open ? 'open' : 'closed')} title={item.statusLabel}><i />{item.open ? 'Aceita propostas' : 'Não aceita propostas'}</span><span className="status-detail">{item.status === 'A' && !item.open ? 'Prazo encerrado' : item.statusLabel}</span></td>
+                <td><span className={'badge ' + (item.open ? 'open' : 'closed')} title={item.statusLabel}><i />{item.open ? 'Aceita propostas' : 'Não aceita propostas'}</span><span className="status-detail">{item.submissionsOpen && !item.open ? 'Prazo encerrado' : item.statusLabel}</span></td>
                 <td><a className="row-link" href={item.url} target="_blank" rel="noreferrer" aria-label={'Abrir no portal: ' + item.title}><ArrowUpRight size={18} /></a></td>
               </tr>)}
               {!visible.length && <tr><td colSpan={5}><div className="empty" aria-live="polite">
-                {loading ? <><RefreshCw className="spinning" size={28} /><strong>Carregando oportunidades</strong><p>Na primeira visita, o catálogo é baixado do portal.</p></> : catalog.syncedAt ? <><Search size={28} /><strong>Nenhuma oportunidade encontrada</strong><p>Tente outros termos ou limpe os filtros.</p><button className="backup" onClick={clearFilters}>Limpar filtros</button></> : <><Database size={28} /><strong>Catálogo indisponível</strong><p>Use Atualizar dados para baixar a lista do portal.</p></>}
+                {loading ? <><RefreshCw className="spinning" size={28} /><strong>Carregando oportunidades</strong><p>Na primeira visita, o catálogo consulta as fontes cadastradas.</p></> : catalog.syncedAt ? <><Search size={28} /><strong>Nenhuma oportunidade encontrada</strong><p>Tente outros termos ou limpe os filtros.</p><button className="backup" onClick={clearFilters}>Limpar filtros</button></> : <><Database size={28} /><strong>Catálogo indisponível</strong><p>Use Atualizar dados para consultar as fontes cadastradas.</p></>}
               </div></td></tr>}
             </tbody>
           </table>
@@ -203,7 +209,7 @@ function App() {
           </div>
         </div>
       </section>
-      <footer><span>Radar de oportunidades</span><span>Fonte dos dados <a href={PORTAL_URL} target="_blank" rel="noreferrer">SIGITEC Petrobras</a></span></footer>
+      {catalog.sources.length > 0 && <footer><span>Fontes do catálogo</span><div>{catalog.sources.map(source => <a key={source.id} href={source.url} target="_blank" rel="noreferrer">{source.name}</a>)}</div></footer>}
     </main>
   </>
 }
