@@ -72,7 +72,7 @@ h2{font-size:1.45rem;letter-spacing:-.035em;margin:0;color:var(--dark)}
 .select-wrap{position:relative}
 .select-wrap select{appearance:none;padding-right:19px;cursor:pointer;text-overflow:ellipsis}
 .select-chevron{position:absolute;right:10px}
-.table-wrap{overflow-x:auto}
+.table-wrap{position:relative;overflow-x:auto}
 table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem;min-width:720px}
 thead{background:#edf5f1;color:#456259}
 th{font-size:.8rem;font-weight:750;padding:12px 15px;white-space:nowrap}

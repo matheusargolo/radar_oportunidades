@@ -10,7 +10,7 @@ const formatSync = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeSt
 const searchable = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const tabs = [['all', 'Todas'], ['open', 'Aceitam propostas'], ['closed', 'Não aceitam propostas']]
 const orderOptions = [
-  ['deadline-asc', 'Prazo mais próximo'], ['deadline-desc', 'Prazo mais distante'],
+  ['deadline-asc', 'Prazo crescente'], ['deadline-desc', 'Prazo decrescente'],
   ['title-asc', 'Título de A a Z'], ['title-desc', 'Título de Z a A'],
   ['code-desc', 'Código decrescente'], ['code-asc', 'Código crescente'],
 ]
@@ -48,7 +48,7 @@ function App() {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all')
   const [status, setStatus] = useState('')
-  const [sort, setSort] = useState('deadline-asc')
+  const [sort, setSort] = useState('code-desc')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [now, setNow] = useState(() => new Date())
