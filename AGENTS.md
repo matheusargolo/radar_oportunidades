@@ -22,8 +22,9 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 
 ## Publicação para testes
 
-- Use o serviço Railway conectado à `main` conforme o [README](README.md#publicar-na-nuvem-para-testes). `railway.toml` usa a imagem Docker e verifica `/api/session`. Confirme a revisão publicada e o HTTP 200 na URL HTTPS após o deploy.
-- Preserve o volume em `/app/data`. Ele guarda `accounts.sqlite` e `opportunities.json`. O script de entrada corrige a permissão do diretório quando inicia como root e executa a aplicação com o usuário `node`. Mantenha credenciais SMTP e segredos da plataforma fora do Git.
+- `render.yaml` configura o Docker do Render Free e deploy na `main`. O ambiente Render exige as variáveis do Turso no início do processo. Verifique o HTTPS e faça login após publicar.
+- `server/database.js` usa SQLite em disco no desenvolvimento e libSQL remoto no Render. As operações de conta em várias etapas usam transações. `server/cloud-catalog.js` grava os dados compactados por fonte e preserva o backup JSON como formato de exportação. Preserve o caminho de armazenamento local e a leitura dos backups antigos.
+- Use `server/cloud-import.js` para transferir o catálogo e as contas para uma instância vazia do Turso. Mantenha credenciais e cópias de contas fora do Git. Para testar o transporte remoto com um banco descartável, defina `RADAR_TEST_LIBSQL_URL` ao rodar `npm test`.
 
 ## Fontes cadastradas
 

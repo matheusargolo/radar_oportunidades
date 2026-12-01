@@ -1,0 +1,50 @@
+import { DatabaseSync } from 'node:sqlite'
+import { join } from 'node:path'
+import { createAuth } from './auth.js'
+import { cloudDatabase, database } from './database.js'
+import { createStore } from './store.js'
+
+const remote = cloudDatabase()
+if (!remote) throw new Error('Configure o acesso ao Turso antes de importar.')
+
+const [directory = process.env.DATA_DIR || 'data', mode] = process.argv.slice(2)
+if (mode && mode !== '--catalog-only') throw new Error('Use somente a opção --catalog-only.')
+
+const origin = createStore({ directory, remote: null })
+const destination = createStore({ remote })
+try {
+  const snapshot = await origin.read()
+  if (!snapshot) throw new Error('O catálogo local está ausente.')
+  await destination.importSnapshot(snapshot)
+
+  if (mode !== '--catalog-only') {
+    const local = new DatabaseSync(join(directory, 'accounts.sqlite'), { readOnly: true })
+    try {
+      const columns = local.prepare('PRAGMA table_info(users)').all().map(column => column.name)
+      const approved = columns.includes('approved') ? 'approved' : '1 AS approved'
+      const users = local.prepare('SELECT id, login, name, role, password_hash, source_ids, disabled, ' + approved + ' FROM users').all()
+      const auth = await createAuth(directory, remote)
+      auth.close()
+      const cloud = database(remote)
+      try {
+        await cloud.transaction(async tx => {
+          if (await tx.get('SELECT 1 FROM users LIMIT 1')) {
+            throw new Error('O Turso já tem contas. Use --catalog-only para importar apenas oportunidades.')
+          }
+          if (users.length) await tx.batch(users.map(user => ({
+            sql: 'INSERT INTO users (id, login, name, role, password_hash, source_ids, disabled, approved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+            args: Object.values(user),
+          })))
+        })
+        console.log(users.length + ' contas importadas.')
+      } finally {
+        cloud.close()
+      }
+    } finally {
+      local.close()
+    }
+  }
+  console.log(Object.keys(snapshot.sources).length + ' fontes importadas.')
+} finally {
+  destination.close()
+}

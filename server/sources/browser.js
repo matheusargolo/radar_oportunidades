@@ -10,7 +10,16 @@ const candidates = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ]
 
-export async function publicBrowser(url, read, { timeout = 22_000 } = {}) {
+let pendingBrowser = Promise.resolve()
+
+export function publicBrowser(url, read, options) {
+  if (process.env.RENDER !== 'true') return browse(url, read, options)
+  const result = pendingBrowser.then(() => browse(url, read, options))
+  pendingBrowser = result.catch(() => {})
+  return result
+}
+
+async function browse(url, read, { timeout = 22_000 } = {}) {
   const executablePath = candidates.find(candidate => candidate && existsSync(candidate))
   if (!executablePath) throw new Error('Chromium não encontrado. Defina RADAR_CHROME.')
   const browser = await chromium.launch({ executablePath, headless: true, timeout: 20_000 })

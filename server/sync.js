@@ -9,4 +9,6 @@ try {
 } catch (error) {
   console.error('Falha na atualização:', error)
   process.exitCode = 1
+} finally {
+  store.close?.()
 }

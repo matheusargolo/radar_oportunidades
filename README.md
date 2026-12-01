@@ -10,16 +10,22 @@ docker compose up --build -d
 
 Abra http://localhost:3000. Os dados ficam no volume `radar_oportunidades_data`. Para usar outro volume, defina `RADAR_DATA_VOLUME` no ambiente ou no arquivo local `.env`. Em instalações anteriores à troca de nome, pare o contêiner antigo antes de subir o novo e preserve o volume `aplicacao_oportunidades_petrobras_opportunities` ou copie seu backup para o volume novo.
 
-## Publicar na nuvem para testes
+## Publicar no Render com Turso
 
-O Radar pode ser publicado no Railway a partir da `main` deste repositório. Cada push nessa branch pode iniciar um deploy automático. O Railway oferece o endereço HTTPS e a aplicação roda nos servidores da plataforma.
+O serviço `render.yaml` usa o plano gratuito do Render, com Docker e deploy automático quando há push na `main`. O banco Turso conserva contas, preferências e catálogo enquanto o Render hiberna ou substitui o contêiner.
 
-1. Conecte somente o repositório privado `matheusargolo/radar_oportunidades` ao Railway. Crie um serviço com origem nesse repositório na branch `main`. O arquivo `railway.toml` seleciona o Dockerfile e verifica o endpoint `/api/session`.
-2. Anexe um volume em `/app/data` antes de cadastrar contas ou sincronizar fontes. Configure `RAILWAY_RUN_UID=0` para o processo de inicialização acertar a permissão do volume e iniciar o Node com o usuário `node`. Mantenha uma réplica, com a porta `3000`.
-3. Gere um domínio público HTTPS em **Networking**. A aplicação usa `RAILWAY_PUBLIC_DOMAIN` para os links e ativa cookies seguros. Ative **Serverless** para reduzir o consumo quando o serviço estiver ocioso.
-4. Abra um shell com `railway ssh`. Na pasta `/app`, crie o primeiro administrador com `runuser -u node -- node server/admin.js admin@example.test "Nome do administrador"`. Configure SMTP real se precisar enviar convites ou recuperação de senha. Os testadores podem usar **Criar conta** e aguardar aprovação.
+1. Crie um banco no [Turso](https://app.turso.tech/) e gere um token para esse banco. Use uma URL `libsql://` ou `https://`.
+2. No [Render](https://dashboard.render.com/), autorize o repositório privado `matheusargolo/radar_oportunidades` e crie um **Blueprint** a partir da branch `main`. Informe `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN`. Configure `RADAR_INITIAL_ADMIN_EMAIL` e uma senha de pelo menos 14 caracteres em `RADAR_INITIAL_ADMIN_PASSWORD` se o banco começar vazio. A senha inicial só vale na criação da primeira conta e pode ser removida da configuração depois.
+3. Abra a URL HTTPS do serviço e confirme o login. Seus colegas podem usar **Criar conta**. Aprove os cadastros em **Meu perfil → Gestão de usuários**.
 
-O plano gratuito inclui crédito mensal limitado e volume persistente de 0,5 GB. O uso do Chromium torna o consumo maior durante coletas. Acompanhe o painel de uso e mantenha cópias do catálogo e do SQLite. [Plano gratuito](https://docs.railway.com/pricing/free-plan) · [Volumes](https://docs.railway.com/volumes/reference) · [Deploy automático pelo GitHub](https://docs.railway.com/deployments/github-autodeploys).
+Para levar as contas e oportunidades do Docker local para um Turso novo, configure as duas variáveis do Turso em um arquivo local `.env.turso`. Na primeira publicação, rode a importação antes de o Render criar o administrador. Use `--catalog-only` depois de `/app/data` se quiser copiar apenas o catálogo.
+
+```sh
+docker compose build app
+docker run --rm --env-file .env.turso -v radar_oportunidades_data:/app/data radar_oportunidades node server/cloud-import.js /app/data
+```
+
+A importação leva as contas e preferências, e cada pessoa entra novamente no novo endereço. A senha e o token do Turso devem ficar no ambiente, fora do Git. No Render, use um SMTP que ofereça a porta 2525 com STARTTLS se quiser habilitar convites e recuperação por e-mail. O plano gratuito hiberna após inatividade e o primeiro acesso pode levar cerca de um minuto. Os coletores com navegador executam um por vez nesse ambiente. [Limites do Render](https://render.com/docs/free) · [Plano gratuito do Turso](https://turso.tech/pricing).
 
 ## Rodar sem Docker
 

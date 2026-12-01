@@ -2,6 +2,8 @@ import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
+import { cloudDatabase } from './database.js'
+import { cloudCatalog } from './cloud-catalog.js'
 import { restoreLegacySnapshot, sources, sourceInfo } from './sources/index.js'
 
 function validateItems(items) {
@@ -39,7 +41,9 @@ export function createStore({
   collectors = sources,
   fetchList = fetch,
   now = () => new Date(),
+  remote = cloudDatabase(),
 } = {}) {
+  const cloud = remote && cloudCatalog(remote)
   const folder = resolve(directory)
   const file = join(folder, 'opportunities.json')
   const lockFile = join(folder, 'opportunities.lock')
@@ -48,7 +52,11 @@ export function createStore({
   const activeCollections = new Map()
   const detailCache = new Map()
 
-  async function read() {
+  async function read(ids) {
+    if (cloud) {
+      const snapshot = await cloud.read(ids)
+      return snapshot && readSnapshot(snapshot)
+    }
     try {
       return readSnapshot(JSON.parse(await readFile(file, 'utf8')))
     } catch (error) {
@@ -68,6 +76,7 @@ export function createStore({
   }
 
   async function merge(successes) {
+    if (cloud) return cloud.write(successes)
     await mkdir(folder, { recursive: true })
     const deadline = Date.now() + 5_000
     let lock
@@ -119,7 +128,7 @@ export function createStore({
         }
       }
     }
-    await Promise.all(Array.from({ length: Math.min(6, selected.length) }, worker))
+    await Promise.all(Array.from({ length: Math.min(process.env.RENDER === 'true' ? 2 : 6, selected.length) }, worker))
     const successes = []
     const failures = []
     for (const [index, result] of results.entries()) {
@@ -129,7 +138,8 @@ export function createStore({
         failures.push({ ...sourceInfo(selected[index]), message: result.reason?.message ?? String(result.reason) })
       }
     }
-    const snapshot = successes.length ? await merge(successes) : await read()
+    const merged = successes.length ? await merge(successes) : null
+    const snapshot = merged ?? await read(selected.map(source => source.id))
     return { snapshot, failures, updated: successes.length }
   }
 
@@ -187,5 +197,10 @@ export function createStore({
     }
   }
 
-  return { read, sync, catalog, sourceCatalog, loadDetails, listSources: () => collectors.map(sourceInfo), file }
+  return { read, sync, catalog, sourceCatalog, loadDetails, listSources: () => collectors.map(sourceInfo),
+    file: cloud ? 'Turso' : file,
+    importSnapshot: cloud && (snapshot => cloud.write(Object.values(readSnapshot(snapshot).sources))),
+    ready: cloud?.ready,
+    close: cloud?.close,
+  }
 }

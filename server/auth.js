@@ -1,7 +1,8 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
+import { pathToFileURL } from 'node:url'
+import { cloudDatabase, database } from './database.js'
 import { promisify } from 'node:util'
 
 const derive = promisify(scrypt)
@@ -36,13 +37,12 @@ export function sessionToken(request) {
   return request.headers.cookie?.match(/(?:^|;\s*)radar_session=([a-f0-9]{64})(?:;|$)/)?.[1] || ''
 }
 
-export function createAuth(directory = process.env.DATA_DIR || 'data') {
-  mkdirSync(directory, { recursive: true })
-  const db = new DatabaseSync(join(directory, 'accounts.sqlite'))
-  db.exec(`
-    PRAGMA foreign_keys=ON;
-    PRAGMA busy_timeout=3000;
-    PRAGMA journal_mode=WAL;
+export async function createAuth(directory = process.env.DATA_DIR || 'data', remote = cloudDatabase()) {
+  if (!remote) mkdirSync(directory, { recursive: true })
+  const db = database(remote ?? { url: pathToFileURL(join(directory, 'accounts.sqlite')).href })
+  try {
+    await db.transaction(async db => {
+      await db.batch(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY, login TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
       role TEXT NOT NULL CHECK (role IN ('admin', 'researcher')),
@@ -61,28 +61,19 @@ export function createAuth(directory = process.env.DATA_DIR || 'data') {
     CREATE TABLE IF NOT EXISTS resets (
       token_hash TEXT PRIMARY KEY, user_id INTEGER UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
     );
-  `)
-
-  function transaction(work) {
-    db.exec('BEGIN IMMEDIATE')
-    try {
-      const result = work()
-      db.exec('COMMIT')
-      return result
-    } catch (error) {
-      db.exec('ROLLBACK')
-      throw error
-    }
+      `.trim().split(';').map(statement => statement.trim()).filter(Boolean))
+      const columns = await db.all('PRAGMA table_info(users)')
+      if (!columns.some(column => column.name === 'approved')) {
+        await db.run('ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1')
+      }
+    })
+  } catch (error) {
+    db.close()
+    throw error
   }
 
-  transaction(() => {
-    if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'approved')) {
-      db.exec('ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1')
-    }
-  })
-
-  function isAdmin(id) {
-    return !!db.prepare("SELECT id FROM users WHERE id=? AND role='admin' AND disabled=0 AND approved=1").get(id)
+  async function isAdmin(db, id) {
+    return Boolean(await db.get("SELECT id FROM users WHERE id=? AND role='admin' AND disabled=0 AND approved=1", id))
   }
 
   async function createAccount(email, fullName, role, password) {
@@ -93,164 +84,163 @@ export function createAuth(directory = process.env.DATA_DIR || 'data') {
     }
     const saved = await hashPassword(password)
     const inserted = role === 'admin'
-      ? db.prepare("INSERT INTO users(login, name, role, password_hash) SELECT ?, ?, 'admin', ? WHERE NOT EXISTS (SELECT id FROM users)").run(login, name, saved)
-      : db.prepare("INSERT INTO users(login, name, role, password_hash, approved) SELECT ?, ?, 'researcher', ?, ? WHERE NOT EXISTS (SELECT 1 FROM invitations WHERE login=? AND expires_at>?) ON CONFLICT(login) DO NOTHING").run(login, name, saved, role === 'pending' ? 0 : 1, login, Date.now())
+      ? await db.run("INSERT INTO users(login, name, role, password_hash) SELECT ?, ?, 'admin', ? WHERE NOT EXISTS (SELECT id FROM users)", login, name, saved)
+      : await db.run("INSERT INTO users(login, name, role, password_hash, approved) SELECT ?, ?, 'researcher', ?, ? WHERE NOT EXISTS (SELECT 1 FROM invitations WHERE login=? AND expires_at>?) ON CONFLICT(login) DO NOTHING", login, name, saved, role === 'pending' ? 0 : 1, login, Date.now())
     if (!inserted.changes) return { error: role === 'admin' ? 'A instalação já possui contas.' : 'Já existe uma conta com esse e-mail.', code: 409 }
     return { login, password }
   }
 
-  function user(token) {
+  async function user(token) {
     if (!token) return null
-    const row = db.prepare('SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id WHERE token_hash = ? AND expires_at > ? AND users.disabled = 0 AND users.approved = 1').get(digest(token), Date.now())
+    const row = await db.get('SELECT users.* FROM sessions JOIN users ON users.id = sessions.user_id WHERE token_hash = ? AND expires_at > ? AND users.disabled = 0 AND users.approved = 1', digest(token), Date.now())
     return row ? publicUser(row) : null
   }
 
   async function login(identifier, password) {
     if (typeof password !== 'string' || password.length > 128) return null
-    const row = db.prepare('SELECT * FROM users WHERE login = ?').get(normalize(identifier))
+    const row = await db.get('SELECT * FROM users WHERE login = ?', normalize(identifier))
     if (!await matches(password, row?.password_hash) || row.disabled) return null
     if (!row.approved) return { pending: true }
     const now = Date.now()
     const token = randomBytes(32).toString('hex')
-    db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now)
-    const session = db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) SELECT ?, id, ? FROM users WHERE id = ? AND disabled = 0 AND approved = 1 AND login = ? AND password_hash = ?').run(digest(token), now + sessionSeconds * 1000, row.id, row.login, row.password_hash)
-    return session.changes ? { token, user: user(token) } : null
+    await db.run('DELETE FROM sessions WHERE expires_at <= ?', now)
+    const session = await db.run('INSERT INTO sessions (token_hash, user_id, expires_at) SELECT ?, id, ? FROM users WHERE id = ? AND disabled = 0 AND approved = 1 AND login = ? AND password_hash = ?', digest(token), now + sessionSeconds * 1000, row.id, row.login, row.password_hash)
+    return session.changes ? { token, user: await user(token) } : null
   }
 
-  function logout(token) {
-    if (token) db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(digest(token))
+  async function logout(token) {
+    if (token) await db.run('DELETE FROM sessions WHERE token_hash = ?', digest(token))
   }
 
-  function setSources(id, sourceIds) {
-    db.prepare('UPDATE users SET source_ids = ? WHERE id = ?').run(JSON.stringify(sourceIds), id)
-    return publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(id))
+  async function setSources(id, sourceIds) {
+    await db.run('UPDATE users SET source_ids = ? WHERE id = ?', JSON.stringify(sourceIds), id)
+    return publicUser(await db.get('SELECT * FROM users WHERE id = ?', id))
   }
 
   async function changePassword(id, oldPassword, nextPassword, token) {
-    const row = db.prepare('SELECT password_hash FROM users WHERE id = ? AND disabled = 0').get(id)
+    const row = await db.get('SELECT password_hash FROM users WHERE id = ? AND disabled = 0', id)
     if (!validPassword(nextPassword) || typeof oldPassword !== 'string' || oldPassword.length > 128 || !await matches(oldPassword, row?.password_hash)) return false
     const saved = await hashPassword(nextPassword)
-    return transaction(() => {
-      if (!db.prepare('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ? AND disabled = 0').run(saved, id, row.password_hash).changes) return false
-      db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?').run(id, digest(token))
-      db.prepare('DELETE FROM resets WHERE user_id = ?').run(id)
-      db.prepare('DELETE FROM email_changes WHERE user_id = ?').run(id)
+    return db.transaction(async db => {
+      if (!(await db.run('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ? AND disabled = 0', saved, id, row.password_hash)).changes) return false
+      await db.run('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?', id, digest(token))
+      await db.run('DELETE FROM resets WHERE user_id = ?', id)
+      await db.run('DELETE FROM email_changes WHERE user_id = ?', id)
       return true
     })
   }
 
-  function issueReset(email) {
-    const row = db.prepare('SELECT id, login FROM users WHERE login = ? AND disabled = 0 AND approved = 1').get(normalize(email))
+  async function issueReset(email) {
+    const row = await db.get('SELECT id, login FROM users WHERE login = ? AND disabled = 0 AND approved = 1', normalize(email))
     if (!row) return null
     const token = randomBytes(32).toString('hex')
-    db.prepare('INSERT INTO resets VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at')
-      .run(digest(token), row.id, Date.now() + resetMs)
+    await db.run('INSERT INTO resets VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at', digest(token), row.id, Date.now() + resetMs)
     return { email: row.login, token }
   }
 
   async function resetPassword(token, password) {
     if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token) || !validPassword(password)) return false
     const hash = digest(token)
-    const exists = db.prepare('SELECT user_id FROM resets WHERE token_hash = ? AND expires_at > ?').get(hash, Date.now())
+    const exists = await db.get('SELECT user_id FROM resets WHERE token_hash = ? AND expires_at > ?', hash, Date.now())
     if (!exists) return false
     const saved = await hashPassword(password)
-    return transaction(() => {
-      const reset = db.prepare('DELETE FROM resets WHERE token_hash = ? AND expires_at > ? RETURNING user_id').get(hash, Date.now())
+    return db.transaction(async db => {
+      const reset = await db.get('DELETE FROM resets WHERE token_hash = ? AND expires_at > ? RETURNING user_id', hash, Date.now())
       if (!reset) return false
-      if (!db.prepare('UPDATE users SET password_hash = ? WHERE id = ? AND disabled = 0').run(saved, reset.user_id).changes) return false
-      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(reset.user_id)
-      db.prepare('DELETE FROM email_changes WHERE user_id = ?').run(reset.user_id)
+      if (!(await db.run('UPDATE users SET password_hash = ? WHERE id = ? AND disabled = 0', saved, reset.user_id)).changes) return false
+      await db.run('DELETE FROM sessions WHERE user_id = ?', reset.user_id)
+      await db.run('DELETE FROM email_changes WHERE user_id = ?', reset.user_id)
       return true
     })
   }
 
-  function listUsers() {
-    return db.prepare('SELECT id, login, name, role, disabled, approved, source_ids FROM users ORDER BY name, login').all().map(publicUser)
+  async function listUsers() {
+    return (await db.all('SELECT id, login, name, role, disabled, approved, source_ids FROM users ORDER BY name, login')).map(publicUser)
   }
 
-  function changeAccess(actor, id, action) {
+  async function changeAccess(actor, id, action) {
     if (!Number.isSafeInteger(id) || id === actor || !['promote', 'demote', 'disable', 'enable', 'approve'].includes(action)) return false
-    return transaction(() => {
-      if (!isAdmin(actor)) return false
+    return db.transaction(async db => {
+      if (!await isAdmin(db, actor)) return false
       const setting = action === 'promote' ? "role = 'admin'" : action === 'demote' ? "role = 'researcher'" : action === 'disable' ? 'disabled = 1' : action === 'approve' ? 'approved = 1' : 'disabled = 0'
       const predicate = action === 'approve' ? ' AND approved = 0 AND disabled = 0' : action === 'promote' ? ' AND approved = 1 AND disabled = 0' : ''
-      if (!db.prepare('UPDATE users SET ' + setting + ' WHERE id = ?' + predicate).run(id).changes) return false
+      if (!(await db.run('UPDATE users SET ' + setting + ' WHERE id = ?' + predicate, id)).changes) return false
       if (action === 'disable') {
-        db.prepare('DELETE FROM sessions WHERE user_id = ?').run(id)
-        db.prepare('DELETE FROM resets WHERE user_id = ?').run(id)
-        db.prepare('DELETE FROM email_changes WHERE user_id = ?').run(id)
+        await db.run('DELETE FROM sessions WHERE user_id = ?', id)
+        await db.run('DELETE FROM resets WHERE user_id = ?', id)
+        await db.run('DELETE FROM email_changes WHERE user_id = ?', id)
       }
       return true
     })
   }
 
-  function invite(actor, email, fullName) {
+  async function invite(actor, email, fullName) {
     const login = normalize(email)
     const name = typeof fullName === 'string' ? fullName.trim() : ''
     if (!validEmail(login) || !name || name.length > 120) return { code: 400, error: 'Informe nome e e-mail válidos.' }
-    return transaction(() => {
-      if (!isAdmin(actor)) return { code: 403, error: 'Acesso reservado a administradores.' }
-      if (db.prepare('SELECT id FROM users WHERE login = ?').get(login)) return { code: 409, error: 'Já existe uma conta com esse e-mail. Veja a lista de usuários.' }
+    return db.transaction(async db => {
+      if (!await isAdmin(db, actor)) return { code: 403, error: 'Acesso reservado a administradores.' }
+      if (await db.get('SELECT id FROM users WHERE login = ?', login)) return { code: 409, error: 'Já existe uma conta com esse e-mail. Veja a lista de usuários.' }
       const token = randomBytes(32).toString('hex')
       const expiresAt = Date.now() + invitationMs
-      db.prepare('INSERT INTO invitations VALUES (?, ?, ?, ?) ON CONFLICT(login) DO UPDATE SET name=excluded.name, token_hash=excluded.token_hash, expires_at=excluded.expires_at').run(login, name, digest(token), expiresAt)
+      await db.run('INSERT INTO invitations VALUES (?, ?, ?, ?) ON CONFLICT(login) DO UPDATE SET name=excluded.name, token_hash=excluded.token_hash, expires_at=excluded.expires_at', login, name, digest(token), expiresAt)
       return { email: login, token, expiresAt }
     })
   }
 
-  function hasActiveInvitation(login) {
-    return !!db.prepare('SELECT login FROM invitations WHERE login = ? AND expires_at > ?').get(login, Date.now())
+  async function hasActiveInvitation(db, login) {
+    return Boolean(await db.get('SELECT login FROM invitations WHERE login = ? AND expires_at > ?', login, Date.now()))
   }
 
-  function listInvitations() {
-    return db.prepare('SELECT login, name, expires_at AS expiresAt FROM invitations ORDER BY expires_at DESC').all()
+  async function listInvitations() {
+    return await db.all('SELECT login, name, expires_at AS expiresAt FROM invitations ORDER BY expires_at DESC')
   }
 
-  function cancelInvitation(actor, email) {
-    return transaction(() => isAdmin(actor) && db.prepare('DELETE FROM invitations WHERE login = ?').run(normalize(email)).changes === 1)
+  async function cancelInvitation(actor, email) {
+    return db.transaction(async db => await isAdmin(db, actor) && (await db.run('DELETE FROM invitations WHERE login = ?', normalize(email))).changes === 1)
   }
 
   async function acceptInvitation(token, password) {
     if (!validToken(token) || !validPassword(password)) return false
     const hash = digest(token)
-    if (!db.prepare('SELECT login FROM invitations WHERE token_hash = ? AND expires_at > ?').get(hash, Date.now())) return false
+    if (!await db.get('SELECT login FROM invitations WHERE token_hash = ? AND expires_at > ?', hash, Date.now())) return false
     const saved = await hashPassword(password)
-    return transaction(() => {
-      const row = db.prepare('DELETE FROM invitations WHERE token_hash = ? AND expires_at > ? RETURNING login, name').get(hash, Date.now())
-      return !!row && db.prepare("INSERT INTO users(login,name,role,password_hash) VALUES (?,?,'researcher',?) ON CONFLICT(login) DO NOTHING").run(row.login, row.name, saved).changes === 1
+    return db.transaction(async db => {
+      const row = await db.get('DELETE FROM invitations WHERE token_hash = ? AND expires_at > ? RETURNING login, name', hash, Date.now())
+      return !!row && (await db.run("INSERT INTO users(login,name,role,password_hash) VALUES (?,?,'researcher',?) ON CONFLICT(login) DO NOTHING", row.login, row.name, saved)).changes === 1
     })
   }
 
-  function setName(id, value) {
+  async function setName(id, value) {
     const name = typeof value === 'string' ? value.trim() : ''
     if (!name || name.length > 120) return null
-    const row = db.prepare('UPDATE users SET name = ? WHERE id = ? AND disabled = 0 RETURNING *').get(name, id)
+    const row = await db.get('UPDATE users SET name = ? WHERE id = ? AND disabled = 0 RETURNING *', name, id)
     return row ? publicUser(row) : null
   }
 
   async function issueEmailChange(id, email, password) {
     const login = normalize(email)
     if (!validEmail(login) || typeof password !== 'string' || password.length > 128) return { code: 400, error: 'Confira o e-mail e a senha atual.' }
-    const row = db.prepare('SELECT login,password_hash FROM users WHERE id = ? AND disabled = 0').get(id)
+    const row = await db.get('SELECT login,password_hash FROM users WHERE id = ? AND disabled = 0', id)
     if (!await matches(password, row?.password_hash) || login === row.login) return { code: 400, error: 'Confira o novo e-mail e a senha atual.' }
-    return transaction(() => {
-      if (!db.prepare('SELECT id FROM users WHERE id=? AND login=? AND password_hash=? AND disabled=0').get(id, row.login, row.password_hash)) return { code: 409, error: 'Os dados da conta mudaram. Tente novamente.' }
-      if (db.prepare('SELECT id FROM users WHERE login = ?').get(login) || hasActiveInvitation(login)) return { code: 409, error: 'Esse e-mail já está em uso ou tem um convite ativo.' }
+    return db.transaction(async db => {
+      if (!await db.get('SELECT id FROM users WHERE id=? AND login=? AND password_hash=? AND disabled=0', id, row.login, row.password_hash)) return { code: 409, error: 'Os dados da conta mudaram. Tente novamente.' }
+      if (await db.get('SELECT id FROM users WHERE login = ?', login) || await hasActiveInvitation(db, login)) return { code: 409, error: 'Esse e-mail já está em uso ou tem um convite ativo.' }
       const token = randomBytes(32).toString('hex')
-      db.prepare('INSERT INTO email_changes VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET login=excluded.login, token_hash=excluded.token_hash, expires_at=excluded.expires_at').run(id, login, digest(token), Date.now() + resetMs)
+      await db.run('INSERT INTO email_changes VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET login=excluded.login, token_hash=excluded.token_hash, expires_at=excluded.expires_at', id, login, digest(token), Date.now() + resetMs)
       return { email: login, token }
     })
   }
 
-  function confirmEmail(token) {
+  async function confirmEmail(token) {
     if (!validToken(token)) return false
-    return transaction(() => {
-      const row = db.prepare('DELETE FROM email_changes WHERE token_hash = ? AND expires_at > ? RETURNING user_id, login').get(digest(token), Date.now())
-      if (!row || db.prepare('SELECT id FROM users WHERE login=?').get(row.login) || hasActiveInvitation(row.login)) return false
-      if (!db.prepare('UPDATE users SET login=? WHERE id=? AND disabled=0').run(row.login, row.user_id).changes) return false
-      db.prepare('DELETE FROM sessions WHERE user_id=?').run(row.user_id)
-      db.prepare('DELETE FROM resets WHERE user_id=?').run(row.user_id)
-      db.prepare('DELETE FROM invitations WHERE login=?').run(row.login)
+    return db.transaction(async db => {
+      const row = await db.get('DELETE FROM email_changes WHERE token_hash = ? AND expires_at > ? RETURNING user_id, login', digest(token), Date.now())
+      if (!row || await db.get('SELECT id FROM users WHERE login=?', row.login) || await hasActiveInvitation(db, row.login)) return false
+      if (!(await db.run('UPDATE users SET login=? WHERE id=? AND disabled=0', row.login, row.user_id)).changes) return false
+      await db.run('DELETE FROM sessions WHERE user_id=?', row.user_id)
+      await db.run('DELETE FROM resets WHERE user_id=?', row.user_id)
+      await db.run('DELETE FROM invitations WHERE login=?', row.login)
       return true
     })
   }

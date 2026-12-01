@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createStore } from './store.js'
-import { createAuth, sessionToken } from './auth.js'
+import { createAuth, sessionToken, validPassword } from './auth.js'
 import { authRoutes, sameOrigin } from './auth-routes.js'
 import { createMailer } from './mail.js'
 
@@ -21,7 +21,9 @@ function selectedCatalog(catalog, chosen) {
   return { items, sources, syncedAt: sources.map(source => source.syncedAt).filter(Boolean).sort().at(-1) ?? null }
 }
 
-export function startServer({ store = createStore(), auth = createAuth(), sendReset = createMailer(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
+export async function startServer({ store = createStore(), auth, sendReset = createMailer(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
+  auth ??= await createAuth()
+  try { await store.ready?.() } catch (error) { auth.close(); store.close?.(); throw error }
   const routeAccount = authRoutes(auth, store, json, sendReset)
   const server = createServer(async (request, response) => {
     try {
@@ -30,13 +32,13 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
       let user
       if (path.startsWith('/api/')) {
         if (request.method !== 'GET' && !sameOrigin(request)) return json(response, 403, { error: 'Origem não permitida.' })
-        user = auth.user(sessionToken(request))
+        user = await auth.user(sessionToken(request))
         if (await routeAccount(path, request, response, user)) return
         if (!user) return json(response, 401, { error: 'Entre para acessar o Radar.' })
       }
       const chosen = new Set(user?.sourceIds ?? [])
       if (request.method === 'GET' && path === '/api/opportunities') {
-        return json(response, 200, selectedCatalog(store.catalog(await store.read()), chosen))
+        return json(response, 200, selectedCatalog(store.catalog(await store.read([...chosen])), chosen))
       }
       if (request.method === 'GET' && path === '/api/sources') {
         return json(response, 200, store.listSources().filter(source => url.searchParams.get('all') === '1' || chosen.has(source.id)))
@@ -48,11 +50,11 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
       }
       if (sourceId && !chosen.has(sourceId) && url.searchParams.get('explore') !== '1') return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
       if (request.method === 'GET' && sourceId && !sourceRoute[2]) {
-        return json(response, 200, store.sourceCatalog(await store.read(), sourceId))
+        return json(response, 200, store.sourceCatalog(await store.read([sourceId]), sourceId))
       }
       if (request.method === 'GET' && sourceRoute?.[2] === 'details') {
         try {
-          const details = await store.loadDetails(await store.read(), sourceId, url.searchParams.get('item'))
+          const details = await store.loadDetails(await store.read([sourceId]), sourceId, url.searchParams.get('item'))
           if (details === undefined) return json(response, 404, { error: 'Oportunidade não encontrada.' })
           return json(response, 200, { details })
         } catch {
@@ -79,7 +81,7 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
         }
       }
       if (request.method === 'GET' && path === '/api/backup') {
-        const snapshot = await store.read()
+        const snapshot = await store.read([...chosen])
         if (!snapshot) return json(response, 404, { error: 'Ainda não há uma cópia local.' })
         response.setHeader('Content-Disposition', 'attachment; filename="radar-oportunidades.json"')
         return json(response, 200, { ...snapshot, sources: Object.fromEntries(Object.entries(snapshot.sources).filter(([id]) => chosen.has(id))) })
@@ -100,15 +102,22 @@ export function startServer({ store = createStore(), auth = createAuth(), sendRe
       json(response, error instanceof URIError ? 400 : 500, { error: 'Não foi possível acessar os dados locais.' })
     }
   })
-  server.on('close', () => auth.close())
+  server.on('close', () => { auth.close(); store.close?.() })
   return server.listen(port, host, () => console.log(`Radar de Oportunidades em http://${host}:${server.address().port}`))
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const domain = process.env.RAILWAY_PUBLIC_DOMAIN
-  if (domain) {
-    process.env.RADAR_BASE_URL ??= 'https://' + domain
+  const publicUrl = process.env.RENDER_EXTERNAL_URL || (process.env.RAILWAY_PUBLIC_DOMAIN && 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN)
+  if (publicUrl) {
+    process.env.RADAR_BASE_URL ??= publicUrl
     process.env.RADAR_SECURE_COOKIE ??= '1'
   }
-  startServer()
+  const auth = await createAuth()
+  const { RADAR_INITIAL_ADMIN_EMAIL: email, RADAR_INITIAL_ADMIN_PASSWORD: password, RADAR_INITIAL_ADMIN_NAME: name } = process.env
+  if (email || password) {
+    if (!email || !validPassword(password)) throw new Error('Configure o e-mail e a senha inicial do administrador.')
+    const result = await auth.createAdmin(email, name || email, password)
+    if (result.error && result.code !== 409) throw new Error(result.error)
+  }
+  await startServer({ auth })
 }

@@ -1,7 +1,7 @@
 import { createServer } from 'vite'
 import { startServer } from './index.js'
 
-const api = startServer({ port: 3000 })
+const api = await startServer({ port: 3000 })
 try {
   const web = await createServer()
   await web.listen()

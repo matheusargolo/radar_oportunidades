@@ -10,7 +10,7 @@ import { createStore } from '../server/store.js'
 
 test('contas, convites, aprovação, recuperação de senha e preferências de fontes', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'radar-auth-'))
-  const auth = createAuth(directory)
+  const auth = await createAuth(directory)
   const adminEmail = 'admin@example.test'
   const adminPassword = 'Admin-Teste-5821-Conta'
   await auth.createAdmin(adminEmail, 'Administrador de teste', adminPassword)
@@ -25,12 +25,12 @@ test('contas, convites, aprovação, recuperação de senha e preferências de f
     } }),
   }))
   const messages = []
-  const server = startServer({ auth, store: createStore({ directory, collectors }), sendReset: async reset => { messages.push(reset) }, host: '127.0.0.1', port: 0 })
+  const server = await startServer({ auth, store: createStore({ directory, collectors }), sendReset: async reset => { messages.push(reset) }, host: '127.0.0.1', port: 0 })
   t.after(async () => {
     await new Promise(resolve => server.close(resolve))
     await rm(directory, { recursive: true, force: true })
   })
-  await once(server, 'listening')
+  if (!server.listening) await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port
   const request = (path, cookie, method = 'GET', body) => fetch(base + '/api/' + path, {
     method,

@@ -1,7 +1,7 @@
 import { createAuth, newPassword } from './auth.js'
 
 const [email, name] = process.argv.slice(2)
-const auth = createAuth()
+const auth = await createAuth()
 try {
   const result = await auth.createAdmin(email, name, newPassword())
   if (result.error) {

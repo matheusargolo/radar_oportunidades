@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: radar-oportunidades
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /api/session
+    envVars:
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: RADAR_SECURE_COOKIE
+        value: "1"
+      - key: RADAR_INITIAL_ADMIN_EMAIL
+        sync: false
+      - key: RADAR_INITIAL_ADMIN_PASSWORD
+        sync: false

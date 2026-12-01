@@ -66,7 +66,7 @@ export function authRoutes(auth, store, json, sendReset) {
         json(response, 403, { error: 'Seu cadastro aguarda aprovação de um administrador.' })
       } else if (session) {
         attempts.delete(address)
-        auth.logout(token)
+        await auth.logout(token)
         response.setHeader('Set-Cookie', sessionCookie(session.token))
         json(response, 200, { user: session.user })
       } else {
@@ -75,7 +75,7 @@ export function authRoutes(auth, store, json, sendReset) {
       return true
     }
     if (method === 'DELETE' && path === '/api/session') {
-      auth.logout(token)
+      await auth.logout(token)
       response.setHeader('Set-Cookie', sessionCookie())
       json(response, 200, { user: null })
       return true
@@ -93,7 +93,7 @@ export function authRoutes(auth, store, json, sendReset) {
       } else {
         attempt.count++
         attempts.set(key, attempt)
-        const reset = auth.issueReset(email)
+        const reset = await auth.issueReset(email)
         if (reset) void sendReset(reset).catch(() => console.error('Falha no envio do e-mail de recuperação.'))
         json(response, 202, { ok: true })
       }
@@ -130,14 +130,14 @@ export function authRoutes(auth, store, json, sendReset) {
     }
     if (method === 'POST' && path === '/api/profile/email/confirm') {
       const { token } = await readBody(request)
-      const confirmed = auth.confirmEmail(token)
+      const confirmed = await auth.confirmEmail(token)
       json(response, confirmed ? 200 : 400, confirmed ? { ok: true } : { error: 'Link inválido, expirado ou e-mail já utilizado.' })
       return true
     }
     if (!user) return false
     if (method === 'PUT' && path === '/api/profile') {
       const { name } = await readBody(request)
-      const updated = auth.setName(user.id, name)
+      const updated = await auth.setName(user.id, name)
       json(response, updated ? 200 : 400, updated ? { user: updated } : { error: 'Informe um nome válido.' })
       return true
     }
@@ -156,16 +156,16 @@ export function authRoutes(auth, store, json, sendReset) {
       if (user.role !== 'admin') {
         json(response, 403, { error: 'Acesso reservado a administradores.' })
       } else if (method === 'GET') {
-        json(response, 200, { invitations: auth.listInvitations() })
+        json(response, 200, { invitations: await auth.listInvitations() })
       } else if (method === 'DELETE') {
         const { email } = await readBody(request)
-        const removed = auth.cancelInvitation(user.id, email)
-        json(response, removed ? 200 : 404, removed ? { invitations: auth.listInvitations() } : { error: 'Convite não encontrado.' })
+        const removed = await auth.cancelInvitation(user.id, email)
+        json(response, removed ? 200 : 404, removed ? { invitations: await auth.listInvitations() } : { error: 'Convite não encontrado.' })
       } else if (method === 'POST') {
         const { email, name } = await readBody(request)
         if (!sendReset) json(response, 503, { error: 'O envio de e-mail ainda não está configurado nesta instalação.' })
         else {
-          const result = auth.invite(user.id, email, name)
+          const result = await auth.invite(user.id, email, name)
           if (result.error) json(response, result.code, { error: result.error })
           else await deliver(sendReset, result, 'invitation', response, json)
         }
@@ -178,7 +178,7 @@ export function authRoutes(auth, store, json, sendReset) {
       if (!Array.isArray(sourceIds) || !sourceIds.length || sourceIds.length > available.size || !sourceIds.every(id => available.has(id))) {
         json(response, 400, { error: 'Escolha pelo menos uma fonte disponível.' })
       } else {
-        json(response, 200, { user: auth.setSources(user.id, [...new Set(sourceIds)]) })
+        json(response, 200, { user: await auth.setSources(user.id, [...new Set(sourceIds)]) })
       }
       return true
     }
@@ -196,10 +196,10 @@ export function authRoutes(auth, store, json, sendReset) {
       if (user.role !== 'admin') {
         json(response, 403, { error: 'Acesso reservado a administradores.' })
       } else if (method === 'GET' && !account[1]) {
-        json(response, 200, { users: auth.listUsers() })
+        json(response, 200, { users: await auth.listUsers() })
       } else if (method === 'PATCH' && account[1]) {
         const { action } = await readBody(request)
-        if (auth.changeAccess(user.id, Number(account[1]), action)) json(response, 200, { users: auth.listUsers() })
+        if (await auth.changeAccess(user.id, Number(account[1]), action)) json(response, 200, { users: await auth.listUsers() })
         else json(response, 400, { error: 'A alteração não pôde ser aplicada a essa conta.' })
       } else if (method === 'POST' && !account[1]) {
         const { email, name } = await readBody(request)
