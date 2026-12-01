@@ -10,6 +10,26 @@ docker compose up --build -d
 
 Abra http://localhost:3000. Os dados ficam no volume `radar_oportunidades_data`. Para usar outro volume, defina `RADAR_DATA_VOLUME` no ambiente ou no arquivo local `.env`. Em instalações anteriores à troca de nome, pare o contêiner antigo antes de subir o novo e preserve o volume `aplicacao_oportunidades_petrobras_opportunities` ou copie seu backup para o volume novo.
 
+## Publicar para testes
+
+Para compartilhar a instância Docker por HTTPS, conecte um túnel ao serviço `app:3000` na rede `radar_oportunidades_default`. O túnel e o Docker precisam continuar ativos na máquina que hospeda o Radar. Um Quick Tunnel da Cloudflare gera um endereço temporário que pode mudar se o túnel reiniciar. Para um endereço fixo, configure um túnel nomeado com domínio no Cloudflare ou use o domínio de desenvolvimento de uma conta ngrok.
+
+Configure `RADAR_BASE_URL` com a URL HTTPS e `RADAR_SECURE_COOKIE=1` no arquivo de configuração da instância. Publique apenas a porta da aplicação pelo túnel. Os testadores podem usar **Criar conta** e aguardar aprovação em **Meu perfil → Gestão de usuários**. Para entregar convites e recuperação de senha fora da máquina, configure um SMTP real.
+
+### Publicação automática no Windows
+
+Use um clone exclusivo em uma pasta local fora da sua pasta de desenvolvimento. Mantenha o arquivo de ambiente fora do Git e use o mesmo `RADAR_DATA_VOLUME` da instância para preservar as contas e o catálogo.
+
+```powershell
+$deploy = Join-Path $env:LOCALAPPDATA "RadarOportunidades\publicacao"
+git clone --branch main https://github.com/matheusargolo/radar_oportunidades.git $deploy
+& "$deploy\scripts\deploy-windows.ps1" -EnvFile "C:\caminho\radar.env"
+```
+
+No Agendador de Tarefas, execute o script de cinco em cinco minutos com o mesmo usuário que tem acesso ao Docker Desktop e ao GitHub. O script acompanha `origin/main`, compila a nova imagem antes de substituir o contêiner e verifica a API. Quando a nova versão falha ao iniciar, o script tenta restaurar a imagem anterior. Envie alterações para a `main` para publicar. Commits que ficaram só no seu computador continuam locais.
+
+Para Quick Tunnel, passe `-QuickTunnelContainer radar_oportunidades_tunnel`. O script acompanha o endereço registrado no log do contêiner. Use `-LogPath` para registrar as execuções e a etiqueta `org.opencontainers.image.revision` do contêiner para identificar a revisão que está rodando.
+
 ## Rodar sem Docker
 
 Use Node.js 22.13 ou mais recente.

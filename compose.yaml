@@ -5,6 +5,8 @@ services:
     build: .
     image: radar_oportunidades
     container_name: radar_oportunidades
+    labels:
+      org.opencontainers.image.revision: ${RADAR_REVISION:-local}
     ports:
       - "127.0.0.1:3000:3000"
     volumes:

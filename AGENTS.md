@@ -20,6 +20,11 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 - Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões, convites e links de recuperação ou confirmação fora dos logs e do Git.
 - A exploração autentica o usuário e consulta uma fonte por vez, sem gravar preferências. Lote, backup e abas usam as fontes do perfil. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
 
+## Publicação para testes
+
+- A publicação do Windows roda em um clone dedicado e acompanha `origin/main`. Use `scripts/deploy-windows.ps1` para compilar, aplicar e validar a versão. Verifique a etiqueta `org.opencontainers.image.revision` e o log do agendador após o push.
+- Preserve o nome do projeto Compose, a rede do túnel e o volume de dados ao atualizar. Use `docker compose up` para trocar o app, mantendo o túnel ativo durante a publicação. Mantenha a configuração da implantação, os segredos SMTP e os tokens de túnel fora do Git.
+
 ## Fontes cadastradas
 
 Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). Cada coletor registrado em `server/sources/index.js` tem sua visualização em `src/sources/index.jsx`. Use `SourceHeading` e os estilos compartilhados em `src/sources/`, preservando os campos e a apresentação de cada fonte. As listagens exibem apenas metadados curtos. Use o callback `onDetails(item, presentation)` da aba para abrir `OpportunityDialog` com a descrição, os campos da fonte e o link oficial.
