@@ -32,19 +32,18 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
     linear-gradient(90deg,transparent 48%,#a3e59b32 49% 51%,transparent 52%),
     linear-gradient(transparent 48%,#a3e59b32 49% 51%,transparent 52%),
     radial-gradient(circle,#24452c,#0b1910);
-  box-shadow:0 0 8px #9ce98035;
+  box-shadow:0 0 5px #9ce98024;
 }
 .brand-icon::before{
   content:"";position:absolute;inset:0;
-  background:conic-gradient(from 55deg,transparent 0deg 270deg,#a6ed7300 274deg,#a6ed7373 344deg,#dbffb5 358deg 360deg);
+  background:conic-gradient(from 55deg,transparent 0deg 288deg,#a6ed7300 294deg,#a6ed734d 346deg,#c7e9a1 358deg 360deg);
   animation:brand-sweep 4s linear;
 }
-.brand-icon::after,.brand-echo{position:absolute;width:4px;height:4px;border-radius:50%;background:#d9ffb5;box-shadow:0 0 5px #b0fa80}
+.brand-icon::after,.brand-echo{position:absolute;width:4px;height:4px;border-radius:50%;background:#ceeaa9;box-shadow:0 0 3px #b0df80}
 .brand-icon::after{content:"";inset:0;margin:auto}
 .brand-echo{top:9px;right:7px;animation:brand-echo 4s ease-out}
-.brand:hover .brand-icon::before,.brand:hover .brand-echo{animation-iteration-count:infinite}
 @keyframes brand-sweep{to{transform:rotate(1turn)}}
-@keyframes brand-echo{0%,100%{opacity:.9;transform:scale(1)}8%{opacity:1;transform:scale(1.65)}55%{opacity:.24;transform:scale(.8)}}
+@keyframes brand-echo{0%,100%{opacity:.8;transform:scale(1)}8%{opacity:1;transform:scale(1.2)}55%{opacity:.5;transform:scale(.9)}}
 .backup{display:inline-flex;align-items:center;gap:8px;font-size:1rem;font-weight:650;white-space:nowrap}
 .backup:hover,.opportunity:hover{text-decoration:underline;text-underline-offset:4px}
 h1{font-size:clamp(2.18rem,5vw,3.55rem);line-height:1.02;letter-spacing:-.059em;font-weight:770;margin:0 0 15px}
@@ -156,15 +155,15 @@ footer a{color:var(--green);font-weight:650;text-decoration:underline;text-under
 @media(prefers-reduced-motion:reduce){.spinning,.brand-icon::before,.brand-echo{animation:none}}
 
 @media(prefers-reduced-motion:no-preference){
-  .source-view{animation:source-arrive 200ms ease-out}
-  .opportunity-dialog[open]{animation:dialog-arrive 200ms ease-out}
-  .opportunity-dialog[open]::backdrop{animation:backdrop-arrive 180ms ease-out}
+  .source-view{animation:source-arrive 160ms ease-out}
+  .opportunity-dialog[open]{animation:dialog-arrive 160ms ease-out}
+  .opportunity-dialog[open]::backdrop{animation:backdrop-arrive 150ms ease-out}
   :is(.source-tabs a,.update-all,.account-primary,.source-refresh,.stat,.record){
     transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease,transform 160ms ease;
   }
-  :is(.record,.stat):hover{transform:translateY(-2px)}
+  :is(.record,.stat):hover{transform:translateY(-1px)}
   :is(.update-all,.account-primary,.source-refresh,.stat,.record):active:not(:disabled){transform:translateY(1px)}
 }
-@keyframes source-arrive{from{opacity:.8;transform:translateY(4px)}}
-@keyframes dialog-arrive{from{opacity:0;transform:translateY(7px) scale(.985)}}
+@keyframes source-arrive{from{opacity:.92;transform:translateY(2px)}}
+@keyframes dialog-arrive{from{opacity:.75;transform:translateY(3px)}}
 @keyframes backdrop-arrive{from{opacity:0}}
