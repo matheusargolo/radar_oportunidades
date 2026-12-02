@@ -1,8 +1,8 @@
 # Radar de Oportunidades
 
-Catálogo em React com chamadas públicas, projetos e dados abertos. A Petrobras tem uma tabela com ordenação e paginação. As demais fontes apresentam os campos que o portal publica, com busca e filtros quando aplicáveis. Cada fonte integrada tem uma aba com visualização própria. A barra de navegação lista as fontes selecionadas em ordem alfabética. Clique no cartão ou no título da tabela para abrir os detalhes. O link para o registro original fica dentro do modal.
+Catálogo em React com chamadas públicas, projetos e dados abertos. O **Painel** reúne oportunidades das fontes selecionadas no perfil. A Petrobras tem uma tabela com ordenação e paginação. Cada fonte integrada tem uma aba com visualização própria. Clique no cartão ou no título da tabela para abrir os detalhes e acessar o registro original.
 
-Acesse o [Radar de Oportunidades publicado no Render](https://radaroportunidades.onrender.com).
+Acesse o [Painel do Radar de Oportunidades no Render](https://radaroportunidades.onrender.com/#painel).
 
 ## Rodar com Docker
 
@@ -18,7 +18,7 @@ O serviço `radaroportunidades` roda no Render Free, em Virginia, com a imagem d
 
 O serviço foi criado pela CLI do Render. O arquivo `render.yaml` registra a configuração para reproduzir a instalação como Blueprint. Para uma nova instalação, autorize o repositório privado `matheusargolo/radar_oportunidades` no Render e informe `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` na configuração do serviço. Use uma URL `libsql://` ou `https://`. Se começar com o banco vazio, defina `RADAR_INITIAL_ADMIN_EMAIL` e `RADAR_INITIAL_ADMIN_PASSWORD` com uma senha de pelo menos 14 caracteres. Depois que a primeira conta for criada, remova a senha inicial das variáveis do serviço. [Render](https://dashboard.render.com/) · [Turso](https://app.turso.tech/)
 
-Após publicar, abra a URL HTTPS e confirme o login. Seus colegas podem usar **Criar conta**. Administradores aprovam os cadastros no menu **Gestão de usuários**.
+Para publicar uma alteração, rode `npm test` e `npm run build`, crie o commit e envie-o para `origin/main`. Acompanhe o deploy correspondente no serviço `radaroportunidades`. Quando estiver no ar, confira a resposta de `GET /api/session`, entre pelo site HTTPS e teste a alteração publicada. [Painel do Render](https://dashboard.render.com/) · [Radar publicado](https://radaroportunidades.onrender.com/#painel)
 
 Para migrar outra instalação do Docker local para um Turso novo, configure as duas variáveis do Turso em `.env.turso` e rode a importação antes de criar o primeiro administrador. Use `--catalog-only` depois de `/app/data` para importar apenas o catálogo.
 
@@ -55,13 +55,24 @@ No primeiro acesso, cada pessoa escolhe as fontes e o tema em **Preferências**.
 
 Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar uma fonte de cada vez. As abas do Radar, a atualização em lote e o backup seguem as fontes salvas em **Preferências**.
 
-O **Painel** reúne as oportunidades já coletadas das fontes do perfil. Por padrão, exibe as que ainda aceitam propostas ou inscrições. Use a busca e os filtros de fonte e disponibilidade para refinar os cards. A consulta `("energia solar" OU hidrogênio) -bolsa` combina uma frase exata, alternativas e uma exclusão. O Painel ordena os resultados por relevância e usa o prazo mais próximo como critério de ordenação entre oportunidades abertas com a mesma pontuação.
-
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 
 No Docker local, abra [Mailpit](http://localhost:8025) para ler convites, confirmações e links de recuperação enviados pela aplicação. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
 
 O transporte em `server/mail.js` também aceita `kind: 'notification'` com `email`, `subject` e `text` para uso futuro. O Radar ainda não dispara notificações automáticas. Para habilitar envio real no Render Free, configure um remetente verificado e as credenciais do provedor no painel. Se o provedor oferecer SMTP na porta 2525, use `RADAR_SMTP_PORT=2525`, `RADAR_SMTP_SECURE=0` e `RADAR_SMTP_REQUIRE_TLS=1`. [Portas SMTP no Render](https://render.com/articles/can-i-send-email-over-smtp-from-render)
+
+## Buscar no Painel
+
+Depois de escolher suas fontes em **Preferências**, abra **Painel** na primeira aba da navegação. O Painel pesquisa as oportunidades já coletadas e mostra, por padrão, aquelas que ainda aceitam propostas ou inscrições. Para incluir as demais, selecione **Todas as situações** em **Disponibilidade**. Cada card mostra a fonte e abre os detalhes com o link oficial.
+
+Use aspas para frases exatas, `E` ou `AND` para exigir termos, `OU` ou `OR` para alternativas, `-` ou `NÃO` para excluir e parênteses para agrupar. Use `fonte:`, `título:`, `código:` ou `status:` para limitar o termo a um campo. Abra **Operadores de busca** no Painel para ver exemplos.
+
+```text
+("energia solar" OU hidrogênio) -bolsa
+fonte:Finep título:energia
+```
+
+A busca dá mais peso a termos que aparecem no título ou código. Entre oportunidades abertas com a mesma pontuação, os prazos mais próximos aparecem primeiro. Se houver fontes sem cópia, use **Atualizar minhas fontes** para incluir seus dados na busca.
 
 ## Importar e atualizar
 
