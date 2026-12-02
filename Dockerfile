@@ -4,7 +4,7 @@ COPY package*.json ./
 RUN npm ci
 COPY index.html vite.config.js ./
 COPY src ./src
-COPY server/opportunities.js ./server/opportunities.js
+COPY server/opportunities.js server/opportunity-search.js ./server/
 RUN npm run build
 RUN npm prune --omit=dev
 

@@ -128,16 +128,19 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
           <table>
             <thead><tr><th scope="col">Código</th><th scope="col">Oportunidade</th><th scope="col">Prazo de envio</th><th scope="col">Propostas</th></tr></thead>
             <tbody>
-              {visible.map(item => <tr key={item.id}>
-                <td><span className="code">{item.code || '—'}</span></td>
-                <td><button type="button" className="opportunity" aria-haspopup="dialog" onClick={() => onDetails(item, {
-                  open: item.open,
-                  statusText: item.open ? 'Aceita propostas' : 'Não aceita propostas',
-                  extraStatus: item.submissionsOpen && !item.open ? 'Prazo encerrado' : item.statusLabel,
-                })}>{item.title}</button>{item.portalName && <span className="status-detail">{item.portalName}</span>}</td>
-                <td className="deadline">{displayDeadline(item.deadline)}</td>
-                <td><span className={'badge ' + (item.open ? 'open' : 'closed')} title={item.statusLabel}><i />{item.open ? 'Aceita propostas' : 'Não aceita propostas'}</span><span className="status-detail">{item.submissionsOpen && !item.open ? 'Prazo encerrado' : item.statusLabel}</span></td>
-              </tr>)}
+              {visible.map(item => {
+                const statusText = item.open ? 'Aceita propostas'
+                  : item.submissionsOpen ? 'Prazo encerrado' : item.statusLabel || 'Sem propostas abertas'
+                return <tr key={item.id}>
+                  <td><span className="code">{item.code || '—'}</span></td>
+                  <td><button type="button" className="opportunity" aria-haspopup="dialog"
+                    onClick={() => onDetails(item, { open: item.open, statusText })}>{item.title}</button>
+                    {item.portalId === 'conexoes' && <span className="status-detail">{item.portalName}</span>}
+                  </td>
+                  <td className="deadline">{displayDeadline(item.deadline)}</td>
+                  <td><span className={'badge ' + (item.open ? 'open' : 'closed')} title={item.statusLabel}><i />{statusText}</span></td>
+                </tr>
+              })}
               {!visible.length && <tr><td colSpan={4}><div className="empty" aria-live="polite">
                 {loading ? <><RefreshCw className="spinning" size={28} /><strong>Carregando oportunidades</strong><p>Na primeira visita, o Radar consulta este portal.</p></> : catalog.syncedAt ? <><Search size={28} /><strong>Nenhuma oportunidade encontrada</strong><p>Tente outros termos ou limpe os filtros.</p><button className="backup" onClick={clearFilters}>Limpar filtros</button></> : <><Database size={28} /><strong>Catálogo indisponível</strong><p>Use Atualizar fonte para consultar esta fonte.</p></>}
               </div></td></tr>}

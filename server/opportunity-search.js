@@ -1,4 +1,6 @@
-import { acceptsProposal, deadlineDay } from '../server/opportunities.js'
+import { acceptsProposal, deadlineDay } from './opportunities.js'
+
+export const maxQueryLength = 300
 
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '')
   .toLowerCase().replace(/\s+/g, ' ').trim()
@@ -110,5 +112,6 @@ export function searchPanel(index, { query, sourceId, openOnly }, now = new Date
     const score = query(entry.document)
     return score === miss ? [] : [{ ...entry, score, open }]
   }).sort((a, b) => b.score - a.score || Number(b.open) - Number(a.open) ||
-    (a.day || '9999').localeCompare(b.day || '9999') || a.item.title.localeCompare(b.item.title, 'pt-BR'))
+    (a.day || '9999').localeCompare(b.day || '9999') || a.item.title.localeCompare(b.item.title, 'pt-BR') ||
+    a.item.sourceId.localeCompare(b.item.sourceId) || a.item.id.localeCompare(b.item.id))
 }

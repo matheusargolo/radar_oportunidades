@@ -6,6 +6,7 @@ import { createStore } from './store.js'
 import { createAuth, sessionToken, validPassword } from './auth.js'
 import { authRoutes, sameOrigin } from './auth-routes.js'
 import { createMailer } from './mail.js'
+import { opportunityApi } from './opportunity-api.js'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' }
@@ -27,10 +28,12 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
   const sources = store.listSources()
   const availableSourceIds = new Set(sources.map(source => source.id))
   const routeAccount = authRoutes(auth, availableSourceIds, json, sendReset, store.publicSourceId)
+  const routeOpportunityApi = opportunityApi({ store, auth, availableSourceIds, json })
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')
       const path = decodeURIComponent(url.pathname)
+      if (path.startsWith('/api/v1/')) return await routeOpportunityApi(path, url.searchParams, request, response)
       let user
       if (path.startsWith('/api/')) {
         if (request.method !== 'GET' && !sameOrigin(request)) return json(response, 403, { error: 'Origem não permitida.' })

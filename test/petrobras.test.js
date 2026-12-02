@@ -7,7 +7,28 @@ import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 import { createAuth } from '../server/auth.js'
 import { startServer } from '../server/index.js'
+import { uniqueConnections } from '../server/petrobras-catalog.js'
 import { createStore } from '../server/store.js'
+
+test('duplicatas entre portais dão preferência ao SIGITEC e preservam chamadas distintas', () => {
+  const due = '2027-01-11'
+  const complete = 'Inspeção de umbilicais de serviço (downline) para intervenções em poços submarinos'
+  const short = 'Inspeção de umbilicais de serviço (downline) para intervenções em poços subma...'
+  const official = [
+    { title: complete, deadline: due, url: 'https://example.test/a' },
+    { title: 'CTPP (Coiled Tubing Propelled by PIG).', deadline: due, url: 'https://example.test/b' },
+  ]
+  const mirrored = [
+    { title: short, deadline: '11/01/2027', url: 'https://example.test/c' },
+    { title: 'CTPP (Coiled Tubing Propelled by PIG)', deadline: due, url: 'https://example.test/d' },
+    { title: 'Título alternativo', deadline: '', url: official[1].url },
+    { title: 'CTPP (Coiled Tubing Propelled by PIG)', deadline: '2027-02-01', url: 'https://example.test/e' },
+    { title: 'Desafio publicado no Conexões', deadline: due, url: 'https://example.test/f' },
+  ]
+  assert.deepEqual(uniqueConnections(official, mirrored), mirrored.slice(3))
+  assert.deepEqual(uniqueConnections([...official, { ...official[0], title: complete + ' em águas profundas' }], [mirrored[0]]), [mirrored[0]])
+  assert.deepEqual(uniqueConnections([], mirrored), mirrored)
+})
 
 test('Petrobras reúne duas cópias, aceita preferências antigas e preserva o portal que falhou', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'radar-petrobras-'))

@@ -138,6 +138,21 @@ export function authRoutes(auth, availableSourceIds, json, sendReset, publicSour
       return true
     }
     if (!user) return false
+    if (path === '/api/profile/api-token') {
+      if (method === 'GET') json(response, 200, await auth.apiTokenStatus(user.id))
+      else if (method === 'PUT') {
+        const issued = await auth.rotateApiToken(user.id, token)
+        if (issued) json(response, 200, issued)
+        else json(response, 401, { error: 'Entre novamente para gerar o token.' })
+      } else if (method === 'DELETE') {
+        await auth.revokeApiToken(user.id)
+        response.writeHead(204, { 'Cache-Control': 'no-store' }).end()
+      } else {
+        response.setHeader('Allow', 'GET, PUT, DELETE')
+        json(response, 405, { error: 'Método não permitido.' })
+      }
+      return true
+    }
     if (method === 'PUT' && path === '/api/profile') {
       const { name } = await readBody(request)
       const updated = await auth.setName(user.id, name)

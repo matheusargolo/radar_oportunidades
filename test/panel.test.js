@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { compilePanelQuery, indexPanelCatalog, searchPanel } from '../src/panel-search.js'
+import { compilePanelQuery, indexPanelCatalog, searchPanel } from '../server/opportunity-search.js'
 
 const sources = [
   { id: 'finep', name: 'Finep' },

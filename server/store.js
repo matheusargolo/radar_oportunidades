@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { cloudDatabase } from './database.js'
 import { cloudCatalog } from './cloud-catalog.js'
+import { uniqueConnections } from './petrobras-catalog.js'
 import { restoreLegacySnapshot, sources, sourceInfo } from './sources/index.js'
 
 function validateItems(items) {
@@ -179,8 +180,10 @@ export function createStore({
       return { id: portalId, url: collector.url, name: portalId === 'petrobras' ? 'SIGITEC' : 'Conexões para Inovação',
         syncedAt: snapshot?.sources[portalId]?.syncedAt ?? null }
     })
+    const sigitec = saved?.items ?? []
+    const connections = uniqueConnections(sigitec, snapshot?.sources.conexoes?.items ?? [])
     const items = portals.flatMap(portal =>
-      (snapshot?.sources[portal.id]?.items ?? []).map(item => ({
+      (portal.id === id ? sigitec : connections).map(item => ({
         ...item, id: portal.id === id ? item.id : portal.id + '/' + item.id,
         portalId: portal.id, portalName: portal.name,
       })))

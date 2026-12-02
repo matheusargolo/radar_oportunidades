@@ -76,13 +76,17 @@ fonte:Finep título:energia
 
 A busca dá mais peso a termos que aparecem no título ou código. Entre oportunidades abertas com a mesma pontuação, os prazos mais próximos aparecem primeiro. Se houver fontes sem cópia, use **Atualizar minhas fontes** para incluir seus dados na busca.
 
+## API de oportunidades
+
+Integre outro sistema usando a API de leitura `GET /api/v1/opportunities`. A API usa um token da conta, aplica as fontes do perfil e aceita os operadores de busca do Painel. A [documentação da API](docs/api.md) traz configuração, exemplos e o contrato das respostas.
+
 ## Importar e atualizar
 
 Na primeira abertura de uma fonte, o Radar lê a cópia salva e consulta o portal apenas se essa cópia ainda não existir. O navegador guarda os catálogos visitados para reutilizá-los ao trocar de aba ou reabrir a página com o mesmo acesso. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar minhas fontes** para atualizar as fontes do perfil. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
 
 Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A disponibilidade combina a indicação de abertura de cada fonte com o prazo informado. O painel usa o horário de Brasília para datas sem hora.
 
-Ao selecionar **Petrobras** nas Preferências, o Radar inclui os dois portais no Painel, na atualização e no backup. Cada portal tem sua própria cópia no backup, preservada quando apenas o outro responde.
+Ao selecionar **Petrobras** nas Preferências, o Radar consulta SIGITEC e Conexões para Inovação. Quando os dois portais divulgam a mesma chamada, a tabela, o Painel e a API exibem o registro do SIGITEC. Cada portal tem sua própria cópia no backup, preservada quando apenas o outro responde.
 
 Use **Exportar JSON** para baixar `radar-oportunidades.json` com as oportunidades já coletadas das fontes do perfil. A exportação contém apenas dados do catálogo. Para restaurar em uma instalação local, salve o arquivo como `data/opportunities.json` ou no diretório definido em `DATA_DIR`. O backup da versão anterior é lido automaticamente e o arquivo em disco continua disponível até a primeira sincronização bem-sucedida.
 

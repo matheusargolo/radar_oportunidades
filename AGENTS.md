@@ -7,7 +7,8 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 | Caminho | Responsabilidade |
 | --- | --- |
 | `src/main.jsx`, `src/sources/` | Navegação por fonte, visualizações, busca e filtros |
-| `src/panel.jsx`, `src/panel.css`, `src/panel-search.js` | Página inicial `#painel`, cards, operadores e ordenação por relevância |
+| `src/panel.jsx`, `src/panel.css`, `server/opportunity-search.js` | Página inicial `#painel`, cards e motor de busca compartilhado com a API |
+| `server/opportunity-api.js`, `docs/api.md` | API de leitura versionada para integrações |
 | `server/sources/index.js` | Registro de coletores |
 | `server/sources/petrobras.js` | Coleta e normalização exclusivas do SIGITEC |
 | `server/opportunities.js` | Interpretação de prazo e disponibilidade, compartilhada com React |
@@ -20,6 +21,7 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 
 - `server/auth.js` usa SQLite no diretório de dados para contas, sessões, permissões e preferências. As rotas ficam em `server/auth-routes.js` e a interface em `src/account.jsx`.
 - Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões, convites e links de recuperação ou confirmação fora dos logs e do Git.
+- A API de leitura usa um token de 90 dias por conta. A emissão e a revogação exigem a sessão da conta. O token de leitura usa as fontes atuais do perfil e seu hash fica na base de contas.
 - A exploração autentica o usuário e consulta uma fonte por vez, sem gravar preferências. Painel, lote, backup e abas usam as fontes do perfil. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
 
 ## Publicação

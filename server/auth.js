@@ -10,6 +10,7 @@ const sessionSeconds = 7 * 86400
 const validToken = token => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token)
 const invitationMs = 72 * 3600 * 1000
 const resetMs = 30 * 60 * 1000
+const apiTokenMs = 90 * 86400 * 1000
 const digest = value => createHash('sha256').update(value).digest('hex')
 const normalize = value => typeof value === 'string' ? value.trim().toLowerCase() : ''
 const validEmail = value => value.length <= 254 && /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value)
@@ -50,6 +51,10 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
     );
     CREATE TABLE IF NOT EXISTS sessions (
       token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, expires_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS api_tokens (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      token_hash TEXT NOT NULL UNIQUE, expires_at INTEGER NOT NULL
     );
     CREATE TABLE IF NOT EXISTS invitations (
       login TEXT PRIMARY KEY, name TEXT NOT NULL, token_hash TEXT UNIQUE NOT NULL, expires_at INTEGER NOT NULL
@@ -112,6 +117,33 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
     if (token) await db.run('DELETE FROM sessions WHERE token_hash = ?', digest(token))
   }
 
+  async function apiUser(token) {
+    if (!validToken(token)) return null
+    const row = await db.get('SELECT users.* FROM api_tokens JOIN users ON users.id = api_tokens.user_id WHERE token_hash = ? AND expires_at > ? AND disabled = 0 AND approved = 1', digest(token), Date.now())
+    return row ? publicUser(row) : null
+  }
+
+  async function apiTokenStatus(id) {
+    const row = await db.get('SELECT expires_at FROM api_tokens WHERE user_id = ? AND expires_at > ?', id, Date.now())
+    return { expiresAt: row ? new Date(row.expires_at).toISOString() : null }
+  }
+
+  async function rotateApiToken(id, session) {
+    const token = randomBytes(32).toString('hex')
+    const now = Date.now()
+    const expiresAt = now + apiTokenMs
+    const result = await db.run(`INSERT INTO api_tokens (user_id, token_hash, expires_at)
+      SELECT users.id, ?, ? FROM users JOIN sessions ON sessions.user_id = users.id
+      WHERE users.id = ? AND disabled = 0 AND approved = 1 AND sessions.token_hash = ? AND sessions.expires_at > ?
+      ON CONFLICT(user_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at`,
+    digest(token), expiresAt, id, digest(session), now)
+    return result.changes ? { token, expiresAt: new Date(expiresAt).toISOString() } : null
+  }
+
+  async function revokeApiToken(id) {
+    await db.run('DELETE FROM api_tokens WHERE user_id = ?', id)
+  }
+
   async function setSources(id, sourceIds) {
     await db.run('UPDATE users SET source_ids = ? WHERE id = ?', JSON.stringify(sourceIds), id)
     return publicUser(await db.get('SELECT * FROM users WHERE id = ?', id))
@@ -124,6 +156,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
     return db.transaction(async db => {
       if (!(await db.run('UPDATE users SET password_hash = ? WHERE id = ? AND password_hash = ? AND disabled = 0', saved, id, row.password_hash)).changes) return false
       await db.run('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?', id, digest(token))
+      await db.run('DELETE FROM api_tokens WHERE user_id = ?', id)
       await db.run('DELETE FROM resets WHERE user_id = ?', id)
       await db.run('DELETE FROM email_changes WHERE user_id = ?', id)
       return true
@@ -149,6 +182,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
       if (!reset) return false
       if (!(await db.run('UPDATE users SET password_hash = ? WHERE id = ? AND disabled = 0', saved, reset.user_id)).changes) return false
       await db.run('DELETE FROM sessions WHERE user_id = ?', reset.user_id)
+      await db.run('DELETE FROM api_tokens WHERE user_id = ?', reset.user_id)
       await db.run('DELETE FROM email_changes WHERE user_id = ?', reset.user_id)
       return true
     })
@@ -167,6 +201,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
       if (!(await db.run('UPDATE users SET ' + setting + ' WHERE id = ?' + predicate, id)).changes) return false
       if (action === 'disable') {
         await db.run('DELETE FROM sessions WHERE user_id = ?', id)
+        await db.run('DELETE FROM api_tokens WHERE user_id = ?', id)
         await db.run('DELETE FROM resets WHERE user_id = ?', id)
         await db.run('DELETE FROM email_changes WHERE user_id = ?', id)
       }
@@ -239,6 +274,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
       if (!row || await db.get('SELECT id FROM users WHERE login=?', row.login) || await hasActiveInvitation(db, row.login)) return false
       if (!(await db.run('UPDATE users SET login=? WHERE id=? AND disabled=0', row.login, row.user_id)).changes) return false
       await db.run('DELETE FROM sessions WHERE user_id=?', row.user_id)
+      await db.run('DELETE FROM api_tokens WHERE user_id=?', row.user_id)
       await db.run('DELETE FROM resets WHERE user_id=?', row.user_id)
       await db.run('DELETE FROM invitations WHERE login=?', row.login)
       return true
@@ -251,6 +287,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
     register: (email, name, password) => createAccount(email, name, 'pending', password),
     invite, listInvitations, cancelInvitation, acceptInvitation, setName, issueEmailChange, confirmEmail,
     login, user, logout, setSources, changePassword, issueReset, resetPassword, listUsers, changeAccess,
+    apiUser, apiTokenStatus, rotateApiToken, revokeApiToken,
     close: () => db.close(),
   }
 }

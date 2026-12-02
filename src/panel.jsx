@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, ChevronRight, CircleAlert, Search } from 'lucide-react'
 import { displayDeadline } from '../server/opportunities.js'
 import { api } from './api.js'
-import { compilePanelQuery, indexPanelCatalog, searchPanel } from './panel-search.js'
+import { compilePanelQuery, indexPanelCatalog, maxQueryLength, searchPanel } from '../server/opportunity-search.js'
 import { orderSources } from './source-order.js'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
 
@@ -71,7 +71,7 @@ export function Panel({ revision }) {
         <div className="panel-query">
           <div className="search">
             <Search size={19} />
-            <input id="panel-query" type="search" maxLength={300} value={draft}
+            <input id="panel-query" type="search" maxLength={maxQueryLength} value={draft}
               placeholder="Ex.: solar -bolsa"
               aria-invalid={search.error ? true : undefined}
               aria-describedby={search.error ? 'panel-query-error' : undefined}

@@ -9,13 +9,15 @@ export function SourceHeading({ source, title, description, syncedAt, loading, s
       <div className="source-links">
         {(portals ?? [{ id: source.id, name: 'Portal oficial', url: source.url }]).map(portal =>
           <a key={portal.id} href={portal.url} className="backup" target="_blank" rel="noreferrer">{portal.name} <ArrowUpRight size={16} /></a>)}
+      </div>
+      <div className="source-update">
+        <span className="source-timestamp" aria-live="polite">
+          {syncedAt ? (portals ? 'Atualização mais recente em ' : 'Atualizado em ') + dateFormat.format(new Date(syncedAt)) : loading ? 'Carregando catálogo…' : 'Sem cópia local'}
+        </span>
         <button onClick={onSync} className="source-refresh" disabled={loading || syncing}>
           <RefreshCw size={17} className={loading || syncing ? 'spinning' : ''} />{syncing ? 'Atualizando…' : 'Atualizar fonte'}
         </button>
       </div>
-      <span className="source-timestamp" aria-live="polite">
-        {syncedAt ? (portals ? 'Atualização mais recente em ' : 'Atualizado em ') + dateFormat.format(new Date(syncedAt)) : loading ? 'Carregando catálogo…' : 'Sem cópia local'}
-      </span>
     </div>
   </header>
 }
