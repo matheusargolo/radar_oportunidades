@@ -188,10 +188,12 @@ export function createStore({
 
   function catalog(snapshot) {
     const saved = Object.values(snapshot?.sources ?? {}).filter(source => byId.has(source.id))
-    const sourceCatalog = new Map(collectors.map(source => [source.id, { ...sourceInfo(source), syncedAt: null }]))
-    for (const source of saved) sourceCatalog.set(source.id, { ...sourceInfo(source), syncedAt: source.syncedAt })
+    const savedById = new Map(saved.map(source => [source.id, source]))
     return {
-      sources: [...sourceCatalog.values()],
+      sources: collectors.map(source => {
+        const info = savedById.get(source.id) ?? source
+        return { ...sourceInfo(info), syncedAt: info.syncedAt ?? null, ...(source.loadDetails && { canLoadDetails: true }) }
+      }),
       syncedAt: saved.map(source => source.syncedAt).sort().at(-1) ?? null,
       items: saved.flatMap(source => source.items.map(item => ({ ...item, sourceId: source.id }))),
     }

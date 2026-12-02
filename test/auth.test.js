@@ -71,6 +71,12 @@ test('contas, convites, aprovação, recuperação de senha e preferências de f
   assert.equal((await request('sources/segunda?explore=1', researcher)).status, 200)
   assert.equal((await request('sources/segunda/sync?explore=1', researcher, 'POST')).status, 200)
   assert.deepEqual((await (await request('sources', researcher)).json()).map(source => source.id), ['primeira'])
+  const researcherCatalog = await (await request('opportunities', researcher)).json()
+  assert.deepEqual(researcherCatalog.sources.map(source => source.id), ['primeira'])
+  assert.deepEqual(researcherCatalog.items, [])
+  const adminCatalog = await (await request('opportunities', admin)).json()
+  assert.equal(adminCatalog.sources[0].canLoadDetails, true)
+  assert.deepEqual(adminCatalog.items, [{ ...item, sourceId: 'segunda' }])
   const detailsPath = 'sources/segunda/details?item=chamada%2F1'
   assert.equal((await request(detailsPath + '&explore=1')).status, 401)
   assert.equal((await request(detailsPath, researcher)).status, 403)

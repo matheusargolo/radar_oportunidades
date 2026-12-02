@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { CircleAlert, Compass, Download, LogOut, RefreshCw, UserRound } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
+import { Panel } from './panel.jsx'
 import { useSourceCatalogs } from './source-catalogs.js'
 import { orderSources } from './source-order.js'
 import { sourceViews } from './sources/index.jsx'
@@ -11,6 +12,7 @@ import { Brand, Login, Profile, UserManagement } from './account.jsx'
 import './styles.css'
 import './account.css'
 import './sources/sources.css'
+import './panel.css'
 import './dark.css'
 
 const empty = { items: [], syncedAt: null }
@@ -56,6 +58,7 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
   const [sources, setSources] = useState(null)
   const [selectedId, setSelectedId] = useState(selectedHash)
   const [updatingAll, setUpdatingAll] = useState(false)
+  const [panelRevision, setPanelRevision] = useState(0)
   const [result, setResult] = useState(null)
   const [fatal, setFatal] = useState('')
   useEffect(() => {
@@ -64,7 +67,7 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
     api('sources').then(setSources).catch(error => setFatal(error.message))
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
-  const active = sources?.find(source => source.id === selectedId) ?? sources?.[0]
+  const active = sources?.find(source => source.id === selectedId)
 
   async function refreshAll() {
     setUpdatingAll(true)
@@ -73,6 +76,7 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
       const state = await api('sync?summary=1', 'POST')
       const failedIds = new Set(state.failedSources.map(source => source.id))
       catalogs.invalidate(sources.filter(source => !failedIds.has(source.id)).map(source => source.id))
+      setPanelRevision(value => value + 1)
       setResult({ updated: state.updated, failed: state.failedSources })
     } catch (error) {
       setResult({ error: error.message, failed: error.failedSources })
@@ -97,8 +101,9 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
         </div>
       </header>
       {sources?.length > 0 && <div className="source-bar">
-        <nav className="shell source-tabs" aria-label="Fontes de oportunidades">
-          {orderSources(sources, radarSourceName).map(source => <a key={source.id} href={'#' + source.id} aria-current={active.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
+        <nav className="shell source-tabs" aria-label="Painel e fontes de oportunidades">
+          <a href="#painel" aria-current={!active ? 'page' : undefined}>Painel</a>
+          {orderSources(sources, radarSourceName).map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
         </nav>
       </div>}
     </div>
@@ -111,6 +116,7 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
       </p>}
       {sources?.length === 0 && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
       {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} />}
+      {sources?.length > 0 && !active && <Panel revision={panelRevision} />}
     </main>
   </>
 }

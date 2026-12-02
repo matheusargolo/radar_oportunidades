@@ -55,6 +55,8 @@ No primeiro acesso, cada pessoa escolhe as fontes e o tema em **Preferências**.
 
 Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar uma fonte de cada vez. As abas do Radar, a atualização em lote e o backup seguem as fontes salvas em **Preferências**.
 
+O **Painel** reúne as oportunidades já coletadas das fontes do perfil. Por padrão, exibe as que ainda aceitam propostas ou inscrições. Use a busca e os filtros de fonte e disponibilidade para refinar os cards. A consulta `("energia solar" OU hidrogênio) -bolsa` combina uma frase exata, alternativas e uma exclusão. O Painel ordena os resultados por relevância e usa o prazo mais próximo como critério de ordenação entre oportunidades abertas com a mesma pontuação.
+
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 
 No Docker local, abra [Mailpit](http://localhost:8025) para ler convites, confirmações e links de recuperação enviados pela aplicação. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
