@@ -31,7 +31,7 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 
 ## Fontes cadastradas
 
-Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). Cada coletor registrado em `server/sources/index.js` tem sua visualização em `src/sources/index.jsx`. Use `SourceHeading` e os estilos compartilhados em `src/sources/`, preservando os campos e a apresentação de cada fonte. As listagens exibem apenas metadados curtos. Use o callback `onDetails(item, presentation)` da aba para abrir `OpportunityDialog` com a descrição, os campos da fonte e o link oficial.
+Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). O registro de coletores fica em `server/sources/index.js` e as visualizações em `src/sources/index.jsx`. SIGITEC e Conexões têm coletores e cópias próprios. O store expõe os dois como **Petrobras** e reconhece o ID anterior `conexoes` nas preferências. Use `SourceHeading` e os estilos compartilhados em `src/sources/`, preservando os campos e a apresentação de cada fonte. As listagens exibem apenas metadados curtos. Use o callback `onDetails(item, presentation)` da aba para abrir `OpportunityDialog` com a descrição, os campos da fonte e o link oficial.
 
 ## Contrato de um coletor
 

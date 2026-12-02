@@ -37,10 +37,6 @@ function FinepView(props) {
   return <Listing {...props} title="Financiamento Finep" description="Oportunidades de financiamento, inovação e apoio institucional publicadas pela Finep." fields={["Tipo","Público","Inscrição","Condição"]} variant="research" track={true} label="Oportunidades" />
 }
 
-function ConexoesView(props) {
-  return <Listing {...props} title="Conexões para Inovação" description="Desafios e cooperações tecnológicas divulgados no portal de inovação aberta." fields={["Trilha","Idioma"]} variant="challenge" track={true} label="Desafios" />
-}
-
 function EmbrapiiView(props) {
   return <Listing {...props} title="Chamadas e documentos EMBRAPII" description="Chamadas internas, credenciamentos e resultados do portal de transparência." fields={["Tipo"]} variant="calls" track={false} label="Publicações" />
 }
@@ -144,7 +140,6 @@ export const sourceViews = {
   fundep: FundepView,
   rnp: RnpView,
   finep: FinepView,
-  conexoes: ConexoesView,
   embrapii: EmbrapiiView,
   coppe: CoppeView,
   softex: SoftexView,

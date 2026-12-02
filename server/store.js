@@ -48,13 +48,22 @@ export function createStore({
   const file = join(folder, 'opportunities.json')
   const lockFile = join(folder, 'opportunities.lock')
   const byId = new Map(collectors.map(source => [source.id, source]))
+  const combinedPetrobras = byId.has('petrobras') && byId.has('conexoes')
+  const publicSourceId = id => combinedPetrobras && id === 'conexoes' ? 'petrobras' : id
+  const publicSources = collectors.filter(source => publicSourceId(source.id) === source.id)
+    .map(source => source.id === 'petrobras' ? { ...sourceInfo(source), name: 'Petrobras' } : sourceInfo(source))
   const activeSyncs = new Map()
   const activeCollections = new Map()
   const detailCache = new Map()
 
+  function collectorIds(ids) {
+    return [...new Set(ids.flatMap(id => combinedPetrobras && publicSourceId(id) === 'petrobras'
+      ? ['petrobras', 'conexoes'] : [id]))]
+  }
+
   async function read(ids) {
     if (cloud) {
-      const snapshot = await cloud.read(ids)
+      const snapshot = await cloud.read(ids && collectorIds(ids))
       return snapshot && readSnapshot(snapshot)
     }
     try {
@@ -140,11 +149,12 @@ export function createStore({
     }
     const merged = successes.length ? await merge(successes) : null
     const snapshot = merged ?? await read(selected.map(source => source.id))
-    return { snapshot, failures, updated: successes.length }
+    const updatedSourceIds = [...new Set(successes.map(source => publicSourceId(source.id)))]
+    return { snapshot, failures, updated: updatedSourceIds.length, updatedSourceIds }
   }
 
   function sync(id) {
-    const ids = Array.isArray(id) ? [...new Set(id)].sort() : id === undefined ? null : [id]
+    const ids = id === undefined ? null : collectorIds(Array.isArray(id) ? id : [id]).sort()
     const selected = ids ? ids.map(sourceId => byId.get(sourceId)) : collectors
     if (selected.some(source => !source)) throw new Error('Fonte desconhecida.')
     const key = ids && JSON.stringify(ids)
@@ -155,15 +165,43 @@ export function createStore({
   }
 
   function sourceCatalog(snapshot, id) {
-    const source = byId.get(id)
+    id = publicSourceId(id)
+    const source = publicSources.find(source => source.id === id)
     if (!source) return null
-    const saved = Object.hasOwn(snapshot?.sources ?? {}, id) ? snapshot.sources[id] : null
-    return { ...sourceInfo(source), items: saved?.items ?? [], syncedAt: saved?.syncedAt ?? null,
-      ...(source.loadDetails && { canLoadDetails: true }),
+    const saved = snapshot?.sources[id]
+    const ids = collectorIds([id])
+    if (ids.length === 1) {
+      return { ...source, items: saved?.items ?? [], syncedAt: saved?.syncedAt ?? null,
+        ...(byId.get(id).loadDetails && { canLoadDetails: true }) }
+    }
+    const portals = ids.map(portalId => {
+      const collector = byId.get(portalId)
+      return { id: portalId, url: collector.url, name: portalId === 'petrobras' ? 'SIGITEC' : 'Conexões para Inovação',
+        syncedAt: snapshot?.sources[portalId]?.syncedAt ?? null }
+    })
+    const items = portals.flatMap(portal =>
+      (snapshot?.sources[portal.id]?.items ?? []).map(item => ({
+        ...item, id: portal.id === id ? item.id : portal.id + '/' + item.id,
+        portalId: portal.id, portalName: portal.name,
+      })))
+    return { ...source, items, syncedAt: portals.map(portal => portal.syncedAt).filter(Boolean).sort().at(-1) ?? null,
+      portals,
+      ...(ids.some(portalId => byId.get(portalId).loadDetails) && { canLoadDetails: true }),
     }
   }
 
   async function loadDetails(snapshot, id, itemId) {
+    const requestedId = id
+    id = publicSourceId(id)
+    if (combinedPetrobras && id === 'petrobras') {
+      const prefix = 'conexoes/'
+      if (itemId?.startsWith(prefix)) {
+        id = 'conexoes'
+        itemId = itemId.slice(prefix.length)
+      } else if (requestedId === 'conexoes') {
+        id = requestedId
+      }
+    }
     const saved = snapshot?.sources[id]
     const item = saved?.items.find(value => value.id === itemId)
     if (!item) return undefined
@@ -187,19 +225,15 @@ export function createStore({
   }
 
   function catalog(snapshot) {
-    const saved = Object.values(snapshot?.sources ?? {}).filter(source => byId.has(source.id))
-    const savedById = new Map(saved.map(source => [source.id, source]))
+    const catalogs = publicSources.map(source => sourceCatalog(snapshot, source.id))
     return {
-      sources: collectors.map(source => {
-        const info = savedById.get(source.id) ?? source
-        return { ...sourceInfo(info), syncedAt: info.syncedAt ?? null, ...(source.loadDetails && { canLoadDetails: true }) }
-      }),
-      syncedAt: saved.map(source => source.syncedAt).sort().at(-1) ?? null,
-      items: saved.flatMap(source => source.items.map(item => ({ ...item, sourceId: source.id }))),
+      sources: catalogs.map(({ items, ...source }) => source),
+      syncedAt: catalogs.map(source => source.syncedAt).filter(Boolean).sort().at(-1) ?? null,
+      items: catalogs.flatMap(source => source.items.map(item => ({ ...item, sourceId: source.id }))),
     }
   }
 
-  return { read, sync, catalog, sourceCatalog, loadDetails, listSources: () => collectors.map(sourceInfo),
+  return { read, sync, catalog, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
     file: cloud ? 'Turso' : file,
     importSnapshot: cloud && (snapshot => cloud.write(Object.values(readSnapshot(snapshot).sources))),
     ready: cloud?.ready,

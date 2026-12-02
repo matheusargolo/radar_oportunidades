@@ -37,11 +37,11 @@ async function deliver(send, recipient, kind, response, json) {
   }
 }
 
-export function authRoutes(auth, availableSourceIds, json, sendReset) {
+export function authRoutes(auth, availableSourceIds, json, sendReset, publicSourceId) {
   const attempts = new Map()
   const windowMs = 5 * 60 * 1000
   const profileUser = user => user?.sourceIds
-    ? { ...user, sourceIds: user.sourceIds.filter(id => availableSourceIds.has(id)) }
+    ? { ...user, sourceIds: [...new Set(user.sourceIds.map(publicSourceId).filter(id => availableSourceIds.has(id)))] }
     : user
 
   return async (path, request, response, user) => {
@@ -177,10 +177,11 @@ export function authRoutes(auth, availableSourceIds, json, sendReset) {
     }
     if (method === 'PUT' && path === '/api/profile/sources') {
       const { sourceIds } = await readBody(request)
-      if (!Array.isArray(sourceIds) || !sourceIds.length || sourceIds.length > availableSourceIds.size || !sourceIds.every(id => availableSourceIds.has(id))) {
+      const normalized = Array.isArray(sourceIds) ? sourceIds.map(publicSourceId) : []
+      if (!normalized.length || !normalized.every(id => availableSourceIds.has(id))) {
         json(response, 400, { error: 'Escolha pelo menos uma fonte disponível.' })
       } else {
-        json(response, 200, { user: await auth.setSources(user.id, [...new Set(sourceIds)]) })
+        json(response, 200, { user: await auth.setSources(user.id, [...new Set(normalized)]) })
       }
       return true
     }

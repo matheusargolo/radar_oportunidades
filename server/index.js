@@ -26,7 +26,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
   try { await store.ready?.() } catch (error) { auth.close(); store.close?.(); throw error }
   const sources = store.listSources()
   const availableSourceIds = new Set(sources.map(source => source.id))
-  const routeAccount = authRoutes(auth, availableSourceIds, json, sendReset)
+  const routeAccount = authRoutes(auth, availableSourceIds, json, sendReset, store.publicSourceId)
   const server = createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://localhost')
@@ -38,7 +38,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         if (await routeAccount(path, request, response, user)) return
         if (!user) return json(response, 401, { error: 'Entre para acessar o Radar.' })
       }
-      const chosen = new Set((user?.sourceIds ?? []).filter(id => availableSourceIds.has(id)))
+      const chosen = new Set((user?.sourceIds ?? []).map(store.publicSourceId).filter(id => availableSourceIds.has(id)))
       if (request.method === 'GET' && path === '/api/opportunities') {
         return json(response, 200, selectedCatalog(store.catalog(await store.read([...chosen])), chosen))
       }
@@ -50,7 +50,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
       if (sourceId && !store.sourceCatalog(null, sourceId)) {
         return json(response, 404, { error: 'Fonte desconhecida.' })
       }
-      if (sourceId && !chosen.has(sourceId) && url.searchParams.get('explore') !== '1') return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
+      if (sourceId && !chosen.has(store.publicSourceId(sourceId)) && url.searchParams.get('explore') !== '1') return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
       if (request.method === 'GET' && sourceId && !sourceRoute[2]) {
         return json(response, 200, store.sourceCatalog(await store.read([sourceId]), sourceId))
       }
@@ -66,14 +66,14 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
       if (request.method === 'POST' && (path === '/api/sync' || sourceRoute?.[2] === 'sync')) {
         if (!sourceId && !chosen.size) return json(response, 400, { error: 'Escolha fontes antes de atualizar.' })
         try {
-          const { snapshot, failures, updated } = await store.sync(sourceId ?? [...chosen])
+          const { snapshot, failures, updated, updatedSourceIds } = await store.sync(sourceId ?? [...chosen])
           for (const failure of failures) console.error(`Falha em ${failure.name}: ${failure.message}`)
           const failedSources = failures.map(({ id, name }) => ({ id, name }))
           if (!updated) {
             return json(response, 502, { error: sourceId ? 'Não foi possível atualizar esta fonte.' : 'Nenhuma fonte foi atualizada.', failedSources })
           }
           if (!sourceId && url.searchParams.get('summary') === '1') {
-            return json(response, 200, { updated, failedSources })
+            return json(response, 200, { updated, updatedSourceIds, failedSources })
           }
           const catalog = sourceId ? store.sourceCatalog(snapshot, sourceId) : selectedCatalog(store.catalog(snapshot), chosen)
           return json(response, 200, { ...catalog, failedSources })
@@ -86,7 +86,10 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         const snapshot = await store.read([...chosen])
         if (!snapshot) return json(response, 404, { error: 'Ainda não há uma cópia local.' })
         response.setHeader('Content-Disposition', 'attachment; filename="radar-oportunidades.json"')
-        return json(response, 200, { ...snapshot, sources: Object.fromEntries(Object.entries(snapshot.sources).filter(([id]) => chosen.has(id))) })
+        return json(response, 200, {
+          ...snapshot,
+          sources: Object.fromEntries(Object.entries(snapshot.sources).filter(([id]) => chosen.has(store.publicSourceId(id)))),
+        })
       }
       const file = resolve(dist, `.${path === '/' ? '/index.html' : path}`)
       if (request.method !== 'GET' || !file.startsWith(dist + sep) || !mime[extname(file)]) {

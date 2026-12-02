@@ -32,6 +32,7 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all')
   const [status, setStatus] = useState('')
+  const [portalId, setPortalId] = useState('')
   const [sort, setSort] = useState('code-desc')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -45,7 +46,7 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
   const items = useMemo(() => catalog.items.map(item => ({
     ...item,
     open: acceptsProposal(item, now),
-    text: searchable([item.code, item.title, item.objective, item.statusLabel].join(' ')),
+    text: searchable([item.code, item.title, item.objective, item.statusLabel, item.portalName, ...Object.values(item.details ?? {}).flat()].join(' ')),
   })), [catalog.items, now])
   const counts = useMemo(() => {
     const open = items.filter(item => item.open).length
@@ -57,6 +58,7 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
     const [field, direction] = sort.split('-')
     return items.filter(item =>
       (tab === 'all' || item.open === (tab === 'open')) &&
+      (!portalId || portalId === item.portalId) &&
       (!status || item.statusLabel === status) &&
       words.every(word => item.text.includes(word))
     ).sort((a, b) => {
@@ -66,12 +68,13 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
       if (left && !right) return -1
       return textOrder.compare(left, right) * (direction === 'asc' ? 1 : -1) || textOrder.compare(a.code, b.code)
     })
-  }, [items, query, sort, status, tab])
+  }, [items, query, sort, status, tab, portalId])
 
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const displayedPage = Math.min(page, pages)
   const first = (displayedPage - 1) * pageSize
   const visible = filtered.slice(first, first + pageSize)
+  const missing = catalog.syncedAt && catalog.portals?.filter(portal => !portal.syncedAt)
 
   function filter(setter, value) {
     setter(value)
@@ -81,13 +84,14 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
   function clearFilters() {
     setQuery('')
     setStatus('')
+    setPortalId('')
     setTab('all')
     setPage(1)
   }
 
   return <div className="source-view petrobras-view">
-      <SourceHeading {...{ source, loading, syncing, onSync }} syncedAt={catalog.syncedAt}
-        title="Oportunidades Petrobras" description="Acompanhe as chamadas do SIGITEC e confira quais ainda recebem propostas." />
+      <SourceHeading {...{ source, loading, syncing, onSync }} syncedAt={catalog.syncedAt} portals={catalog.portals}
+        title="Oportunidades Petrobras" description="Confira em um só catálogo as chamadas do SIGITEC e do Conexões para Inovação." />
 
       <section className="stats" aria-label="Resumo do catálogo">
         {[[Layers3, 'all', 'Oportunidades no catálogo'], [CircleCheck, 'open', 'Aceitam propostas'], [CalendarDays, 'closed', 'Não aceitam propostas']].map(([Icon, key, label]) =>
@@ -98,7 +102,8 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
         )}
       </section>
 
-      {error && <div role="alert" className="notice"><CircleAlert size={19} /><span>{error}{catalog.syncedAt && ' Exibindo a última cópia local.'}</span></div>}
+      {error && <div role="alert" className="notice"><CircleAlert size={19} /><span>{error}{catalog.syncedAt && ' As cópias anteriores dos portais indisponíveis foram mantidas quando disponíveis.'}</span></div>}
+      {missing?.length > 0 && <p className="source-timestamp">Sem cópia de {missing.map(portal => portal.name).join(', ')}. Use Atualizar fonte para consultar os portais.</p>}
 
       <section className="catalog" aria-labelledby="catalog-title">
         <div className="catalog-head">
@@ -108,12 +113,14 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
         <div className="tabs" role="group" aria-label="Disponibilidade para propostas">
           {tabs.map(([id, label]) => <button key={id} onClick={() => filter(setTab, id)} aria-pressed={tab === id} className={tab === id ? 'active' : ''}>{label} <span>{formatNumber.format(counts[id])}</span></button>)}
         </div>
-        <div className="filters">
+        <div className={'filters' + (catalog.portals ? ' filters-portals' : '')}>
           <div className="search">
             <Search size={19} aria-hidden="true" />
             <input type="search" aria-label="Buscar por palavra-chave" placeholder="Buscar por título, código ou palavra-chave" value={query} onChange={event => filter(setQuery, event.target.value)} />
             {query && <button onClick={() => filter(setQuery, '')} aria-label="Limpar busca"><X size={17} /></button>}
           </div>
+          {catalog.portals && <Select Icon={Layers3} label="Portal de origem" value={portalId} onChange={event => filter(setPortalId, event.target.value)}
+            options={[[ '', 'Todos os portais' ], ...catalog.portals.map(portal => [portal.id, portal.name])]} />}
           <Select Icon={Layers3} label="Status oficial" value={status} onChange={event => filter(setStatus, event.target.value)} options={[[ '', 'Todos os status' ], ...statuses]} />
           <Select Icon={ArrowDownWideNarrow} label="Ordenação" value={sort} onChange={event => filter(setSort, event.target.value)} options={orderOptions} />
         </div>
@@ -127,7 +134,7 @@ export function PetrobrasView({ source, catalog, loading, syncing, error, onSync
                   open: item.open,
                   statusText: item.open ? 'Aceita propostas' : 'Não aceita propostas',
                   extraStatus: item.submissionsOpen && !item.open ? 'Prazo encerrado' : item.statusLabel,
-                })}>{item.title}</button></td>
+                })}>{item.title}</button>{item.portalName && <span className="status-detail">{item.portalName}</span>}</td>
                 <td className="deadline">{displayDeadline(item.deadline)}</td>
                 <td><span className={'badge ' + (item.open ? 'open' : 'closed')} title={item.statusLabel}><i />{item.open ? 'Aceita propostas' : 'Não aceita propostas'}</span><span className="status-detail">{item.submissionsOpen && !item.open ? 'Prazo encerrado' : item.statusLabel}</span></td>
               </tr>)}

@@ -17,7 +17,6 @@ import './dark.css'
 
 const empty = { items: [], syncedAt: null }
 const selectedHash = () => window.location.hash.slice(1)
-const radarSourceName = source => source.id === 'petrobras' ? 'Petrobras' : source.name
 
 function SourceTab({ source, catalogs, updatingAll, explore }) {
   const [detail, setDetail] = useState(null)
@@ -67,16 +66,15 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
     api('sources').then(setSources).catch(error => setFatal(error.message))
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
-  const active = sources?.find(source => source.id === selectedId)
-  const navigationSources = sources ? orderSources(sources, radarSourceName) : []
+  const active = sources?.find(source => source.id === (selectedId === 'conexoes' ? 'petrobras' : selectedId))
+  const navigationSources = sources ? orderSources(sources) : []
 
   async function refreshAll() {
     setUpdatingAll(true)
     setResult(null)
     try {
       const state = await api('sync?summary=1', 'POST')
-      const failedIds = new Set(state.failedSources.map(source => source.id))
-      catalogs.invalidate(sources.filter(source => !failedIds.has(source.id)).map(source => source.id))
+      catalogs.invalidate(state.updatedSourceIds)
       setPanelRevision(value => value + 1)
       setResult({ updated: state.updated, failed: state.failedSources })
     } catch (error) {
@@ -131,12 +129,12 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
       </header>
       {sources?.length > 0 && <div className="source-bar">
         <nav className="shell source-tabs" aria-label="Fontes de oportunidades">
-          {navigationSources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
+          {navigationSources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{source.name}</a>)}
           <div className="source-tab-picker">
             <label htmlFor="source-tab-picker">Fontes</label>
             <select id="source-tab-picker" value={active?.id ?? ''} onChange={event => { window.location.hash = event.target.value }}>
               <option value="" disabled>Escolher fonte</option>
-              {navigationSources.map(source => <option key={source.id} value={source.id}>{radarSourceName(source)}</option>)}
+              {navigationSources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
             </select>
           </div>
         </nav>

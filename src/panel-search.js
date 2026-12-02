@@ -96,7 +96,7 @@ export function indexPanelCatalog(catalog) {
         code: normalize(item.code),
         source: normalize([source.name, source.id].join(' ')),
         status: normalize(item.statusLabel),
-        content: normalize([item.objective, ...Object.values(item.details ?? {}).flat()].join(' ')),
+        content: normalize([item.objective, item.portalName, ...Object.values(item.details ?? {}).flat()].join(' ')),
       },
     }
   })

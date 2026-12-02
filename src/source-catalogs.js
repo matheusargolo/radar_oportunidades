@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { readCatalog, removeCatalog, saveCatalog } from './catalog-storage.js'
 
+const catalogKey = (userId, id) => id === 'petrobras' ? [String(userId), id, 'portals'] : [String(userId), id]
+
 export function useSourceCatalogs(userId) {
   const [entries, setEntries] = useState(() => new Map())
   const pending = useRef(new Map())
@@ -21,7 +23,7 @@ export function useSourceCatalogs(userId) {
     const operation = { invalidated: false }
     pending.current.set(id, operation)
     update(id, { stale: false, loading: !sync, syncing: sync, error: '' })
-    const key = [String(userId), id]
+    const key = catalogKey(userId, id)
     const path = `sources/${id}`
     const query = explore ? '?explore=1' : ''
     const collect = () => api(path + '/sync' + query, 'POST')
@@ -36,7 +38,9 @@ export function useSourceCatalogs(userId) {
       }
       let catalog = sync ? await collect() : await api(path + query)
       if (active.current && collectIfMissing && !operation.invalidated && !catalog.syncedAt) catalog = await collect()
-      update(id, { catalog })
+      const failed = catalog.failedSources?.map(source => source.name)
+      const error = failed?.length ? 'Falha ao atualizar: ' + failed.join(', ') + '.' : ''
+      update(id, { catalog, error })
       if (active.current && !operation.invalidated && catalog.syncedAt) saveCatalog(key, catalog)
     } catch (error) {
       update(id, { error: error.message })
@@ -50,7 +54,7 @@ export function useSourceCatalogs(userId) {
     for (const id of ids) {
       const operation = pending.current.get(id)
       if (operation) operation.invalidated = true
-      removeCatalog([String(userId), id])
+      removeCatalog(catalogKey(userId, id))
     }
     setEntries(current => {
       const next = new Map(current)

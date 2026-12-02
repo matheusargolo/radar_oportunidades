@@ -34,7 +34,7 @@ export function OpportunityDialog({ source, item, detailPath, fields = [], open,
     <div className="opportunity-dialog-layout">
       <header className="opportunity-dialog-heading">
         <div>
-          <p className="opportunity-dialog-source">{source.name}</p>
+          <p className="opportunity-dialog-source">{source.name}{item.portalName && ' · ' + item.portalName}</p>
           <h2 id={titleId}>{item.title}</h2>
         </div>
         <button type="button" className="opportunity-dialog-close" aria-label="Fechar detalhes" onClick={() => dialog.current.close()}>
