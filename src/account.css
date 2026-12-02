@@ -1,19 +1,19 @@
-.login-page{min-height:100vh;display:grid;place-items:center;padding:28px 18px;background:linear-gradient(145deg,#0a332d,#15594a)}
-.login-card{width:min(100%,460px);border-radius:20px;background:#fff;padding:34px;box-shadow:0 20px 60px #071f2355}
+.login-page{min-height:100vh;display:grid;place-items:center;padding:28px 18px;background:linear-gradient(145deg,#365a4c,#607b68)}
+.login-card{width:min(100%,460px);border-radius:20px;background:var(--paper);padding:34px;box-shadow:0 20px 60px #071f2355}
 .login-card .brand{color:#164338;margin-bottom:30px}.login-card h1,.account-page h1{font-size:clamp(2rem,5vw,3rem);margin-bottom:8px}
 .login-card p,.account-panel p{color:var(--muted);line-height:1.5;margin-top:8px}
 .login-card form,.account-form{display:grid;gap:13px}.login-card form{margin:22px 0 13px}
 .login-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .login-card label,.account-form label,.create-account label{display:grid;gap:6px;font-size:1rem;font-weight:650;color:#23493e}
 .login-card input,.account-form input,.create-account input{width:100%;border:1px solid #cddfd6;border-radius:8px;padding:10px 11px;color:#183d34;font:inherit;min-height:44px}
-.account-primary{background:#087052;color:white;padding:10px 15px;border:0;border-radius:8px;font-weight:700;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
-.account-primary:hover{background:#085b44}.account-primary:disabled{opacity:.55}
+.account-primary{background:#3b6b55;color:#f7faf6;padding:10px 15px;border:0;border-radius:8px;font-weight:700;min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.account-primary:hover{background:#315b49}.account-primary:disabled{opacity:.55}
 .account-link{border:0;background:transparent;color:#07684d;font-weight:650;padding:6px 0;text-underline-offset:3px;cursor:pointer}
 .account-link:hover{text-decoration:underline}
 p.account-error,p.account-success{padding:10px 12px;border-radius:8px;margin:2px 0;font-size:.9rem}
 p.account-error{background:#ffe9e5;color:#8a3320}p.account-success{background:#e4f4ea;color:#1a6248}
 .account-page{padding-block:25px 46px}.account-identity{font-size:.9rem;color:var(--muted);margin:0 0 6px}
-.account-panel{padding:20px;background:#fff;border:1px solid var(--line);border-radius:14px;margin-top:18px}
+.account-panel{padding:20px;background:var(--paper);border:1px solid var(--line);border-radius:14px;margin-top:18px}
 .account-panel h2{margin:0 0 6px}.account-form{max-width:530px}
 .theme-control{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .theme-control h2{margin:0}

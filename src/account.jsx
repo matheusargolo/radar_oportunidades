@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Moon, Radar, Search, Settings, Sun } from 'lucide-react'
+import { Check, LogOut, Moon, Search, Settings, Sun } from 'lucide-react'
 import { api } from './api.js'
 import { orderSources } from './source-order.js'
 
@@ -8,7 +8,7 @@ function AccountRole({ role }) {
 }
 
 export function Brand() {
-  return <div className="brand"><span className="brand-icon"><Radar size={22} /></span><span>Radar <strong>de Oportunidades</strong></span></div>
+  return <div className="brand"><span className="brand-icon" aria-hidden="true"><span className="brand-echo" /></span><span>Radar <strong>de Oportunidades</strong></span></div>
 }
 
 function Appearance() {
