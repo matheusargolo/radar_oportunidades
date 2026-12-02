@@ -72,7 +72,7 @@ export function Panel({ revision }) {
           <div className="search">
             <Search size={19} />
             <input id="panel-query" type="search" maxLength={300} value={draft}
-              placeholder={'Ex.: ("energia solar" OU hidrogênio) -bolsa'}
+              placeholder="Ex.: solar -bolsa"
               aria-invalid={search.error ? true : undefined}
               aria-describedby={search.error ? 'panel-query-error' : undefined}
               onChange={event => setDraft(event.target.value)} />

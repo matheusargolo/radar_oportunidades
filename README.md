@@ -65,6 +65,8 @@ O transporte em `server/mail.js` também aceita `kind: 'notification'` com `emai
 
 Depois de escolher suas fontes em **Preferências**, abra **Painel** no cabeçalho. O Painel pesquisa as oportunidades já coletadas e mostra, por padrão, aquelas que ainda aceitam propostas ou inscrições. Para incluir as demais, selecione **Todas as situações** em **Disponibilidade**. Cada card mostra a fonte e abre os detalhes com o link oficial.
 
+Em telas menores, use o seletor **Fontes** para navegar entre as abas e **Menu** para acessar as outras ações do cabeçalho.
+
 Use aspas para frases exatas, `E` ou `AND` para exigir termos, `OU` ou `OR` para alternativas, `-` ou `NÃO` para excluir e parênteses para agrupar. Use `fonte:`, `título:`, `código:` ou `status:` para limitar o termo a um campo. Abra **Operadores de busca** no Painel para ver exemplos.
 
 ```text
@@ -80,7 +82,7 @@ Na primeira abertura de uma fonte, o Radar lê a cópia salva e consulta o porta
 
 Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A disponibilidade combina a indicação de abertura de cada fonte com o prazo informado. O painel usa o horário de Brasília para datas sem hora.
 
-Use **Exportar JSON** no cabeçalho para baixar `radar-oportunidades.json` com as oportunidades já coletadas das fontes do perfil. A exportação contém apenas dados do catálogo. Para restaurar em uma instalação local, salve o arquivo como `data/opportunities.json` ou no diretório definido em `DATA_DIR`. O backup da versão anterior é lido automaticamente e o arquivo em disco continua disponível até a primeira sincronização bem-sucedida.
+Use **Exportar JSON** para baixar `radar-oportunidades.json` com as oportunidades já coletadas das fontes do perfil. A exportação contém apenas dados do catálogo. Para restaurar em uma instalação local, salve o arquivo como `data/opportunities.json` ou no diretório definido em `DATA_DIR`. O backup da versão anterior é lido automaticamente e o arquivo em disco continua disponível até a primeira sincronização bem-sucedida.
 
 ## Coletores com navegador
 

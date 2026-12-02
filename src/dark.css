@@ -1,53 +1,24 @@
 :root[data-theme="dark"]{
   color-scheme:dark;
-  color:#dbe6dc;
-  background:#111713;
-  --green:#b2d49a;
-  --dark:#dbe6dc;
-  --muted:#b0bfb2;
-  --line:#39483d;
-  --paper:#1a231c;
-  --surface-raised:#222e25;
-  --surface-hover:#29382d;
-  --surface-green:#263b2d;
-  --control:#172019;
-  --control-line:#526659;
-  --on-green:#142213;
-  --warning-bg:#34241a;
-  --warning-text:#ffcaab;
-}
-
-[data-theme="dark"] :is(a,button,input,select):focus-visible{outline-color:var(--green)}
-[data-theme="dark"] :is(.search,.select-wrap):focus-within{outline-color:var(--green)}
-[data-theme="dark"] .topbar{background:#172019}
-[data-theme="dark"] .login-page{background:linear-gradient(145deg,#111713,#1c2b20)}
-[data-theme="dark"] .login-card .brand{color:var(--dark)}
-[data-theme="dark"] .source-tabs a{color:var(--muted)}
-[data-theme="dark"] .source-tabs a[aria-current="page"]{background:var(--surface-green);border-color:var(--green);color:var(--green)}
-[data-theme="dark"] :is(.search,.select-wrap,.source-controls select,.explore-controls select,.page-actions button,.page-actions select,.opportunity-dialog-close,.login-card input,.account-form input,.create-account input){background:var(--control);border-color:var(--control-line);color:var(--dark)}
-[data-theme="dark"] :is(.search input,.select-wrap select,.login-card label,.account-form label,.create-account label){color:var(--dark)}
-[data-theme="dark"] .search input::placeholder{color:var(--muted)}
-[data-theme="dark"] :is(.source-heading p,.source-empty,.deadline,.status-detail){color:var(--muted)}
-[data-theme="dark"] :is(thead,.opportunity-dialog-heading){background:var(--surface-raised);color:var(--muted)}
-[data-theme="dark"] td{border-color:var(--line)}
-[data-theme="dark"] :is(tbody tr:hover,.record:hover,.page-actions button:hover:not(:disabled),.opportunity-dialog-close:hover){background:var(--surface-hover)}
-[data-theme="dark"] .page-actions button:disabled{color:#809384}
-[data-theme="dark"] :is(.tabs button span,.code,.badge.closed,.stat-icon,.stat-closed .stat-icon){background:var(--surface-raised);color:var(--muted)}
-[data-theme="dark"] :is(.tabs button.active span,.badge.open,.stat-open .stat-icon){background:var(--surface-green);color:var(--green)}
-[data-theme="dark"] .stat:hover{border-color:var(--green)}
-[data-theme="dark"] .source-view{--accent:var(--green);--soft:var(--surface-green)}
-[data-theme="dark"] :is(.account-primary,.source-refresh,.opportunity-portal,.update-all){background:var(--green);color:var(--on-green)}
-[data-theme="dark"] :is(.account-primary,.source-refresh,.opportunity-portal,.update-all):hover:not(:disabled){background:#c0dfa9;color:var(--on-green)}
-[data-theme="dark"] .source-more{color:var(--green)}
-[data-theme="dark"] .account-link{color:var(--green)}
-[data-theme="dark"] .source-options label.is-chosen{background:var(--surface-green);border-color:#688c6e;color:var(--green)}
-[data-theme="dark"] .source-options input{accent-color:var(--green)}
-[data-theme="dark"] :is(.notice,p.account-error){background:var(--warning-bg);color:var(--warning-text);border-color:#754a36}
-[data-theme="dark"] p.account-success{background:var(--surface-green);color:var(--green)}
-[data-theme="dark"] .opportunity-dialog::backdrop{background:#050805c9}
-
-@supports (appearance:base-select){
-  [data-theme="dark"] .select-wrap select::picker(select){color:var(--dark);border-color:var(--control-line);box-shadow:0 8px 22px #0009}
-  [data-theme="dark"] .select-wrap option:checked{background:var(--surface-green);color:var(--green)}
-  [data-theme="dark"] .select-wrap option:is(:hover,:focus-visible){background:var(--surface-hover)}
+  --canvas:#191a1e;
+  --paper:#222328;
+  --surface-raised:#2b2c34;
+  --surface-hover:#2e2f36;
+  --control:#1d1e23;
+  --control-line:#777784;
+  --line:#3c3d46;
+  --dark:#e4e2e5;
+  --muted:#b8b6c0;
+  --accent:#babce6;
+  --accent-hover:#d0d1f2;
+  --accent-soft:#303148;
+  --accent-line:#8084aa;
+  --on-accent:#252640;
+  --open-bg:#2b3935;
+  --open-text:#b2cec2;
+  --warning-bg:#3b3029;
+  --warning-text:#e8c5a1;
+  --warning-line:#6f5747;
+  --shadow:#0005;
+  --scrim:#0b0b10bd;
 }

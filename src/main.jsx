@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CircleAlert, Compass, Download, LayoutDashboard, LogOut, RefreshCw, UserRound } from 'lucide-react'
+import { ChevronDown, CircleAlert, Compass, Download, LayoutDashboard, LogOut, RefreshCw, UserRound } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
@@ -68,6 +68,7 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
   const active = sources?.find(source => source.id === selectedId)
+  const navigationSources = sources ? orderSources(sources, radarSourceName) : []
 
   async function refreshAll() {
     setUpdatingAll(true)
@@ -85,29 +86,59 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
     }
   }
 
+  const actions = <>
+    <a href="/api/backup" className="global-backup" title="Baixar o catálogo das minhas fontes em JSON">
+      <Download size={16} aria-hidden="true" /> Exportar JSON
+    </a>
+    <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}</button>
+    <button className="update-all" onClick={onExplore}><Compass size={16} /> Explorar fontes</button>
+    <button className="update-all" onClick={onProfile}><UserRound size={16} /> Preferências</button>
+    {onManage && <button className="update-all" onClick={onManage}>Gestão de usuários</button>}
+    <button className="global-backup sign-out" onClick={onLogout}><LogOut size={16} /> Sair</button>
+  </>
+
   return <>
     <div className="radar-navigation">
       <header className="topbar">
         <div className="shell topbar-content">
           <Brand />
-          <div className="global-actions">
+          <div className="global-actions radar-actions">
             <a href="#painel" className="panel-nav" aria-current={sources && !active ? 'page' : undefined}>
               <LayoutDashboard size={17} aria-hidden="true" /> Painel
             </a>
-            <a href="/api/backup" className="global-backup" title="Baixar o catálogo das minhas fontes em JSON">
-              <Download size={16} aria-hidden="true" /> Exportar JSON
-            </a>
-            <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}</button>
-            <button className="update-all" onClick={onExplore}><Compass size={16} /> Explorar fontes</button>
-            <button className="update-all" onClick={onProfile}><UserRound size={16} /> Preferências</button>
-            {onManage && <button className="update-all" onClick={onManage}>Gestão de usuários</button>}
-            <button className="global-backup sign-out" onClick={onLogout}><LogOut size={16} /> Sair</button>
+            <div className="radar-actions-wide">{actions}</div>
+            <details className="radar-actions-menu"
+              onClick={event => {
+                if (event.target.closest('button:not(:disabled),a')) {
+                  event.currentTarget.open = false
+                  event.currentTarget.querySelector('summary').focus()
+                }
+              }}
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && event.currentTarget.open) {
+                  event.currentTarget.open = false
+                  event.currentTarget.querySelector('summary').focus()
+                }
+              }}>
+              <summary className="update-all">Menu <ChevronDown size={16} aria-hidden="true" /></summary>
+              <div>{actions}</div>
+            </details>
           </div>
         </div>
       </header>
       {sources?.length > 0 && <div className="source-bar">
         <nav className="shell source-tabs" aria-label="Fontes de oportunidades">
-          {orderSources(sources, radarSourceName).map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
+          {navigationSources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{radarSourceName(source)}</a>)}
+          <div className="source-tab-picker">
+            <label htmlFor="source-tab-picker">Fontes</label>
+            <select id="source-tab-picker" value={active?.id ?? ''} onChange={event => { window.location.hash = event.target.value }}>
+              <option value="" disabled>Escolher fonte</option>
+              {navigationSources.map(source => <option key={source.id} value={source.id}>{radarSourceName(source)}</option>)}
+            </select>
+          </div>
         </nav>
       </div>}
     </div>
