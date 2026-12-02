@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChevronDown, CircleAlert, Compass, Download, LayoutDashboard, LogOut, RefreshCw, UserRound } from 'lucide-react'
+import { ChevronDown, CircleAlert, Compass, Download, LayoutDashboard, LogOut, RefreshCw, Settings, UserRound, UsersRound } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
@@ -53,7 +53,12 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
   </>
 }
 
-function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
+function closeProfileMenu(menu) {
+  menu.open = false
+  menu.querySelector('summary').focus()
+}
+
+function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
   const [sources, setSources] = useState(null)
   const [selectedId, setSelectedId] = useState(selectedHash)
   const [updatingAll, setUpdatingAll] = useState(false)
@@ -85,50 +90,53 @@ function Catalog({ catalogs, onProfile, onExplore, onManage, onLogout }) {
   }
 
   const actions = <>
+    <button className="global-backup" onClick={onExplore}><Compass size={17} aria-hidden="true" /> Explorar fontes</button>
+    <button className="global-backup" onClick={refreshAll} disabled={!sources?.length || updatingAll}>
+      <RefreshCw size={16} aria-hidden="true" className={updatingAll ? 'spinning' : ''} />
+      {updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}
+    </button>
     <a href="/api/backup" className="global-backup" title="Baixar o catálogo das minhas fontes em JSON">
       <Download size={16} aria-hidden="true" /> Exportar JSON
     </a>
-    <button className="update-all" onClick={refreshAll} disabled={!sources?.length || updatingAll}><RefreshCw size={16} className={updatingAll ? 'spinning' : ''} />{updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}</button>
-    <button className="update-all" onClick={onExplore}><Compass size={16} /> Explorar fontes</button>
-    <button className="update-all" onClick={onProfile}><UserRound size={16} /> Preferências</button>
-    {onManage && <button className="update-all" onClick={onManage}>Gestão de usuários</button>}
-    <button className="global-backup sign-out" onClick={onLogout}><LogOut size={16} /> Sair</button>
   </>
 
   return <>
     <div className="radar-navigation">
       <header className="topbar">
-        <div className="shell topbar-content">
+        <div className="radar-header radar-nav-width">
           <Brand />
-          <div className="global-actions radar-actions">
+          <nav className="radar-actions" aria-label="Ações do Radar">
             <a href="#painel" className="panel-nav" aria-current={sources && !active ? 'page' : undefined}>
               <LayoutDashboard size={17} aria-hidden="true" /> Painel
             </a>
             <div className="radar-actions-wide">{actions}</div>
-            <details className="radar-actions-menu"
-              onClick={event => {
-                if (event.target.closest('button:not(:disabled),a')) {
-                  event.currentTarget.open = false
-                  event.currentTarget.querySelector('summary').focus()
-                }
-              }}
-              onBlur={event => {
-                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-              }}
-              onKeyDown={event => {
-                if (event.key === 'Escape' && event.currentTarget.open) {
-                  event.currentTarget.open = false
-                  event.currentTarget.querySelector('summary').focus()
-                }
-              }}>
-              <summary className="update-all">Menu <ChevronDown size={16} aria-hidden="true" /></summary>
-              <div>{actions}</div>
-            </details>
-          </div>
+          </nav>
+          <details className="radar-profile"
+            onClick={event => {
+              if (event.target.closest('button:not(:disabled),a')) closeProfileMenu(event.currentTarget)
+            }}
+            onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+            }}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && event.currentTarget.open) closeProfileMenu(event.currentTarget)
+            }}>
+            <summary aria-label="Menu do perfil" title={user.name}>
+              <span className="radar-profile-icon"><UserRound size={17} aria-hidden="true" /></span>
+              <span className="radar-profile-name">{user.name}</span>
+              <ChevronDown className="radar-profile-chevron" size={15} aria-hidden="true" />
+            </summary>
+            <div className="radar-profile-menu">
+              <div className="radar-actions-compact" role="group" aria-label="Ações do Radar">{actions}</div>
+              <button className="global-backup" onClick={onProfile}><Settings size={17} aria-hidden="true" /> Preferências</button>
+              {onManage && <button className="global-backup" onClick={onManage}><UsersRound size={17} aria-hidden="true" /> Gestão de usuários</button>}
+              <button className="global-backup radar-signout" onClick={onLogout}><LogOut size={17} aria-hidden="true" /> Sair</button>
+            </div>
+          </details>
         </div>
       </header>
       {sources?.length > 0 && <div className="source-bar">
-        <nav className="shell source-tabs" aria-label="Fontes de oportunidades">
+        <nav className="radar-nav-width source-tabs" aria-label="Fontes de oportunidades">
           {navigationSources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{source.name}</a>)}
           <div className="source-tab-picker">
             <label htmlFor="source-tab-picker">Fontes</label>
@@ -204,7 +212,7 @@ function SignedIn({ user, onIdentity, onLogout }) {
   if (exploring) return <Explorer catalogs={catalogs} onClose={() => setExploring(false)} />
   if (profile || !user.sourceIds?.length) return <Profile user={user} onClose={() => setProfile(false)} onLogout={onLogout} onExplore={() => setExploring(true)} onManage={openManagement} onIdentity={onIdentity}
     onSaved={updated => { onIdentity(updated); setProfile(false) }} />
-  return <Catalog catalogs={catalogs} onProfile={() => setProfile(true)} onExplore={() => setExploring(true)} onManage={openManagement} onLogout={onLogout} />
+  return <Catalog user={user} catalogs={catalogs} onProfile={() => setProfile(true)} onExplore={() => setExploring(true)} onManage={openManagement} onLogout={onLogout} />
 }
 
 function App() {

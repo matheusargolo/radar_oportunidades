@@ -65,7 +65,7 @@ O transporte em `server/mail.js` também aceita `kind: 'notification'` com `emai
 
 Depois de escolher suas fontes em **Preferências**, abra **Painel** no cabeçalho. O Painel pesquisa as oportunidades já coletadas e mostra, por padrão, aquelas que ainda aceitam propostas ou inscrições. Para incluir as demais, selecione **Todas as situações** em **Disponibilidade**. Cada card mostra a fonte e abre os detalhes com o link oficial.
 
-Em telas menores, use o seletor **Fontes** para navegar entre as abas e **Menu** para acessar as outras ações do cabeçalho.
+O perfil fica à direita no cabeçalho e dá acesso a **Preferências**, **Gestão de usuários** para administradores e **Sair**. Em telas menores, use o seletor **Fontes** para navegar entre as abas. O menu do perfil também reúne as ações do Radar quando falta espaço no cabeçalho.
 
 Use aspas para frases exatas, `E` ou `AND` para exigir termos, `OU` ou `OR` para alternativas, `-` ou `NÃO` para excluir e parênteses para agrupar. Use `fonte:`, `título:`, `código:` ou `status:` para limitar o termo a um campo. Abra **Operadores de busca** no Painel para ver exemplos.
 
