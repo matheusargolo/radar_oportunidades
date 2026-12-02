@@ -23,27 +23,8 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible){outline:none}
 .shell{width:calc(100% - clamp(28px, 4vw, 80px));margin-inline:auto}
 .topbar{background:#294c40;color:#f0f5ee}
 .topbar-content{min-height:68px;padding-block:8px;display:flex;align-items:center;justify-content:space-between;gap:20px}
-.brand{font-size:19px;font-weight:550;letter-spacing:-.045em;display:flex;align-items:center;gap:11px;white-space:nowrap}
+.brand{font-size:19px;font-weight:550;letter-spacing:-.045em;white-space:nowrap}
 .brand strong{font-weight:750}
-.brand-icon{
-  position:relative;flex:0 0 36px;width:36px;height:36px;border:1px solid #85b979;border-radius:50%;overflow:hidden;
-  background:
-    radial-gradient(circle,transparent 27%,#a3e59b60 28% 31%,transparent 32% 54%,#a3e59b56 55% 58%,transparent 59%),
-    linear-gradient(90deg,transparent 48%,#a3e59b32 49% 51%,transparent 52%),
-    linear-gradient(transparent 48%,#a3e59b32 49% 51%,transparent 52%),
-    radial-gradient(circle,#24452c,#0b1910);
-  box-shadow:0 0 5px #9ce98024;
-}
-.brand-icon::before{
-  content:"";position:absolute;inset:0;
-  background:conic-gradient(from 55deg,transparent 0deg 288deg,#a6ed7300 294deg,#a6ed734d 346deg,#c7e9a1 358deg 360deg);
-  animation:brand-sweep 4s linear;
-}
-.brand-icon::after,.brand-echo{position:absolute;width:4px;height:4px;border-radius:50%;background:#ceeaa9;box-shadow:0 0 3px #b0df80}
-.brand-icon::after{content:"";inset:0;margin:auto}
-.brand-echo{top:9px;right:7px;animation:brand-echo 4s ease-out}
-@keyframes brand-sweep{to{transform:rotate(1turn)}}
-@keyframes brand-echo{0%,100%{opacity:.8;transform:scale(1)}8%{opacity:1;transform:scale(1.2)}55%{opacity:.5;transform:scale(.9)}}
 .backup{display:inline-flex;align-items:center;gap:8px;font-size:1rem;font-weight:650;white-space:nowrap}
 .backup:hover,.opportunity:hover{text-decoration:underline;text-underline-offset:4px}
 h1{font-size:clamp(2.18rem,5vw,3.55rem);line-height:1.02;letter-spacing:-.059em;font-weight:770;margin:0 0 15px}
@@ -152,7 +133,7 @@ footer a{color:var(--green);font-weight:650;text-decoration:underline;text-under
   .page-actions{align-self:flex-end}
   footer{flex-wrap:wrap}
 }
-@media(prefers-reduced-motion:reduce){.spinning,.brand-icon::before,.brand-echo{animation:none}}
+@media(prefers-reduced-motion:reduce){.spinning{animation:none}}
 
 @media(prefers-reduced-motion:no-preference){
   .source-view{animation:source-arrive 160ms ease-out}

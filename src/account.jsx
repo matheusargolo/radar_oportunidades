@@ -8,7 +8,7 @@ function AccountRole({ role }) {
 }
 
 export function Brand() {
-  return <div className="brand"><span className="brand-icon" aria-hidden="true"><span className="brand-echo" /></span><span>Radar <strong>de Oportunidades</strong></span></div>
+  return <div className="brand">Radar <strong>de Oportunidades</strong></div>
 }
 
 function Appearance() {
