@@ -154,3 +154,27 @@ test('a API limita buscas, valida filtros e impede que outra conta remova um ale
   await request('alerts/' + alerts[0].id, 'DELETE', matheus)
   assert.equal((await (await request('alerts', 'GET', matheus)).json()).alerts.length, 9)
 })
+
+test('uma fonte sem referência anterior ganha uma base na recuperação e só avisa inclusões posteriores', async t => {
+  const f = await fixture(t)
+  const alerts = f.auth.alerts
+  await alerts.add(f.first, { query: 'inovação' }, saved => alertSources(f.store, saved))
+  const deliveries = []
+  const send = async mail => { deliveries.push(mail.text) }
+  async function run(timestamp) {
+    f.time.now = new Date(timestamp)
+    const { day, start } = nightAt(f.time.now)
+    await f.store.sync()
+    const options = { alerts, day, send, log: quiet }
+    await evaluateAlerts({ ...options, store: f.store, since: start, now: f.time.now, baseUrl: 'https://radar.example.test' })
+    return deliverAlerts(options)
+  }
+  f.values.segunda = null
+  assert.equal(await run('2026-12-02T00:10:00Z'), 1)
+  f.values.segunda = [item('tres')]
+  assert.equal(await run('2026-12-03T00:10:00Z'), 0)
+  f.values.segunda.push(item('quatro'))
+  assert.equal(await run('2026-12-04T00:10:00Z'), 1)
+  assert.match(deliveries[1], /https:\/\/example\.test\/quatro/)
+  assert.doesNotMatch(deliveries[1], /https:\/\/example\.test\/tres/)
+})

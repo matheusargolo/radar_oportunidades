@@ -44,7 +44,7 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
   for (const alert of await alerts.due(day, alertId)) {
     try {
       const ids = alertSources(store, alert.source_ids).filter(id => !alert.source_id || id === alert.source_id)
-      const run = { alert, query: compilePanelQuery(alert.query), results: new Map(), checked: false }
+      const run = { alert, query: compilePanelQuery(alert.query), results: new Map(), checked: new Set() }
       runs.push(run)
       for (const id of ids) {
         if (!bySource.has(id)) bySource.set(id, [])
@@ -76,7 +76,7 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
         for (const match of matches) {
           run.results.set(JSON.stringify([sourceId, match.item.id]), { item: match.item, source: match.source })
         }
-        run.checked = true
+        run.checked.add(sourceId)
       } catch {
         failed++
         run.failed = true
@@ -86,9 +86,9 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
   }
   let matches = 0
   for (const { alert, results, checked, failed: searchFailed } of runs) {
-    if (!checked || searchFailed) continue
+    if (!checked.size || searchFailed) continue
     try {
-      matches += await alerts.stage(alert, day, results, found => emailBody(alert, found, baseUrl))
+      matches += await alerts.stage(alert, day, checked, results, found => emailBody(alert, found, baseUrl))
     } catch {
       failed++
       log.error('Falha ao salvar o resultado de uma busca de alerta.')

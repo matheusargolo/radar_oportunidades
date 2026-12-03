@@ -15,6 +15,10 @@ export const alertSchema = [
     alert_id TEXT NOT NULL REFERENCES radar_alerts(id) ON DELETE CASCADE,
     opportunity_key TEXT NOT NULL, PRIMARY KEY (alert_id, opportunity_key)
   )`,
+  `CREATE TABLE IF NOT EXISTS radar_alert_coverage (
+    alert_id TEXT NOT NULL REFERENCES radar_alerts(id) ON DELETE CASCADE,
+    source_id TEXT NOT NULL, PRIMARY KEY (alert_id, source_id)
+  )`,
   `CREATE TABLE IF NOT EXISTS radar_alert_mail (
     alert_id TEXT PRIMARY KEY REFERENCES radar_alerts(id) ON DELETE CASCADE,
     day TEXT NOT NULL, source_ids TEXT, opportunity_keys TEXT NOT NULL, body TEXT NOT NULL,
@@ -70,7 +74,7 @@ export function alertRepository(db) {
         AND (? IS NULL OR a.id=?) ORDER BY a.created_at, a.id`, day, alertId, alertId)
   }
 
-  async function stage(alert, day, results, compose) {
+  async function stage(alert, day, sources, results, compose) {
     return db.transaction(async tx => {
       const updated = await tx.run(`UPDATE radar_alerts SET last_run=? WHERE id=?
         AND (last_run IS NULL OR last_run < ?) AND EXISTS (
@@ -78,6 +82,20 @@ export function alertRepository(db) {
         )`, day, alert.id, day, alert.source_ids)
       if (!updated.changes) return 0
       await tx.run('DELETE FROM radar_alert_mail WHERE alert_id=?', alert.id)
+      const covered = await tx.all('SELECT source_id FROM radar_alert_coverage WHERE alert_id=?', alert.id)
+      const previous = new Set(covered.map(row => row.source_id))
+      const added = [...sources].filter(id => !previous.has(id))
+      if (added.length) {
+        await tx.run(`INSERT INTO radar_alert_coverage SELECT ?, value FROM json_each(?)`, alert.id, JSON.stringify(added))
+      }
+      if (previous.size && added.length) {
+        // Discovering a source for the first time cannot establish when its existing items appeared.
+        const baseline = [...results].filter(([, result]) => !previous.has(result.source.id)).map(([key]) => key)
+        if (baseline.length) {
+          await tx.run(`INSERT OR IGNORE INTO radar_alert_seen SELECT ?, value FROM json_each(?)`,
+            alert.id, JSON.stringify(baseline))
+        }
+      }
       if (!results.size) return 0
       const unseen = await tx.all(`SELECT value AS key FROM json_each(?)
         WHERE NOT EXISTS (SELECT 1 FROM radar_alert_seen s WHERE s.alert_id=? AND s.opportunity_key=value)`,

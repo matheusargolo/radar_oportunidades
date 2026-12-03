@@ -10,6 +10,31 @@ if (!remote) throw new Error('Configure o acesso ao Turso antes de importar.')
 const [directory = process.env.DATA_DIR || 'data', mode] = process.argv.slice(2)
 if (mode && mode !== '--catalog-only') throw new Error('Use somente a opção --catalog-only.')
 
+const alertTables = {
+  radar_alerts: ['id', 'user_id', 'query', 'source_id', 'open_only', 'created_at', 'last_run'],
+  radar_alert_coverage: ['alert_id', 'source_id'],
+  radar_alert_seen: ['alert_id', 'opportunity_key'],
+  radar_alert_mail: ['alert_id', 'day', 'source_ids', 'opportunity_keys', 'body', 'state', 'retry_at'],
+}
+
+async function importAlerts(local, tx) {
+  const tables = new Set(local.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name))
+  for (const [table, columns] of Object.entries(alertTables)) {
+    if (!tables.has(table)) continue
+    const fields = columns.join(', ')
+    const sql = `INSERT INTO ${table} (${fields}) VALUES (${columns.map(() => '?').join(', ')})`
+    let batch = []
+    for (const row of local.prepare(`SELECT ${fields} FROM ${table}`).iterate()) {
+      batch.push({ sql, args: columns.map(column => row[column]) })
+      if (batch.length === 100) {
+        await tx.batch(batch)
+        batch = []
+      }
+    }
+    if (batch.length) await tx.batch(batch)
+  }
+}
+
 const origin = createStore({ directory, remote: null })
 const destination = createStore({ remote })
 try {
@@ -35,6 +60,7 @@ try {
             sql: 'INSERT INTO users (id, login, name, role, password_hash, source_ids, disabled, approved) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             args: Object.values(user),
           })))
+          await importAlerts(local, tx)
         })
         console.log(users.length + ' contas importadas.')
       } finally {

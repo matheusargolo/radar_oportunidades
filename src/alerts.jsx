@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Bell } from 'lucide-react'
 import { maxQueryLength } from '../server/opportunity-search.js'
 import { api } from './api.js'
 
@@ -71,7 +72,8 @@ export function SavePanelAlert({ query, sourceId, openOnly }) {
 
   return <div className="alert-shortcut">
     {alerts.data && <button className="source-refresh" type="button" disabled={alerts.busy || saved || full}
-      onClick={() => alerts.add({ query, sourceId, openOnly })}>{saved ? 'Alerta salvo' : 'Salvar busca como alerta'}</button>}
+      onClick={() => alerts.add({ query, sourceId, openOnly })}><Bell size={17} aria-hidden="true" />
+      {saved ? 'Alerta salvo' : 'Salvar busca como alerta'}</button>}
     {full && !saved && <p>Limite de 10 alertas atingido. Gerencie as buscas em Preferências.</p>}
     <AlertFeedback {...alerts} status={saved ? alerts.status : ''} />
   </div>
@@ -90,7 +92,7 @@ export function ProfileAlerts({ user, sources }) {
   }
 
   return <section className="account-panel" aria-labelledby="profile-alerts">
-    <h2 id="profile-alerts">Alertas por e-mail</h2>
+    <h2 id="profile-alerts" className="alert-heading"><Bell size={20} aria-hidden="true" />Alertas por e-mail</h2>
     <p>As novidades serão enviadas para <strong>{user.login}</strong>. Você pode salvar até 10 buscas.</p>
     {!hasSources && <p>Salve suas fontes no perfil para criar um alerta.</p>}
     {alerts.data && hasSources && <form className="create-account alert-form" onSubmit={submit}>

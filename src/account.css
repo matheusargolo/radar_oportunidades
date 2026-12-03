@@ -30,6 +30,8 @@ p.account-error{background:var(--warning-bg);color:var(--warning-text)}p.account
 .source-options input{accent-color:var(--accent);width:17px;height:17px}
 .account-foot{justify-content:space-between;margin-bottom:0}.account-foot span{color:var(--muted)}
 .create-account{align-items:end}.create-account label{min-width:185px;flex:1}
+.alert-heading{display:flex;align-items:center;gap:8px}
+.alert-heading svg{flex:none;color:var(--accent)}
 .alert-form label{min-width:min(100%,185px)}
 .alert-form select{width:100%;min-height:44px;padding:8px 10px}
 .alert-list{list-style:none;margin:12px 0;padding:0}
