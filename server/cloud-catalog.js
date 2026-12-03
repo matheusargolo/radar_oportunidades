@@ -59,5 +59,11 @@ export function cloudCatalog(options) {
     }
   }
 
-  return { ready, read, write, close: db.close }
+  async function syncTimes() {
+    await ready()
+    return Object.fromEntries((await db.all('SELECT source_id, synced_at FROM radar_catalog'))
+      .map(row => [row.source_id, row.synced_at]))
+  }
+
+  return { ready, read, write, syncTimes, close: db.close }
 }

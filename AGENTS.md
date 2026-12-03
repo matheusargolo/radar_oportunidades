@@ -31,6 +31,10 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 - `server/database.js` usa SQLite em disco no desenvolvimento e libSQL remoto no Render. As operações de conta em várias etapas usam transações. `server/cloud-catalog.js` grava os dados compactados por fonte e preserva o backup JSON como formato de exportação. Preserve o caminho de armazenamento local e a leitura dos backups antigos.
 - Use `server/cloud-import.js` para transferir o catálogo e as contas para uma instância vazia do Turso. Mantenha credenciais e cópias de contas fora do Git. Para testar o transporte remoto com um banco descartável, defina `RADAR_TEST_LIBSQL_URL` ao rodar `npm test`.
 
+## Acompanhamento da rotina noturna
+
+- Ao verificar a saúde do Radar, abra [Operação da coleta e dos alertas](docs/operacao-alertas.md). Consulte os relatórios em `logs/radar/`, os artefatos das últimas execuções do GitHub Actions e os eventos persistidos no Turso. Confira se houve coleta recente e se a ausência de e-mail se deve à falta de novidades, ao SMTP ou à falha da rotina.
+
 ## Fontes cadastradas
 
 Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). O registro de coletores fica em `server/sources/index.js` e as visualizações em `src/sources/index.jsx`. SIGITEC e Conexões têm coletores e cópias próprios. O store expõe os dois como **Petrobras** e reconhece o ID anterior `conexoes` nas preferências. Use `SourceHeading` e os estilos compartilhados em `src/sources/`, preservando os campos e a apresentação de cada fonte. As listagens exibem apenas metadados curtos. Use o callback `onDetails(item, presentation)` da aba para abrir `OpportunityDialog` com a descrição, os campos da fonte e o link oficial.

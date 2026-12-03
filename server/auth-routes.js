@@ -1,6 +1,6 @@
 import { sessionCookie, sessionToken } from './auth.js'
 
-async function readBody(request) {
+export async function readBody(request) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers['content-type'] || '')) {
     throw Object.assign(new Error('Envie os dados em JSON.'), { statusCode: 415 })
   }

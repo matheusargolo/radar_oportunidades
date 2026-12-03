@@ -59,7 +59,7 @@ Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convite
 
 No Docker local, abra [Mailpit](http://localhost:8025) para ler convites, confirmações e links de recuperação enviados pela aplicação. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
 
-O transporte em `server/mail.js` também aceita `kind: 'notification'` com `email`, `subject` e `text` para uso futuro. O Radar ainda não dispara notificações automáticas. Para habilitar envio real no Render Free, configure um remetente verificado e as credenciais do provedor no painel. Se o provedor oferecer SMTP na porta 2525, use `RADAR_SMTP_PORT=2525`, `RADAR_SMTP_SECURE=0` e `RADAR_SMTP_REQUIRE_TLS=1`. [Portas SMTP no Render](https://render.com/articles/can-i-send-email-over-smtp-from-render)
+Para habilitar envio real no Render Free, configure um remetente verificado e as credenciais do provedor no painel. Se o provedor oferecer SMTP na porta 2525, use `RADAR_SMTP_PORT=2525`, `RADAR_SMTP_SECURE=0` e `RADAR_SMTP_REQUIRE_TLS=1`. [Portas SMTP no Render](https://render.com/articles/can-i-send-email-over-smtp-from-render)
 
 ## Buscar no Painel
 
@@ -75,6 +75,16 @@ fonte:Finep título:energia
 ```
 
 A busca dá mais peso a termos que aparecem no título ou código. Entre oportunidades abertas com a mesma pontuação, os prazos mais próximos aparecem primeiro. Se houver fontes sem cópia, use **Atualizar minhas fontes** para incluir seus dados na busca.
+
+## Alertas por e-mail
+
+No Painel, preencha a busca, escolha a fonte e a disponibilidade e use **Alertas por e-mail → Salvar busca como alerta**. Cada conta pode cadastrar até 10 buscas. O Radar usa as fontes atuais do perfil e envia para o endereço cadastrado na conta. O primeiro e-mail inclui os resultados já disponíveis nas fontes verificadas. Os próximos chegam quando a busca encontra uma oportunidade inédita no histórico daquele alerta. Cada e-mail lista até 50 oportunidades e mostra o total encontrado.
+
+A rotina começa na janela das 21h às 22h, no horário de Brasília. O GitHub Actions acorda o Render Free às 21h03 e mantém o serviço ativo durante a coleta. A rotina também roda com `npm start` ou no Docker enquanto o servidor estiver ativo. A variável `RADAR_NIGHTLY=0` desativa a rotina no processo. No Render, a tabela `radar_catalog` registra o horário da última coleta bem-sucedida por portal. A atualização manual usa a mesma persistência.
+
+Uma falha de coleta conserva a cópia anterior para consulta e adia a avaliação daquela fonte até uma próxima coleta bem-sucedida. Petrobras exige cópias atualizadas dos dois portais para compor os resultados do alerta. O histórico permanece quando uma oportunidade some e reaparece. O Radar tenta novamente durante a janela se o SMTP rejeitar temporariamente a mensagem. Em caso de entrega incerta, o envio fica registrado e é preservado para evitar duplicatas. Sem SMTP, a coleta continua e os alertas aguardam a configuração do remetente.
+
+Consulte o [guia de operação](docs/operacao-alertas.md) para verificar a saúde, as coletas e os envios de cada noite.
 
 ## API de oportunidades
 

@@ -5,6 +5,7 @@ import { api } from './api.js'
 import { compilePanelQuery, indexPanelCatalog, maxQueryLength, searchPanel } from '../server/opportunity-search.js'
 import { orderSources } from './source-order.js'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
+import { PanelAlerts } from './panel-alerts.jsx'
 
 const pageSize = 24
 const quantity = new Intl.NumberFormat('pt-BR')
@@ -114,6 +115,7 @@ export function Panel({ revision }) {
           </select>
         </div>
       </div>
+      <PanelAlerts query={draft} sourceId={sourceId} openOnly={openOnly} sources={sources} />
     </div>
 
     {error && <div className="notice" role="alert"><CircleAlert size={18} />

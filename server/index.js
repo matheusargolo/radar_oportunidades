@@ -4,9 +4,10 @@ import { extname, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createStore } from './store.js'
 import { createAuth, sessionToken, validPassword } from './auth.js'
-import { authRoutes, sameOrigin } from './auth-routes.js'
+import { authRoutes, readBody, sameOrigin } from './auth-routes.js'
 import { createMailer } from './mail.js'
 import { opportunityApi } from './opportunity-api.js'
+import { alertSources, nightAt, scheduleAlerts } from './alerts.js'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' }
@@ -22,7 +23,7 @@ function selectedCatalog(catalog, chosen) {
   return { items, sources, syncedAt: sources.map(source => source.syncedAt).filter(Boolean).sort().at(-1) ?? null }
 }
 
-export async function startServer({ store = createStore(), auth, sendReset = createMailer(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
+export async function startServer({ store = createStore(), auth, sendReset = createMailer(), nightly = false, host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
   auth ??= await createAuth()
   try { await store.ready?.() } catch (error) { auth.close(); store.close?.(); throw error }
   const sources = store.listSources()
@@ -33,6 +34,9 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
     try {
       const url = new URL(request.url, 'http://localhost')
       const path = decodeURIComponent(url.pathname)
+      if (request.method === 'GET' && path === '/health/nightly') {
+        return json(response, 200, await auth.alerts.health(nightAt(new Date()).day, Boolean(sendReset)))
+      }
       if (path.startsWith('/api/v1/')) return await routeOpportunityApi(path, url.searchParams, request, response)
       let user
       if (path.startsWith('/api/')) {
@@ -42,6 +46,24 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         if (!user) return json(response, 401, { error: 'Entre para acessar o Radar.' })
       }
       const chosen = new Set((user?.sourceIds ?? []).map(store.publicSourceId).filter(id => availableSourceIds.has(id)))
+      if (path === '/api/alerts') {
+        if (request.method === 'GET') return json(response, 200, { alerts: await auth.alerts.list(user.id), emailEnabled: Boolean(sendReset) })
+        if (request.method === 'POST') {
+          const alert = await auth.alerts.add(user.id, await readBody(request), saved => alertSources(store, saved))
+          return json(response, 200, { alert })
+        }
+      }
+      const alertRoute = path.match(/^\/api\/alerts\/([a-f0-9-]{36})$/)
+      if (alertRoute && request.method === 'DELETE') {
+        await auth.alerts.remove(user.id, alertRoute[1])
+        return json(response, 200, { ok: true })
+      }
+      if (request.method === 'GET' && path === '/api/admin/nightly') {
+        if (user.role !== 'admin') return json(response, 403, { error: 'Acesso restrito à administração.' })
+        const day = url.searchParams.get('day') ?? nightAt(new Date()).day
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json(response, 400, { error: 'Informe a data no formato AAAA-MM-DD.' })
+        return json(response, 200, await auth.alerts.health(day, Boolean(sendReset), true))
+      }
       if (request.method === 'GET' && path === '/api/opportunities') {
         return json(response, 200, selectedCatalog(store.catalog(await store.read([...chosen])), chosen))
       }
@@ -110,7 +132,13 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
       json(response, error instanceof URIError ? 400 : 500, { error: 'Não foi possível acessar os dados locais.' })
     }
   })
-  server.on('close', () => { auth.close(); store.close?.() })
+  const stopNightly = nightly && scheduleAlerts({ store, alerts: auth.alerts, send: sendReset,
+    baseUrl: process.env.RADAR_BASE_URL || 'http://localhost:3000' })
+  server.on('close', async () => {
+    if (stopNightly) await stopNightly()
+    auth.close()
+    store.close?.()
+  })
   return server.listen(port, host, () => console.log(`Radar de Oportunidades em http://${host}:${server.address().port}`))
 }
 
@@ -127,5 +155,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const result = await auth.createAdmin(email, name || email, password)
     if (result.error && result.code !== 409) throw new Error(result.error)
   }
-  await startServer({ auth })
+  await startServer({ auth, nightly: process.env.RADAR_NIGHTLY !== '0' })
 }

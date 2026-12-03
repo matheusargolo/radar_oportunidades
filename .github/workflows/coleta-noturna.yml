@@ -1,0 +1,65 @@
+name: Coleta noturna do Radar
+
+on:
+  schedule:
+    - cron: '3 21 * * *'
+      timezone: America/Sao_Paulo
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: coleta-noturna-radar
+
+jobs:
+  acordar-radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 61
+    steps:
+      - name: Acordar o Render e verificar a saúde
+        shell: bash
+        run: |
+          set -uo pipefail
+          base=https://radaroportunidades.onrender.com
+          export TZ=America/Sao_Paulo
+          day=$(date +%F)
+          deadline=$(date -d "$day 21:59:40" +%s)
+          mkdir -p logs/radar
+          while true; do
+            session=false
+            if curl --silent --show-error --fail --max-time 90 "$base/api/session" | jq -e 'has("user")' >/dev/null; then
+              session=true
+            fi
+            health=$(curl --silent --show-error --fail --max-time 20 "$base/health/nightly" |
+              jq -ce --arg day "$day" 'select(.day == $day) | {day,status,collection,email}') || health=null
+            jq -cn --arg at "$(date -Is)" --argjson session "$session" --argjson health "$health" \
+              '{at:$at,session:$session,health:$health}' | tee -a logs/radar/health.jsonl
+
+            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$(date +%H)" != 21 ]; then
+              [ "$session" = true ] && [ "$health" != null ]
+              exit $?
+            fi
+            if [ "$session" = true ] && jq -e '.status == "complete" and .email != "pending"' <<< "$health" >/dev/null; then
+              if jq -e '.email == "uncertain"' <<< "$health" >/dev/null; then
+                echo "::error::Entrega incerta. Confira os eventos do Radar e os logs do SMTP."
+                exit 1
+              fi
+              if jq -e '.collection == "partial" or .email == "unconfigured"' <<< "$health" >/dev/null; then
+                echo "::warning::Coleta parcial ou SMTP aguardando configuração. Confira o relatório."
+              fi
+              exit 0
+            fi
+            remaining=$((deadline - $(date +%s)))
+            if [ "$remaining" -le 0 ]; then
+              echo "::error::A rotina não concluiu ou ainda há alertas pendentes no fim da verificação."
+              exit 1
+            fi
+            sleep "$((remaining < 300 ? remaining : 300))"
+          done
+      - name: Arquivar o relatório
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: radar-health
+          path: logs/radar/health.jsonl
+          retention-days: 30

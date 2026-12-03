@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { createServer } from 'node:net'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { alertSources, deliverAlerts, evaluateAlerts, nightAt } from '../server/alerts.js'
+import { createAuth } from '../server/auth.js'
+import { startServer } from '../server/index.js'
+import { createMailer } from '../server/mail.js'
+import { createStore } from '../server/store.js'
+
+const password = 'Senha-temporária-de-teste'
+const quiet = { error() {} }
+const item = id => ({ id, code: '', title: 'Inovação ' + id, objective: '', statusLabel: 'Aberta', deadline: '',
+  submissionsOpen: true, url: 'https://example.test/' + id })
+
+async function fixture(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'radar-alerts-'))
+  let auth = await createAuth(directory, null)
+  let server
+  t.after(async () => {
+    if (server) await new Promise(resolve => server.close(resolve))
+    else auth.close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  const time = { now: new Date('2026-12-02T00:10:00Z') }
+  const values = { primeira: [item('um'), item('dois')], segunda: [item('tres')] }
+  const collectors = Object.keys(values).map(id => ({ id, name: id, url: 'https://example.test',
+    collect: () => {
+      if (values[id] === null) throw new Error('Portal indisponível')
+      return { items: values[id], records: [] }
+    },
+  }))
+  const store = createStore({ directory, collectors, now: () => time.now, remote: null })
+  const create = async (name, admin = false) => {
+    const account = admin ? await auth.createAdmin(name + '@example.test', name, password)
+      : await auth.createResearcher(name + '@example.test', name)
+    assert.ok(!account.error)
+    const { user } = await auth.login(account.login, account.password)
+    await auth.setSources(user.id, Object.keys(values))
+    return { id: user.id, password: account.password }
+  }
+  const { id: first } = await create('matheus', true)
+  return { get auth() { return auth }, store, first, time, values, create,
+    serve: async () => { server = await startServer({ auth, store, sendReset: null, port: 0 }); return server },
+    restart: async () => { auth.close(); auth = await createAuth(directory, null) },
+  }
+}
+
+test('envia o primeiro conjunto via SMTP e guarda o histórico quando fontes falham ou resultados reaparecem', async t => {
+  const f = await fixture(t)
+  const messages = []
+  // SMTP capture on loopback exercises the same transport as production.
+  const smtp = createServer(socket => {
+    let data = ''
+    let reading = false
+    let buffered = ''
+    socket.setEncoding('utf8')
+    socket.write('220 localhost SMTP\r\n')
+    socket.on('data', chunk => {
+      buffered += chunk
+      const lines = buffered.split('\r\n')
+      buffered = lines.pop()
+      for (const line of lines) {
+        if (reading && line !== '.') {
+          data += line + '\n'
+        } else if (reading) {
+          messages.push(data)
+          reading = false
+          socket.write('250 Accepted\r\n')
+        } else if (line === 'DATA') {
+          reading = true
+          socket.write('354 End with dot\r\n')
+        } else if (line === 'QUIT') {
+          socket.end('221 Bye\r\n')
+        } else {
+          socket.write('250 OK\r\n')
+        }
+      }
+    })
+  }).listen(0, '127.0.0.1')
+  t.after(() => smtp.close())
+  await once(smtp, 'listening')
+  const send = createMailer({ RADAR_SMTP_HOST: '127.0.0.1', RADAR_SMTP_PORT: String(smtp.address().port) })
+  const { id } = await f.auth.alerts.add(f.first, { query: '(inovação OU pesquisa) -bolsa' }, saved => alertSources(f.store, saved))
+  async function run(date) {
+    f.time.now = new Date(date)
+    const { day, start, active } = nightAt(f.time.now)
+    assert.equal(active, true)
+    const { failures } = await f.store.sync()
+    const settings = { alerts: f.auth.alerts, day, send, log: quiet }
+    const result = await evaluateAlerts({ ...settings, store: f.store, since: start, now: f.time.now, baseUrl: 'https://radar.example.test' })
+    await Promise.all([deliverAlerts(settings), deliverAlerts(settings)])
+    return { ...result, failures: failures.length }
+  }
+  assert.deepEqual(await run('2026-12-02T00:10:00Z'), { matches: 3, failed: 0, failures: 0 })
+  assert.equal(messages.length, 1)
+  const health = await f.auth.alerts.health('2026-12-01', true, true)
+  assert.equal(health.email, 'accepted')
+  assert.deepEqual(health.events.map(event => event.event), ['mail-accepted'])
+  assert.match(messages[0], /To: matheus@example\.test/)
+  assert.match(messages[0], /3 novas oportunidades/)
+  assert.match(messages[0], /https:\/\/example\.test\/tres/)
+  await f.restart()
+  assert.deepEqual(await f.auth.alerts.list(f.first), [{ id, query: '(inovação OU pesquisa) -bolsa', sourceId: '', openOnly: true }])
+  assert.equal((await run('2026-12-02T00:20:00Z')).matches, 0)
+  f.values.primeira = []
+  f.values.segunda = null
+  assert.deepEqual(await run('2026-12-03T00:10:00Z'), { matches: 0, failed: 0, failures: 1 })
+  f.values.primeira = [item('um'), item('quatro')]
+  f.values.segunda = [item('tres')]
+  assert.equal((await run('2026-12-04T00:10:00Z')).matches, 1)
+  assert.equal(messages.length, 2)
+  assert.match(messages[1], /https:\/\/example\.test\/quatro/)
+  assert.doesNotMatch(messages[1], /https:\/\/example\.test\/(um|tres)/)
+  assert.deepEqual(nightAt(new Date('2026-12-04T00:12:15.100Z')), {
+    active: true, day: '2026-12-03', start: '2026-12-04T00:00:00.000Z',
+  })
+  assert.equal(nightAt(new Date('2026-12-04T01:00:00Z')).active, false)
+})
+
+test('a API limita buscas, valida filtros e impede que outra conta remova um alerta', async t => {
+  const f = await fixture(t)
+  const otherAccount = await f.create('outra')
+  const server = await f.serve()
+  if (!server.listening) await once(server, 'listening')
+  const base = `http://127.0.0.1:${server.address().port}/api/`
+  const request = (path, method = 'GET', cookie = '', body) => fetch(base + path, {
+    method, headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  })
+  async function login(name, accountPassword = password) {
+    const response = await request('session', 'POST', '', { login: name + '@example.test', password: accountPassword })
+    assert.equal(response.status, 200)
+    return response.headers.get('Set-Cookie').split(';')[0]
+  }
+  const matheus = await login('matheus')
+  const other = await login('outra', otherAccount.password)
+  assert.equal((await request('alerts')).status, 401)
+  assert.equal((await request('admin/nightly', 'GET', other)).status, 403)
+  assert.deepEqual((await (await request('admin/nightly?day=2026-12-01', 'GET', matheus)).json()).events, [])
+  assert.equal((await request('alerts', 'POST', matheus, { query: 'energia OU' })).status, 400)
+  assert.equal((await request('alerts', 'POST', matheus, { query: 'energia', sourceId: 'fora' })).status, 400)
+  const responses = await Promise.all(Array.from({ length: 11 }, (_, id) => request('alerts', 'POST', matheus, { query: 'energia ' + id })))
+  assert.equal(responses.filter(response => response.status === 200).length, 10)
+  assert.equal(responses.filter(response => response.status === 409).length, 1)
+  const { alerts, emailEnabled } = await (await request('alerts', 'GET', matheus)).json()
+  assert.equal(emailEnabled, false)
+  assert.equal((await request('alerts', 'POST', matheus, { query: alerts[0].query })).status, 200)
+  await request('alerts/' + alerts[0].id, 'DELETE', other)
+  assert.deepEqual((await (await request('alerts', 'GET', matheus)).json()).alerts, alerts)
+  assert.deepEqual((await (await request('alerts', 'GET', other)).json()).alerts, [])
+  await request('alerts/' + alerts[0].id, 'DELETE', matheus)
+  assert.equal((await (await request('alerts', 'GET', matheus)).json()).alerts.length, 9)
+})

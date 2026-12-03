@@ -236,7 +236,13 @@ export function createStore({
     }
   }
 
-  return { read, sync, catalog, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
+  async function syncTimes() {
+    if (cloud) return cloud.syncTimes()
+    const snapshot = await read()
+    return Object.fromEntries(Object.values(snapshot?.sources ?? {}).map(source => [source.id, source.syncedAt]))
+  }
+
+  return { read, sync, syncTimes, collectorIds, catalog, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
     file: cloud ? 'Turso' : file,
     importSnapshot: cloud && (snapshot => cloud.write(Object.values(readSnapshot(snapshot).sources))),
     ready: cloud?.ready,
