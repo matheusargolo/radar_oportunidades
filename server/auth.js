@@ -75,9 +75,13 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
       }
       await db.batch(alertSchema)
       await db.batch(analysisSchema)
+      await db.run('CREATE TABLE IF NOT EXISTS request_limits (bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at INTEGER NOT NULL)')
       const alertMailColumns = await db.all('PRAGMA table_info(radar_alert_mail)')
       if (!alertMailColumns.some(column => column.name === 'html')) {
         await db.run('ALTER TABLE radar_alert_mail ADD COLUMN html TEXT')
+      }
+      if (!alertMailColumns.some(column => column.name === 'batch_id')) {
+        await db.run('ALTER TABLE radar_alert_mail ADD COLUMN batch_id TEXT')
       }
     })
   } catch (error) {
@@ -172,11 +176,13 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
   }
 
   async function issueReset(email) {
-    const row = await db.get('SELECT id, login FROM users WHERE login = ? AND disabled = 0 AND approved = 1', normalize(email))
-    if (!row) return null
-    const token = randomBytes(32).toString('hex')
-    await db.run('INSERT INTO resets VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at', digest(token), row.id, Date.now() + resetMs)
-    return { email: row.login, token }
+    return db.transaction(async tx => {
+      const row = await tx.get('SELECT id, login FROM users WHERE login = ? AND disabled = 0 AND approved = 1', normalize(email))
+      if (!row) return null
+      const token = randomBytes(32).toString('hex')
+      await tx.run('INSERT INTO resets VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET token_hash = excluded.token_hash, expires_at = excluded.expires_at', digest(token), row.id, Date.now() + resetMs)
+      return { email: row.login, token }
+    })
   }
 
   async function resetPassword(token, password) {
@@ -193,6 +199,22 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
       await db.run('DELETE FROM api_tokens WHERE user_id = ?', reset.user_id)
       await db.run('DELETE FROM email_changes WHERE user_id = ?', reset.user_id)
       return true
+    })
+  }
+
+  async function limitRequest(action, address, account, limit) {
+    const now = Date.now()
+    const expires = now + 5 * 60_000
+    const key = digest([action, address, normalize(account).slice(0, 254)].join('\n'))
+    const network = digest([action, address].join('\n'))
+    return db.transaction(async tx => {
+      await tx.run('DELETE FROM request_limits WHERE expires_at<=?', now)
+      for (const [bucket, cap] of [[key, limit], [network, limit * 5]]) {
+        const row = await tx.get(`INSERT INTO request_limits VALUES (?, 1, ?)
+          ON CONFLICT(bucket) DO UPDATE SET attempts=attempts+1 RETURNING attempts, expires_at`, bucket, expires)
+        if (row.attempts > cap) return Math.max(1, Math.ceil((row.expires_at - now) / 1000))
+      }
+      return 0
     })
   }
 
@@ -296,7 +318,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
     createResearcher: (email, name) => createAccount(email, name, 'researcher', newPassword()),
     register: (email, name, password) => createAccount(email, name, 'pending', password),
     invite, listInvitations, cancelInvitation, acceptInvitation, setName, issueEmailChange, confirmEmail,
-    login, user, logout, setSources, changePassword, issueReset, resetPassword, listUsers, changeAccess,
+    login, user, logout, setSources, changePassword, issueReset, resetPassword, listUsers, changeAccess, limitRequest,
     apiUser, apiTokenStatus, rotateApiToken, revokeApiToken,
     close: () => db.close(),
   }

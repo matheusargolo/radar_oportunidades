@@ -8,7 +8,6 @@ export const aggregators = new Set(['atlas', 'fomenta', 'capitaai', 'firjan'])
 
 export function identitySignals(collectorId, item, facts) {
   const url = new URL(item.url)
-  url.hash = ''
   for (const key of [...url.searchParams.keys()]) {
     if (/^(utm_|fbclid$|gclid$)/i.test(key)) url.searchParams.delete(key)
   }
@@ -19,7 +18,7 @@ export function identitySignals(collectorId, item, facts) {
   )
   const signals = []
   if (specific && (!aggregators.has(collectorId) || !/(fomentabr\.org|trasatti\.github\.io|capitaai\.|firjan\.com\.br)/i.test(url.hostname))) {
-    signals.push('url:' + url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '') + url.search)
+    signals.push('url:' + url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '') + url.search + url.hash)
   }
   if (facts.officialIdentifier) signals.push('official:' + facts.officialIdentifier)
   return signals
@@ -68,12 +67,20 @@ export function updateIdentity(previous, sources) {
       bySignal.get(signal).add(id)
     }
   }
-  Object.values(identity.entries).forEach(index)
+  function sigitecRecord(collector, externalId) {
+    const match = collector === 'petrobras' && /^opportunity(?:sigitec)?\/(\d+)$/.exec(externalId)
+    return match ? 'sigitec:' + match[1] : null
+  }
+  for (const [key, entry] of Object.entries(identity.entries)) {
+    const sigitec = sigitecRecord(...JSON.parse(key))
+    index(sigitec ? { ...entry, signals: [...entry.signals, sigitec] } : entry)
+  }
   for (const source of sources) {
     for (const item of source.items) {
       const key = originKey(source.id, item.id)
       const prior = identity.entries[key]
-      const signals = [...new Set([...(prior?.signals ?? []), ...identitySignals(source.id, item, source.translation[item.id])])]
+      const sigitec = sigitecRecord(source.id, item.id)
+      const signals = [...identitySignals(source.id, item, source.translation[item.id]), ...(sigitec ? [sigitec] : [])]
       const matches = [...new Set(signals.flatMap(signal => [...(bySignal.get(signal) ?? [])])
         .map(id => resolveIdentity(identity, id)))]
       const existing = prior && resolveIdentity(identity, prior.id)

@@ -23,13 +23,16 @@ async function search(fetch, page) {
   return payload
 }
 
-export default { id: 'horizon', name: 'Horizon Europe', url, async collect({ fetch }) {
+export default { id: 'horizon', name: 'Horizon Europe', url, coverage: 'Tópicos do programa Horizon Europe com abertura prevista ou vigente. Até 10 páginas.', async collect({ fetch }) {
   const first = await search(fetch, 1)
   const rows = first.results
   const last = Math.min(10, Math.ceil(first.totalResults / pageSize))
   for (let page = 2; page <= last; page += 3) {
     const group = await Promise.all(Array.from({ length: Math.min(3, last - page + 1) }, (_, index) => search(fetch, page + index)))
-    for (const reply of group) rows.push(...reply.results)
+    for (const reply of group) {
+      if (!reply.results.length) throw new Error('Uma página esperada do Horizon não foi entregue.')
+      rows.push(...reply.results)
+    }
   }
   return result(rows.map(row => {
     const meta = row.metadata || {}

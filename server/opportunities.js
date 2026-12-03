@@ -27,6 +27,11 @@ function compare(value, now) {
   return Math.sign(brasiliaDate.format(now).localeCompare(value))
 }
 
+export function compareDeadlines(left, right) {
+  return (deadlineDay(left) || '9999-12-31').localeCompare(deadlineDay(right) || '9999-12-31') ||
+    (exactTime.test(left) && exactTime.test(right) ? Date.parse(left) - Date.parse(right) : 0)
+}
+
 export function opportunityState(item, now = new Date()) {
   const { publishedStatus, participation, timeline = [] } = item
   if (!participation) return { status: acceptsProposal(item, now) ? 'open' : 'unknown', deadline: item.deadline || null }
@@ -36,9 +41,9 @@ export function opportunityState(item, now = new Date()) {
   const active = entries.filter(step => (!step.start || compare(step.start, now) >= 0) &&
     (!step.end || compare(step.end, now) <= 0))
   const firstDeadline = steps => steps.map(step => step.end).filter(Boolean)
-    .sort((a, b) => deadlineDay(a).localeCompare(deadlineDay(b)) || Date.parse(a) - Date.parse(b))[0] ?? null
+    .sort(compareDeadlines)[0] ?? null
   const canInferOpening = Boolean(item.scheduleSource) || active.some(step => step.start)
-  if (active.length && publishedStatus !== 'closed' && (canInferOpening || publishedStatus === 'open')) {
+  if (active.length && !['closed', 'upcoming'].includes(publishedStatus) && (canInferOpening || publishedStatus === 'open')) {
     return { status: 'open', deadline: firstDeadline(active) }
   }
   const upcoming = entries.filter(step => step.start && compare(step.start, now) < 0)
@@ -47,7 +52,7 @@ export function opportunityState(item, now = new Date()) {
   if (timeline.some(step => step.requires?.length && step.end && compare(step.end, now) <= 0)) {
     return { status: 'inProgress', deadline: null }
   }
-  if (publishedStatus === 'upcoming' && !entries.length) return { status: 'upcoming', deadline: null }
+  if (publishedStatus === 'upcoming') return { status: 'upcoming', deadline: firstDeadline(entries) }
   return { status: publishedStatus === 'closed' || entries.some(step => step.end && compare(step.end, now) > 0)
     ? 'closed' : 'unknown', deadline: firstDeadline(entries) }
 }

@@ -38,8 +38,6 @@ async function deliver(send, recipient, kind, response, json) {
 }
 
 export function authRoutes(auth, availableSourceIds, json, sendReset, publicSourceId) {
-  const attempts = new Map()
-  const windowMs = 5 * 60 * 1000
   const profileUser = user => user?.sourceIds
     ? { ...user, sourceIds: [...new Set(user.sourceIds.map(publicSourceId).filter(id => availableSourceIds.has(id)))] }
     : user
@@ -52,23 +50,17 @@ export function authRoutes(auth, availableSourceIds, json, sendReset, publicSour
       return true
     }
     if (method === 'POST' && path === '/api/session') {
-      const now = Date.now()
-      for (const [key, entry] of attempts) if (entry.until <= now) attempts.delete(key)
-      const address = 'login:' + request.socket.remoteAddress
-      const attempt = attempts.get(address) || { count: 0, until: now + windowMs }
-      if (attempt.count >= 12) {
-        response.setHeader('Retry-After', String(Math.ceil((attempt.until - now) / 1000)))
+      const { login, password } = await readBody(request)
+      const wait = await auth.limitRequest('login', request.socket.remoteAddress, login, 12)
+      if (wait) {
+        response.setHeader('Retry-After', String(wait))
         json(response, 429, { error: 'Muitas tentativas. Aguarde alguns minutos.' })
         return true
       }
-      const { login, password } = await readBody(request)
-      attempt.count++
-      attempts.set(address, attempt)
       const session = await auth.login(login, password)
       if (session?.pending) {
         json(response, 403, { error: 'Seu cadastro aguarda aprovação de um administrador.' })
       } else if (session) {
-        attempts.delete(address)
         await auth.logout(token)
         response.setHeader('Set-Cookie', sessionCookie(session.token))
         json(response, 200, { user: profileUser(session.user) })
@@ -85,17 +77,13 @@ export function authRoutes(auth, availableSourceIds, json, sendReset, publicSour
     }
     if (method === 'POST' && path === '/api/recovery') {
       const { email } = await readBody(request)
-      const key = 'recovery:' + request.socket.remoteAddress
-      const now = Date.now()
-      for (const [id, entry] of attempts) if (entry.until <= now) attempts.delete(id)
-      const attempt = attempts.get(key) || { count: 0, until: now + windowMs }
-      if (attempt.count >= 6) {
+      const wait = sendReset && await auth.limitRequest('recovery', request.socket.remoteAddress, email, 6)
+      if (wait) {
+        response.setHeader('Retry-After', String(wait))
         json(response, 429, { error: 'Muitos pedidos. Aguarde alguns minutos.' })
       } else if (!sendReset) {
         json(response, 503, { error: 'A recuperação por e-mail ainda não está configurada nesta instalação.' })
       } else {
-        attempt.count++
-        attempts.set(key, attempt)
         const reset = await auth.issueReset(email)
         if (reset) void sendReset(reset).catch(() => console.error('Falha no envio do e-mail de recuperação.'))
         json(response, 202, { ok: true })
@@ -110,15 +98,11 @@ export function authRoutes(auth, availableSourceIds, json, sendReset, publicSour
     }
     if (method === 'POST' && path === '/api/registration') {
       const { email, name, password } = await readBody(request)
-      const now = Date.now()
-      for (const [id, entry] of attempts) if (entry.until <= now) attempts.delete(id)
-      const key = 'registration:' + request.socket.remoteAddress
-      const attempt = attempts.get(key) || { count: 0, until: now + windowMs }
-      if (attempt.count >= 6) {
+      const wait = await auth.limitRequest('registration', request.socket.remoteAddress, email, 6)
+      if (wait) {
+        response.setHeader('Retry-After', String(wait))
         json(response, 429, { error: 'Muitos cadastros. Aguarde alguns minutos.' })
       } else {
-        attempt.count++
-        attempts.set(key, attempt)
         const result = await auth.register(email, name, password)
         if (result.code === 400) json(response, 400, { error: result.error })
         else json(response, 202, { ok: true })

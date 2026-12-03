@@ -1,4 +1,4 @@
-import { acceptsProposal, deadlineDay, opportunityState, opportunityStatus } from './opportunities.js'
+import { acceptsProposal, compareDeadlines, deadlineDay, opportunityState, opportunityStatus } from './opportunities.js'
 
 export const maxQueryLength = 300
 
@@ -111,10 +111,11 @@ export function searchPanel(index, { query, sourceId, openOnly }, now = new Date
     if (openOnly && !open) return []
     const canonical = entry.item.participation
     const statusText = canonical ? opportunityStatus(entry.item, now) : entry.item.statusLabel
-    const score = query(canonical ? { ...entry.document, status: normalize(statusText + ' ' + entry.item.statusLabel) } : entry.document)
+    const score = query(canonical ? { ...entry.document, status: normalize(statusText) } : entry.document)
     const deadline = canonical ? opportunityState(entry.item, now).deadline : entry.item.deadline
     return score === miss ? [] : [{ ...entry, score, open, statusText, deadline, day: deadlineDay(deadline) }]
   }).sort((a, b) => b.score - a.score || Number(b.open) - Number(a.open) ||
-    (a.day || '9999').localeCompare(b.day || '9999') || a.item.title.localeCompare(b.item.title, 'pt-BR') ||
+    (a.item.participation && b.item.participation ? compareDeadlines(a.deadline, b.deadline) :
+      (a.day || '9999').localeCompare(b.day || '9999')) || a.item.title.localeCompare(b.item.title, 'pt-BR') ||
     a.item.sourceId.localeCompare(b.item.sourceId) || a.item.id.localeCompare(b.item.id))
 }

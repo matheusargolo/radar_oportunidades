@@ -130,9 +130,10 @@ export function createStore({
   function collect(source) {
     if (!activeCollections.has(source.id)) {
       const pending = Promise.resolve().then(async () => {
-        const { items, records } = await source.collect({ fetch: fetchList })
+        const { items, records, diagnostics } = await source.collect({ fetch: fetchList })
         validateItems(items)
-        const capture = { ...sourceInfo(source), syncedAt: now().toISOString(), captureId: randomUUID(), items, records }
+        const capture = { ...sourceInfo(source), syncedAt: now().toISOString(), captureId: randomUUID(), items, records,
+          ...(diagnostics && { diagnostics }) }
         if (cloud) await cloud.stage(capture)
         else {
           await mkdir(folder, { recursive: true })
@@ -199,6 +200,8 @@ export function createStore({
     const ids = collectorIds([id])
     if (ids.length === 1) {
       return { ...source, items: saved?.items ?? [], syncedAt: saved?.syncedAt ?? null,
+        ...(byId.get(id).coverage && { coverage: byId.get(id).coverage }),
+        ...(saved?.diagnostics && { diagnostics: saved.diagnostics }),
         ...(byId.get(id).loadDetails && { canLoadDetails: true }) }
     }
     const portals = ids.map(portalId => {

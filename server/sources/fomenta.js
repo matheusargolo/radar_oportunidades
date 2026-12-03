@@ -10,6 +10,7 @@ export default { id: 'fomenta', name: 'FomentaBR', url, async collect({ fetch })
     const closed = ['expired', 'cancelled', 'closed'].includes(row.status)
     return { id: String(row.id), title: row.title, url: link(row.source_url, url) || new URL('/call/' + row.id, url).href,
       deadline, objective: row.description_summary, submissionsOpen: !closed && withinWindow(deadline),
+      ...(closed && { statusLabel: row.status === 'cancelled' ? 'Cancelada' : 'Encerrada' }),
       funding: [['maximum', row.max_funding_value], ['total', row.total_funding_value]]
         .filter(([, amount]) => Number.isFinite(amount)).map(([type, amount]) => ({ type, amount, currency: row.currency || 'BRL' })),
       details: { Agência: row.agency?.name, Financiamento: amount ? `${row.currency || 'BRL'} ${values.format(amount)}` : undefined,

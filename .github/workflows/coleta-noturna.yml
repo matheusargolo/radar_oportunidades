@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: '3 21 * * *'
       timezone: America/Sao_Paulo
+    - cron: '12 22 * * *'
+      timezone: America/Sao_Paulo
   workflow_dispatch:
 
 permissions: {}
@@ -18,12 +20,17 @@ jobs:
     steps:
       - name: Acordar o Render e verificar a saúde
         shell: bash
+        env:
+          RADAR_CRON: ${{ github.event.schedule }}
         run: |
           set -uo pipefail
           base=https://radaroportunidades.onrender.com
           export TZ=America/Sao_Paulo
           day=$(date +%F)
           deadline=$(date -d "$day 21:59:40" +%s)
+          if [ "$RADAR_CRON" = '12 22 * * *' ]; then
+            deadline=$(date -d "$day 22:59:40" +%s)
+          fi
           mkdir -p logs/radar
           while true; do
             session=false
@@ -31,7 +38,7 @@ jobs:
               session=true
             fi
             health=$(curl --silent --show-error --fail --max-time 20 "$base/health/nightly" |
-              jq -ce --arg day "$day" 'select(.day == $day) | {day,status,collection,email}') || health=null
+              jq -ce --arg day "$day" 'select(.day == $day) | {day,lastCompletedNight,status,collection,email}') || health=null
             jq -cn --arg at "$(date -Is)" --argjson session "$session" --argjson health "$health" \
               '{at:$at,session:$session,health:$health}' | tee -a logs/radar/health.jsonl
 

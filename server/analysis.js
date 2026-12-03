@@ -1,9 +1,14 @@
 import { compilePanelQuery, maxQueryLength } from './opportunity-search.js'
 import { resolveIdentity } from './opportunity-identity.js'
+import { alertIdentity } from './opportunity-catalog.js'
+import { opportunityState } from './opportunities.js'
 
 export const analysisTables = {
   radar_analysis_areas: ['user_id', 'query'],
   radar_analysis_reviews: ['user_id', 'opportunity_id', 'decision', 'effort', 'updated_at'],
+  radar_analysis_notes: ['user_id', 'opportunity_id', 'note'],
+  radar_analysis_monitors: ['user_id', 'opportunity_id', 'checkpoint'],
+  radar_analysis_queries: ['user_id', 'query', 'updated_at'],
 }
 
 export const analysisSchema = [
@@ -15,6 +20,18 @@ export const analysisSchema = [
     opportunity_id TEXT NOT NULL, decision TEXT NOT NULL, effort TEXT NOT NULL, updated_at INTEGER NOT NULL,
     PRIMARY KEY (user_id, opportunity_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS radar_analysis_notes (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    opportunity_id TEXT NOT NULL, note TEXT NOT NULL, PRIMARY KEY (user_id, opportunity_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS radar_analysis_monitors (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    opportunity_id TEXT NOT NULL, checkpoint TEXT NOT NULL, PRIMARY KEY (user_id, opportunity_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS radar_analysis_queries (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    query TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY (user_id, query)
+  )`,
 ]
 
 const decisions = new Set(['review', 'prioritize', 'watch', 'dismiss'])
@@ -25,52 +42,95 @@ function invalid(message) {
 }
 
 export function analysisRepository(db) {
-  async function read(userId, identity, visible) {
-    const [area, rows] = await Promise.all([
+  async function read(userId, identity, visible, portfolio = false) {
+    const [area, rows, notes, monitors, queries] = await Promise.all([
       db.get('SELECT query FROM radar_analysis_areas WHERE user_id=?', userId),
       db.all(`SELECT opportunity_id, decision, effort FROM radar_analysis_reviews WHERE user_id=?
         ORDER BY updated_at, opportunity_id`, userId),
+      portfolio ? db.all('SELECT opportunity_id, note FROM radar_analysis_notes WHERE user_id=?', userId) : [],
+      portfolio ? db.all('SELECT opportunity_id, checkpoint FROM radar_analysis_monitors WHERE user_id=?', userId) : [],
+      db.all('SELECT query FROM radar_analysis_queries WHERE user_id=? ORDER BY updated_at DESC, query', userId),
     ])
+    const byId = Object.fromEntries(notes.map(row => [resolveIdentity(identity, row.opportunity_id), row.note]))
     const reviews = Object.fromEntries(rows.flatMap(row => {
       const id = resolveIdentity(identity, row.opportunity_id)
-      return visible.has(id) ? [[id, { decision: row.decision, effort: row.effort }]] : []
+      return portfolio || visible.has(id) ? [[id, { decision: row.decision, effort: row.effort,
+        ...(byId[id] && { note: byId[id] }) }]] : []
     }))
-    return { query: area?.query ?? '', reviews }
+    if (portfolio) {
+      const tracked = Object.entries(reviews).filter(([, review]) => ['prioritize', 'watch'].includes(review.decision))
+      return { query: area?.query ?? '', reviews: Object.fromEntries(tracked),
+        monitors: Object.fromEntries(monitors.flatMap(row => {
+          const id = resolveIdentity(identity, row.opportunity_id)
+          return visible.has(id) ? [[id, JSON.parse(row.checkpoint)]] : []
+        })),
+        unavailable: tracked.filter(([id]) => !visible.has(id)).map(([id, review]) => ({ id, ...review })) }
+    }
+    return { query: area?.query ?? '', reviews, queries: [...new Set([area?.query, ...queries.map(row => row.query)].filter(Boolean))] }
   }
 
   async function saveArea(userId, query) {
     if (typeof query !== 'string' || query.length > maxQueryLength) throw invalid('Confira a busca da sua área.')
     query = query.trim()
     try { compilePanelQuery(query) } catch (error) { throw invalid(error.message) }
-    await db.run(`INSERT INTO radar_analysis_areas VALUES (?, ?)
-      ON CONFLICT(user_id) DO UPDATE SET query=excluded.query`, userId, query)
-    return { query }
+    return db.transaction(async tx => {
+      await tx.run(`INSERT INTO radar_analysis_areas VALUES (?, ?)
+        ON CONFLICT(user_id) DO UPDATE SET query=excluded.query`, userId, query)
+      if (query) await tx.run(`INSERT INTO radar_analysis_queries VALUES (?, ?, ?)
+        ON CONFLICT(user_id, query) DO UPDATE SET updated_at=excluded.updated_at`, userId, query, Date.now())
+      await tx.run(`DELETE FROM radar_analysis_queries WHERE user_id=? AND query IN (
+        SELECT query FROM radar_analysis_queries WHERE user_id=? ORDER BY updated_at DESC, query LIMIT -1 OFFSET 8)`, userId, userId)
+      const rows = await tx.all('SELECT query FROM radar_analysis_queries WHERE user_id=? ORDER BY updated_at DESC, query', userId)
+      return { query, queries: rows.map(row => row.query) }
+    })
   }
 
   async function saveReview(userId, id, aliases, body) {
-    const { decision, effort } = body ?? {}
-    if ((decision === undefined && effort === undefined) ||
+    const { decision, effort, note } = body ?? {}
+    if ((decision === undefined && effort === undefined && note === undefined) ||
       (decision !== undefined && !decisions.has(decision)) ||
-      (effort !== undefined && !efforts.has(effort))) throw invalid('Confira a decisão e o esforço.')
+      (effort !== undefined && !efforts.has(effort)) ||
+      (note !== undefined && (typeof note !== 'string' || note.length > 500))) throw invalid('Confira a decisão, o esforço e a próxima ação.')
     return db.transaction(async tx => {
       const saved = await tx.get(`SELECT decision, effort FROM radar_analysis_reviews WHERE user_id=?
         AND opportunity_id IN (SELECT value FROM json_each(?)) ORDER BY updated_at DESC, opportunity_id DESC LIMIT 1`,
       userId, JSON.stringify([id, ...aliases]))
-      const review = { decision: decision ?? saved?.decision ?? 'review', effort: effort ?? saved?.effort ?? 'unset' }
+      const previousNote = await tx.get(`SELECT note FROM radar_analysis_notes WHERE user_id=?
+        AND opportunity_id IN (SELECT value FROM json_each(?)) ORDER BY opportunity_id=? DESC LIMIT 1`,
+      userId, JSON.stringify([id, ...aliases]), id)
+      const text = note?.trim() ?? previousNote?.note ?? ''
+      const review = { decision: decision ?? saved?.decision ?? 'review', effort: effort ?? saved?.effort ?? 'unset',
+        ...(text && { note: text }) }
+      await tx.run('DELETE FROM radar_analysis_notes WHERE user_id=? AND opportunity_id IN (SELECT value FROM json_each(?))',
+        userId, JSON.stringify([id, ...aliases]))
       await tx.run(`DELETE FROM radar_analysis_reviews WHERE user_id=? AND opportunity_id IN (SELECT value FROM json_each(?))`,
         userId, JSON.stringify(aliases))
-      if (review.decision === 'review' && review.effort === 'unset') {
+      if (text) await tx.run('INSERT INTO radar_analysis_notes VALUES (?, ?, ?)', userId, id, text)
+      if (review.decision === 'review' && review.effort === 'unset' && !text) {
         await tx.run('DELETE FROM radar_analysis_reviews WHERE user_id=? AND opportunity_id=?', userId, id)
       } else {
         await tx.run(`INSERT INTO radar_analysis_reviews VALUES (?, ?, ?, ?, ?)
           ON CONFLICT(user_id, opportunity_id) DO UPDATE SET decision=excluded.decision, effort=excluded.effort, updated_at=excluded.updated_at`,
         userId, id, review.decision, review.effort, Date.now())
       }
+      if (!['prioritize', 'watch'].includes(review.decision)) {
+        await tx.run('DELETE FROM radar_analysis_monitors WHERE user_id=? AND opportunity_id IN (SELECT value FROM json_each(?))',
+          userId, JSON.stringify([id, ...aliases]))
+      }
       return review
     })
   }
 
-  return { read, saveArea, saveReview }
+  async function setMonitor(userId, id, aliases, checkpoint) {
+    return db.transaction(async tx => {
+      await tx.run('DELETE FROM radar_analysis_monitors WHERE user_id=? AND opportunity_id IN (SELECT value FROM json_each(?))',
+        userId, JSON.stringify([id, ...aliases]))
+      if (checkpoint) await tx.run('INSERT INTO radar_analysis_monitors VALUES (?, ?, ?)', userId, id, JSON.stringify(checkpoint))
+      return { checkpoint }
+    })
+  }
+
+  return { read, saveArea, saveReview, setMonitor }
 }
 
 export async function analysisRoute({ path, request, response, url, user, store, auth, chosen, json, readBody }) {
@@ -81,12 +141,27 @@ export async function analysisRoute({ path, request, response, url, user, store,
   const source = url.searchParams.get('source')
   if (source && !chosen.has(source)) return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
   const ids = source ? [source] : [...chosen]
+  const started = performance.now()
   const snapshot = await store.read(ids)
   const identity = snapshot?.opportunityIdentity
   const catalog = store.opportunities(snapshot, ids)
+  response.setHeader('Server-Timing', 'catalog;dur=' + (performance.now() - started).toFixed(1))
   const visible = new Set(catalog.items.map(item => item.id))
   if (request.method === 'GET' && path === '/api/analysis') {
-    return json(response, 200, { catalog, ...await auth.analysis.read(user.id, identity, visible) })
+    const portfolio = url.searchParams.get('portfolio') === '1'
+    const batchId = url.searchParams.get('batch')
+    if (batchId) {
+      const batch = await auth.alerts.batch(user.id, batchId)
+      if (!batch) return json(response, 404, { error: 'Este alerta não está disponível.' })
+      const aliases = alertIdentity(snapshot)
+      const notified = new Set(JSON.parse(batch.opportunity_keys).map(key => aliases[key] ?? key))
+      catalog.items = catalog.items.filter(item => notified.has(item.id))
+      return json(response, 200, { catalog, batch: { day: batch.day, total: notified.size },
+        ...await auth.analysis.read(user.id, identity, new Set(catalog.items.map(item => item.id))) })
+    }
+    const analysis = await auth.analysis.read(user.id, identity, visible, portfolio)
+    if (portfolio) catalog.items = catalog.items.filter(item => Boolean(analysis.reviews[item.id]))
+    return json(response, 200, { catalog, ...analysis })
   }
   const match = path.match(/^\/api\/analysis\/reviews\/(opp-[a-f0-9]{32})$/)
   if (request.method === 'PATCH' && match) {
@@ -94,6 +169,22 @@ export async function analysisRoute({ path, request, response, url, user, store,
     if (!visible.has(id)) return json(response, 404, { error: 'Oportunidade fora do catálogo das suas fontes.' })
     const aliases = Object.keys(identity?.redirects ?? {}).filter(key => resolveIdentity(identity, key) === id)
     return json(response, 200, await auth.analysis.saveReview(user.id, id, aliases, await readBody(request)))
+  }
+  if (request.method === 'DELETE' && match) {
+    const id = resolveIdentity(identity, match[1])
+    const aliases = Object.keys(identity?.redirects ?? {}).filter(key => resolveIdentity(identity, key) === id)
+    return json(response, 200, await auth.analysis.saveReview(user.id, id, aliases, { decision: 'review', effort: 'unset', note: '' }))
+  }
+  const monitor = path.match(/^\/api\/analysis\/monitors\/(opp-[a-f0-9]{32})$/)
+  if (request.method === 'PUT' && monitor) {
+    const id = resolveIdentity(identity, monitor[1])
+    const item = catalog.items.find(item => item.id === id)
+    if (!item) return json(response, 404, { error: 'Oportunidade fora do catálogo das suas fontes.' })
+    const body = await readBody(request)
+    if (typeof body.enabled !== 'boolean') throw invalid('Informe se quer acompanhar alterações.')
+    const aliases = Object.keys(identity?.redirects ?? {}).filter(key => resolveIdentity(identity, key) === id)
+    return json(response, 200, await auth.analysis.setMonitor(user.id, id, aliases,
+      body.enabled ? opportunityState(item) : null))
   }
   return json(response, 404, { error: 'Página não encontrada.' })
 }

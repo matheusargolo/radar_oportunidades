@@ -16,15 +16,16 @@ const alertTables = {
   radar_alert_coverage: ['alert_id', 'source_id'],
   radar_alert_seen: ['alert_id', 'opportunity_key'],
   radar_alert_mail: ['alert_id', 'day', 'source_ids', 'opportunity_keys', 'body', 'state', 'retry_at'],
+  radar_alert_batches: ['id', 'user_id', 'day', 'opportunity_keys', 'state'],
 }
 
 async function importAccountData(local, tx) {
   const tables = new Set(local.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name))
   for (const [table, baseColumns] of Object.entries({ ...alertTables, ...analysisTables })) {
     if (!tables.has(table)) continue
-    const hasHtml = table === 'radar_alert_mail' &&
-      local.prepare('PRAGMA table_info(radar_alert_mail)').all().some(column => column.name === 'html')
-    const columns = hasHtml ? [...baseColumns, 'html'] : baseColumns
+    const optional = table === 'radar_alert_mail'
+      ? local.prepare('PRAGMA table_info(radar_alert_mail)').all().map(column => column.name).filter(name => ['html', 'batch_id'].includes(name)) : []
+    const columns = [...baseColumns, ...optional]
     const fields = columns.join(', ')
     const sql = `INSERT INTO ${table} (${fields}) VALUES (${columns.map(() => '?').join(', ')})`
     let batch = []
@@ -44,8 +45,6 @@ const destination = createStore({ remote })
 try {
   const snapshot = await origin.read()
   if (!snapshot) throw new Error('O catálogo local está ausente.')
-  await destination.importSnapshot(snapshot)
-
   if (mode !== '--catalog-only') {
     const local = new DatabaseSync(join(directory, 'accounts.sqlite'), { readOnly: true })
     try {
@@ -74,6 +73,7 @@ try {
       local.close()
     }
   }
+  await destination.importSnapshot(snapshot)
   console.log(Object.keys(snapshot.sources).length + ' fontes importadas.')
 } finally {
   destination.close()

@@ -61,12 +61,17 @@ export function opportunity(fields) {
 
 export function result(entries, { allowEmpty = false } = {}) {
   const records = entries.filter(entry => entry?.url && clean(entry.title))
-  const items = [...new Map(records.map(entry => {
+  const byId = new Map()
+  for (const entry of records) {
     const item = opportunity(entry)
-    return [item.id, item]
-  })).values()]
+    const previous = byId.get(item.id)
+    if (previous && previous.url !== item.url) throw new Error('A listagem repetiu um identificador com endereços incompatíveis.')
+    byId.set(item.id, item)
+  }
+  const items = [...byId.values()]
   if (!items.length && !allowEmpty) throw new Error('A listagem esperada não foi encontrada.')
-  return { items, records }
+  if (!items.length && entries.length) throw new Error('A listagem contém registros que não puderam ser lidos.')
+  return { items, records, diagnostics: { candidates: entries.length, discarded: entries.length - records.length, repeated: records.length - items.length } }
 }
 
 export function documentLinks($, nodes, base) {

@@ -78,7 +78,7 @@ A busca dá mais peso a termos que aparecem no título ou código. Entre oportun
 
 ## Análises
 
-Na página **Análises**, salve uma busca da sua área e compare as chamadas por prazo de entrada e condições de submissão. Filtre por fonte, situação, decisão ou esforço. O esforço é uma estimativa pessoal e a triagem fica salva na conta. Use o alerta da busca para acompanhar novas oportunidades por e-mail.
+Na página **Análises**, salve buscas das suas áreas e compare as chamadas por prazo de entrada e condições de submissão. A carteira **Acompanhadas** reúne as decisões Priorizar e Acompanhar mesmo quando você muda de busca. Registre a próxima ação e ative o acompanhamento de alterações para ver novos prazos ou situações na carteira. O esforço é uma estimativa pessoal, e a triagem fica salva na conta. Use o alerta da busca para receber novas oportunidades por e-mail.
 
 ## Alertas por e-mail
 
@@ -126,4 +126,5 @@ As próximas integrações e os links dos portais estão na [mapa de portais e p
 ```sh
 npm test
 npm run build
+npm run test:browser
 ```

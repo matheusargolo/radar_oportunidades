@@ -29,10 +29,12 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
   const View = sourceViews[id]
 
   useEffect(() => {
-    if (!entry || (entry.stale && !entry.loading && !entry.syncing)) {
-      request(id, { explore, readSaved: !entry, collectIfMissing: !entry && !updatingAll })
-    }
-  }, [id, entry, explore, request, updatingAll])
+    request(id, { explore, readSaved: true, collectIfMissing: !updatingAll })
+  }, [id, explore, request])
+
+  useEffect(() => {
+    if (entry?.stale && !entry.loading && !entry.syncing) request(id, { explore })
+  }, [id, entry, explore, request])
 
   function onSync() {
     request(id, { explore, sync: true })
@@ -83,7 +85,8 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
     return () => document.removeEventListener('pointerdown', closeOutside)
   }, [])
   const active = sources?.find(source => source.id === (selectedId === 'conexoes' ? 'petrobras' : selectedId))
-  const analysis = selectedId === 'analises'
+  const [section, analysisParams = ''] = selectedId.split('?')
+  const analysis = section === 'analises'
   const navigationSources = sources ? orderSources(sources) : []
 
   async function refreshAll() {
@@ -173,7 +176,8 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
       </p>}
       {sources?.length === 0 && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
       {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} />}
-      {sources?.length > 0 && analysis && <Analysis revision={panelRevision} sources={navigationSources} />}
+      {sources?.length > 0 && analysis && <Analysis key={analysisParams} batchId={new URLSearchParams(analysisParams).get('lote')}
+        revision={panelRevision} sources={navigationSources} />}
       {sources?.length > 0 && !active && !analysis && <Panel revision={panelRevision} />}
     </main>
   </>

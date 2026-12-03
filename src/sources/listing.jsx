@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { CircleAlert, Search } from 'lucide-react'
-import { acceptsProposal, opportunityState, deadlineDay } from '../../server/opportunities.js'
+import { acceptsProposal, compareDeadlines, opportunityState, opportunityStatus } from '../../server/opportunities.js'
 import { OpportunityResults } from './opportunity-results.jsx'
 import { SourceHeading } from './heading.jsx'
 
@@ -13,27 +13,30 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, onDe
   const [status, setStatus] = useState('')
   const [portalId, setPortalId] = useState('')
   const [limit, setLimit] = useState(24)
-  const statuses = useMemo(() => [...new Set(catalog.items.map(item => item.statusLabel))].sort((a,b) => a.localeCompare(b, 'pt-BR')), [catalog.items])
+  const statusOf = item => track ? opportunityStatus(item) : item.statusLabel
+  const statuses = [...new Set(catalog.items.map(statusOf))].sort((a,b) => a.localeCompare(b, 'pt-BR'))
+  const keywords = normalize(query).trim().split(/\s+/).filter(Boolean)
   const filtered = catalog.items.filter(item => {
     if (portalId && !item.origins?.some(origin => origin.collectorId === portalId)) return false
     const open = acceptsProposal(item)
-    const keywords = normalize(query).trim().split(/\s+/).filter(Boolean)
     const text = normalize([item.code, item.title, item.objective, ...Object.values(item.details ?? {})].flat().join(' '))
-    return (filter === 'all' || open === (filter === 'open')) && (!status || status === item.statusLabel) && keywords.every(keyword => text.includes(keyword))
+    return (filter === 'all' || open === (filter === 'open')) && (!status || status === statusOf(item)) && keywords.every(keyword => text.includes(keyword))
   })
   const visible = [...filtered].sort((a,b) => {
     if (!track) return 0
     const aOpen = acceptsProposal(a)
     const bOpen = acceptsProposal(b)
     if (aOpen !== bOpen) return aOpen ? -1 : 1
-    const aDay = deadlineDay(opportunityState(a).deadline)
-    const bDay = deadlineDay(opportunityState(b).deadline)
-    return aOpen ? (aDay || '9999').localeCompare(bDay || '9999') : bDay.localeCompare(aDay)
+    const aDeadline = opportunityState(a).deadline
+    const bDeadline = opportunityState(b).deadline
+    if (aOpen || !aDeadline || !bDeadline) return compareDeadlines(aDeadline, bDeadline)
+    return compareDeadlines(bDeadline, aDeadline)
   }).slice(0, limit)
   const openCount = track ? catalog.items.filter(item => acceptsProposal(item)).length : 0
 
   return <div className={'source-view source-' + variant}>
     <SourceHeading {...{ source, title, description, loading, syncing, onSync }} syncedAt={catalog.syncedAt} portals={catalog.portals} />
+    {catalog.coverage && <p className="panel-coverage">{catalog.coverage}</p>}
     {catalog.syncedAt && catalog.portals?.some(portal => !portal.syncedAt) &&
       <p className="notice">Sem cópia de {catalog.portals.filter(portal => !portal.syncedAt).map(portal => portal.name).join(', ')}.</p>}
     {error && <p role="alert" className="notice"><CircleAlert size={18} />{error}{catalog.syncedAt && ' Exibindo a última cópia local.'}</p>}

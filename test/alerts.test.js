@@ -123,7 +123,35 @@ test('envia o primeiro conjunto via SMTP e guarda o histórico quando fontes fal
   assert.deepEqual(nightAt(new Date('2026-12-04T00:12:15.100Z')), {
     active: true, day: '2026-12-03', start: '2026-12-04T00:00:00.000Z',
   })
-  assert.equal(nightAt(new Date('2026-12-04T01:00:00Z')).active, false)
+  assert.deepEqual(nightAt(new Date('2026-12-04T01:00:00Z')), {
+    active: true, day: '2026-12-03', start: '2026-12-04T00:00:00.000Z',
+  })
+  assert.equal(nightAt(new Date('2026-12-04T02:00:00Z')).active, false)
+})
+
+test('mantém aviso pendente de uma noite até a próxima entrega e registra o lote', async t => {
+  const f = await fixture(t)
+  const { id } = await f.auth.alerts.add(f.first, { query: 'inovação' }, saved => alertSources(f.store, saved))
+  await f.store.sync()
+  const firstNight = nightAt(f.time.now)
+  const options = { store: f.store, alerts: f.auth.alerts, alertId: id, now: f.time.now,
+    since: firstNight.start, day: firstNight.day, baseUrl: 'https://radar.example.test', log: quiet }
+  assert.equal((await evaluateAlerts(options)).matches, 3)
+  await f.restart()
+  assert.equal((await f.auth.alerts.due('2026-12-02', id)).length, 0)
+  const payloads = []
+  const delivered = await deliverAlerts({
+    alerts: f.auth.alerts, day: '2026-12-02', send: async message => payloads.push(message),
+    refresh: async mail => {
+      const keys = JSON.parse(mail.opportunity_keys)
+      return { keys, message: {} }
+    },
+  })
+  assert.equal(delivered, 1)
+  const batch = payloads[0].text.match(/lote=([\w-]+)/)[1]
+  assert.equal((await f.auth.alerts.batch(f.first, batch)).state, 'mail-accepted')
+  assert.equal(await f.auth.alerts.batch(f.first + 1, batch), undefined)
+  assert.deepEqual(await f.auth.alerts.pending('2026-12-02', Date.now()), [])
 })
 
 test('um alerta enviado com chave antiga reconhece a oportunidade republicada', async t => {

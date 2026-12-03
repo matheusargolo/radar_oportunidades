@@ -27,6 +27,10 @@ export const alertSchema = [
   `CREATE TABLE IF NOT EXISTS radar_alert_nights (
     day TEXT PRIMARY KEY, owner TEXT NOT NULL, lease_until INTEGER NOT NULL, done INTEGER NOT NULL DEFAULT 0
   )`,
+  `CREATE TABLE IF NOT EXISTS radar_alert_batches (
+    id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    day TEXT NOT NULL, opportunity_keys TEXT NOT NULL, state TEXT NOT NULL
+  )`,
   `CREATE TABLE IF NOT EXISTS radar_alert_health (
     id INTEGER PRIMARY KEY, day TEXT NOT NULL, at TEXT NOT NULL, event TEXT NOT NULL, detail TEXT NOT NULL
   )`,
@@ -71,17 +75,17 @@ export function alertRepository(db) {
   async function due(day, alertId = null) {
     return db.all(`SELECT a.*, u.source_ids FROM radar_alerts a JOIN users u ON u.id=a.user_id
       WHERE u.disabled=0 AND u.approved=1 AND (a.last_run IS NULL OR a.last_run < ?)
+        AND NOT EXISTS (SELECT 1 FROM radar_alert_mail m WHERE m.alert_id=a.id)
         AND (? IS NULL OR a.id=?) ORDER BY a.created_at, a.id`, day, alertId, alertId)
   }
 
-  async function stage(alert, day, sources, results, compose, aliases = []) {
+  async function stage(alert, day, sources, results, compose, aliases = [], complete = true) {
     return db.transaction(async tx => {
       const updated = await tx.run(`UPDATE radar_alerts SET last_run=? WHERE id=?
-        AND (last_run IS NULL OR last_run < ?) AND EXISTS (
+        AND (last_run IS NULL OR last_run < ?) AND NOT EXISTS (SELECT 1 FROM radar_alert_mail m WHERE m.alert_id=radar_alerts.id) AND EXISTS (
           SELECT 1 FROM users WHERE id=radar_alerts.user_id AND disabled=0 AND approved=1 AND source_ids IS ?
-        )`, day, alert.id, day, alert.source_ids)
+        )`, complete ? day : alert.last_run ?? null, alert.id, day, alert.source_ids)
       if (!updated.changes) return 0
-      await tx.run('DELETE FROM radar_alert_mail WHERE alert_id=?', alert.id)
       const covered = await tx.all('SELECT source_id FROM radar_alert_coverage WHERE alert_id=?', alert.id)
       const previous = new Set(covered.map(row => row.source_id))
       const added = [...sources].filter(id => !previous.has(id))
@@ -91,7 +95,7 @@ export function alertRepository(db) {
       if (previous.size && added.length) {
         // Discovering a source for the first time cannot establish when its existing items appeared.
         const baseline = [...results].filter(([, result]) =>
-          !(result.item?.sourceIds ?? [result.source.id]).some(id => previous.has(id))).map(([key]) => key)
+          !(result.coverageIds ?? result.item?.sourceIds ?? [result.source.id]).some(id => previous.has(id))).map(([key]) => key)
         if (baseline.length) {
           await tx.run(`INSERT OR IGNORE INTO radar_alert_seen SELECT ?, value FROM json_each(?)`,
             alert.id, JSON.stringify(baseline))
@@ -108,36 +112,74 @@ export function alertRepository(db) {
       JSON.stringify(aliases), alert.id, JSON.stringify([...results.keys()]), alert.id)
       if (!unseen.length) return 0
       const keys = unseen.map(row => row.key)
-      const { text, html } = compose(keys.map(key => results.get(key)))
-      await tx.run(`INSERT INTO radar_alert_mail (alert_id, day, source_ids, opportunity_keys, body, html)
-        VALUES (?, ?, ?, ?, ?, ?)`, alert.id, day, alert.source_ids, JSON.stringify(keys), text, html)
+      const batchId = randomUUID()
+      const { text, html } = compose(keys.map(key => results.get(key)), batchId)
+      await tx.run('INSERT INTO radar_alert_batches VALUES (?, ?, ?, ?, ?)',
+        batchId, alert.user_id, day, JSON.stringify(keys), 'pending')
+      await tx.run(`INSERT INTO radar_alert_mail (alert_id, day, source_ids, opportunity_keys, body, html, batch_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?)`, alert.id, day, alert.source_ids, JSON.stringify(keys), text, html, batchId)
       return keys.length
     })
   }
 
   const pending = async (day, now, alertId = null) => (await db.all(`SELECT alert_id FROM radar_alert_mail
-    WHERE day=? AND state='pending' AND retry_at<=? AND (? IS NULL OR alert_id=?)`,
+    WHERE day<=? AND state='pending' AND retry_at<=? AND (? IS NULL OR alert_id=?)
+    ORDER BY day, alert_id`,
   day, now, alertId, alertId)).map(row => row.alert_id)
 
   async function claim(id, day, now) {
     return db.transaction(async tx => {
-      const row = await tx.get(`SELECT m.body, m.html, m.opportunity_keys, u.login AS email FROM radar_alert_mail m
+      const row = await tx.get(`SELECT m.body, m.html, m.day, m.batch_id, m.opportunity_keys, u.login AS email,
+        u.source_ids, a.source_id, a.open_only, a.query
+        FROM radar_alert_mail m
         JOIN radar_alerts a ON a.id=m.alert_id JOIN users u ON u.id=a.user_id
-        WHERE m.alert_id=? AND m.day=? AND m.state='pending' AND m.retry_at<=?
+        WHERE m.alert_id=? AND m.day<=? AND m.state='pending' AND m.retry_at<=?
           AND u.approved=1 AND u.disabled=0 AND u.source_ids IS m.source_ids`, id, day, now)
       if (!row) return null
       await tx.run("UPDATE radar_alert_mail SET state='sending', retry_at=? WHERE alert_id=?", now, id)
+      if (row.batch_id) await tx.run("UPDATE radar_alert_batches SET state='sending' WHERE id=?", row.batch_id)
       await tx.run(`INSERT OR IGNORE INTO radar_alert_seen (alert_id, opportunity_key)
         SELECT ?, value FROM json_each(?)`, id, row.opportunity_keys)
       return row
     })
   }
 
+  async function trimClaim(id, day, keys) {
+    await db.transaction(async tx => {
+      const original = await tx.get("SELECT opportunity_keys, batch_id FROM radar_alert_mail WHERE alert_id=? AND day=? AND state='sending'", id, day)
+      if (!original) return
+      const kept = new Set(keys)
+      const removed = JSON.parse(original.opportunity_keys).filter(key => !kept.has(key))
+      await tx.run('DELETE FROM radar_alert_seen WHERE alert_id=? AND opportunity_key IN (SELECT value FROM json_each(?))',
+        id, JSON.stringify(removed))
+      await tx.run("UPDATE radar_alert_mail SET opportunity_keys=? WHERE alert_id=? AND day=? AND state='sending'",
+        JSON.stringify(keys), id, day)
+      if (original.batch_id) await tx.run('UPDATE radar_alert_batches SET opportunity_keys=? WHERE id=?', JSON.stringify(keys), original.batch_id)
+    })
+  }
+
+  async function cancelUnavailable(day) {
+    await db.transaction(async tx => {
+      await tx.run(`UPDATE radar_alert_batches SET state='mail-uncertain' WHERE id IN (
+        SELECT batch_id FROM radar_alert_mail WHERE day<? AND state='sending')`, day)
+      const interrupted = await tx.run("DELETE FROM radar_alert_mail WHERE day<? AND state='sending'", day)
+      if (interrupted.changes) await recordEvent(tx, day, 'mail-uncertain', { count: interrupted.changes })
+      const { changes } = await tx.run(`DELETE FROM radar_alert_mail WHERE state='pending' AND NOT EXISTS (
+        SELECT 1 FROM radar_alerts a JOIN users u ON u.id=a.user_id WHERE a.id=radar_alert_mail.alert_id
+          AND u.disabled=0 AND u.approved=1 AND u.source_ids IS radar_alert_mail.source_ids)`)
+      if (changes) await recordEvent(tx, day, 'mail-cancelled', { count: changes })
+      await tx.run(`UPDATE radar_alert_batches SET state='mail-cancelled' WHERE state IN ('pending','mail-retry','mail-rejected')
+        AND NOT EXISTS (SELECT 1 FROM radar_alert_mail WHERE batch_id=radar_alert_batches.id)`)
+    })
+  }
+
   const recordEvent = (tx, day, event, detail = {}) => tx.run(`INSERT INTO radar_alert_health (day, at, event, detail)
     VALUES (?, ?, ?, ?)`, day, new Date().toISOString(), event, JSON.stringify(detail))
 
-  async function finish(id, day, event, retryAt) {
+  async function finish(id, day, event, retryAt, eventDay = day) {
     await db.transaction(async tx => {
+      const batch = await tx.get("SELECT batch_id FROM radar_alert_mail WHERE alert_id=? AND day=? AND state='sending'", id, day)
+      if (batch?.batch_id) await tx.run('UPDATE radar_alert_batches SET state=? WHERE id=?', event, batch.batch_id)
       if (!retryAt) {
         await tx.run("DELETE FROM radar_alert_mail WHERE alert_id=? AND day=? AND state='sending'", id, day)
       } else {
@@ -148,7 +190,7 @@ export function alertRepository(db) {
             AND opportunity_key IN (SELECT value FROM json_each(?))`, id, row.opportunity_keys)
         }
       }
-      await recordEvent(tx, day, event)
+      await recordEvent(tx, eventDay, event)
     })
   }
 
@@ -163,19 +205,21 @@ export function alertRepository(db) {
 
   async function health(day, emailEnabled, detailed = false) {
     const night = await db.get('SELECT done FROM radar_alert_nights WHERE day=?', day)
+    const lastCompletedNight = (await db.get('SELECT MAX(day) AS day FROM radar_alert_nights WHERE done=1'))?.day ?? null
     const collection = await db.get(`SELECT detail FROM radar_alert_health
       WHERE day=? AND event='collection' ORDER BY id DESC LIMIT 1`, day)
     const cutoff = Date.now() - 2 * 60_000
     const mail = await db.get(`SELECT
       EXISTS (SELECT 1 FROM radar_alert_mail m JOIN radar_alerts a ON a.id=m.alert_id
-        JOIN users u ON u.id=a.user_id WHERE m.day=? AND u.approved=1 AND u.disabled=0
+        JOIN users u ON u.id=a.user_id WHERE m.day<=? AND u.approved=1 AND u.disabled=0
         AND u.source_ids IS m.source_ids AND (m.state='pending' OR m.retry_at>?)) AS pending,
-      (EXISTS (SELECT 1 FROM radar_alert_mail WHERE day=? AND state='sending' AND retry_at<=?)
+      (EXISTS (SELECT 1 FROM radar_alert_mail WHERE day<=? AND state='sending' AND retry_at<=?)
         OR EXISTS (SELECT 1 FROM radar_alert_health WHERE day=? AND event='mail-uncertain')) AS uncertain,
       EXISTS (SELECT 1 FROM radar_alert_health WHERE day=? AND event='mail-accepted') AS accepted`,
     day, cutoff, day, cutoff, day, day)
     const data = {
       day,
+      lastCompletedNight,
       status: night?.done ? 'complete' : night ? 'incomplete' : 'waiting',
       collection: collection ? (JSON.parse(collection.detail).missing.length ? 'partial' : 'complete') : 'waiting',
       email: !emailEnabled ? 'unconfigured' : mail.uncertain ? 'uncertain' : mail.pending ? 'pending' : mail.accepted ? 'accepted' : 'idle',
@@ -188,11 +232,14 @@ export function alertRepository(db) {
   }
 
   return {
-    list, add, due, stage, pending, claim, finish, startNight, health,
+    list, add, due, stage, pending, claim, trimClaim, cancelUnavailable, finish, startNight, health,
     record: (day, event, detail) => recordEvent(db, day, event, detail),
+    batch: (userId, id) => db.get('SELECT day, state, opportunity_keys FROM radar_alert_batches WHERE user_id=? AND id=?', userId, id),
     pruneHealth: since => db.transaction(async tx => {
       await tx.run('DELETE FROM radar_alert_health WHERE day < ?', since)
       await tx.run('DELETE FROM radar_alert_nights WHERE day < ?', since)
+      await tx.run(`DELETE FROM radar_alert_batches WHERE day < ? AND NOT EXISTS (
+        SELECT 1 FROM radar_alert_mail WHERE batch_id=radar_alert_batches.id)`, since)
     }),
     remove: (userId, id) => db.run('DELETE FROM radar_alerts WHERE user_id=? AND id=?', userId, id),
     renewNight: (day, owner) => db.run('UPDATE radar_alert_nights SET lease_until=? WHERE day=? AND owner=? AND done=0',

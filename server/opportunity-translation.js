@@ -4,9 +4,9 @@ import { aggregators } from './opportunity-identity.js'
 
 const dateValue = value => {
   if (typeof value !== 'string') return null
-  const day = deadlineDay(value)
+  const day = /^\d{4}-\d{2}-\d{2}T/.test(value) ? value.slice(0, 10) : deadlineDay(value)
   if (!day || !Number.isFinite(Date.parse(day)) || new Date(day).toISOString().slice(0, 10) !== day) return null
-  if (/T/.test(value) && !/(?:Z|[+-]\d{2}:?\d{2})$/.test(value)) return null
+  if (/T/.test(value) && (!/(?:Z|[+-]\d{2}:?\d{2})$/.test(value) || !Number.isFinite(Date.parse(value)))) return null
   return /T/.test(value) ? value : day
 }
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
@@ -67,7 +67,7 @@ function translate(collectorId, item, record) {
     eligibility: text(details['Público']),
     scope: text(details['Região'] ?? details.Abrangência),
     funding: Array.isArray(record?.funding) ? record.funding : [],
-    publishedStatus: record?.participation?.officialUrl ? 'unknown' : publishedStatus,
+    publishedStatus: record?.participation?.officialUrl && !['cancelled', 'suspended'].includes(publishedStatus) ? 'unknown' : publishedStatus,
     officialSchedule: record?.participation?.officialUrl ?? null,
     links: [{ type: aggregators.has(collectorId) ? 'publication' : 'official', label: 'Página da oportunidade', url: item.url }, ...documents],
     participation: { regime: continuous ? 'continuous' : start || end || timeline.some(step => step.type === 'submission') ? 'scheduled' : 'unknown' },

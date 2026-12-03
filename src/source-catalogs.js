@@ -32,7 +32,6 @@ export function useSourceCatalogs(userId) {
         const saved = await readCatalog(key)
         if (saved?.syncedAt && !operation.invalidated) {
           update(id, { catalog: saved })
-          return
         }
         if (!active.current) return
       }
@@ -40,10 +39,12 @@ export function useSourceCatalogs(userId) {
       if (active.current && collectIfMissing && !operation.invalidated && !catalog.syncedAt) catalog = await collect()
       const failed = catalog.failedSources?.map(source => source.name)
       const error = failed?.length ? 'Falha ao atualizar: ' + failed.join(', ') + '.' : ''
-      update(id, { catalog, error })
-      if (active.current && !operation.invalidated && catalog.syncedAt) saveCatalog(key, catalog)
+      if (!operation.invalidated && active.current) {
+        update(id, { catalog, error })
+        if (catalog.syncedAt) void saveCatalog(key, catalog)
+      }
     } catch (error) {
-      update(id, { error: error.message })
+      if (!operation.invalidated) update(id, { error: error.message })
     } finally {
       pending.current.delete(id)
       update(id, { loading: false, syncing: false })

@@ -6,12 +6,37 @@ import { test } from 'node:test'
 import { load } from 'cheerio'
 import { opportunityState } from '../server/opportunities.js'
 import { alertIdentity } from '../server/opportunity-catalog.js'
-import { originKey } from '../server/opportunity-identity.js'
+import { originKey, updateIdentity } from '../server/opportunity-identity.js'
 import { readFapemigSchedule } from '../server/sources/fapemig-schedule.js'
 import { createStore } from '../server/store.js'
+import { translateSource } from '../server/opportunity-translation.js'
 
 const url = 'https://fapemig.br/oportunidades/chamadas-e-editais/chamada-018-2026-hubmg-gov'
 const day = date => new Date(date + 'T15:00:00Z')
+
+test('preserva âncoras significativas e mantém o ID oficial do SIGITEC ao trocar de rota', () => {
+  const asOf = '2026-12-03T12:00:00Z'
+  const item = (id, url) => ({ id, code: '', title: id, statusLabel: 'Aberta', deadline: '', url, submissionsOpen: true })
+  const translated = (id, items) => translateSource({ id, syncedAt: asOf, items, records: [] })
+  const anchors = translated('atlas', [item('a', url + '#inscricao-a'), item('b', url + '#inscricao-b')])
+  const first = translated('petrobras', [item('opportunity/27', 'https://example.test/v2/public/opportunity/27')])
+  const next = translated('petrobras', [item('opportunitysigitec/27', 'https://example.test/v2/public/opportunitysigitec/27')])
+  const identity = updateIdentity(updateIdentity(null, [anchors, first]), [next])
+  assert.notEqual(identity.entries[originKey('atlas', 'a')].id, identity.entries[originKey('atlas', 'b')].id)
+  assert.equal(identity.entries[originKey('petrobras', 'opportunity/27')].id,
+    identity.entries[originKey('petrobras', 'opportunitysigitec/27')].id)
+})
+
+test('cronograma oficial conserva cancelamento e rejeita data ou hora inexistente', () => {
+  const item = { id: 'a', title: 'Chamada cancelada', statusLabel: 'Cancelada', url, deadline: '2026-12-22T99:00:00Z' }
+  const source = translateSource({ id: 'atlas', items: [item], records: [{ id: 'a', participation: {
+    officialUrl: url, timeline: [{ type: 'submission', label: 'Envio', start: '2026-02-30T10:00:00Z', end: '2026-12-22T99:00:00Z' }],
+  } }] })
+  const facts = source.translation.a
+  assert.equal(facts.timeline[0].start, null)
+  assert.equal(facts.timeline[0].end, null)
+  assert.equal(opportunityState(facts, day('2026-12-10')).status, 'cancelled')
+})
 
 test('republicações mantêm identidade e autorização com ou sem cronograma oficial', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'radar-opportunity-'))

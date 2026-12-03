@@ -3,16 +3,22 @@ const url = 'https://www.gov.br/pncp/'
 const endpoint = 'https://pncp.gov.br/api/consulta/v1/contratacoes/proposta'
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
-export default { id: 'pncp', name: 'PNCP', url, async collect({ fetch }) {
+export default { id: 'pncp', name: 'PNCP', url, coverage: 'Credenciamentos com prazo nos próximos 45 dias. O recorte consulta até 75 avisos.', async collect({ fetch }) {
   const end = new Date(today())
   end.setUTCDate(end.getUTCDate() + 45)
   const dataFinal = end.toISOString().slice(0, 10).replaceAll('-', '')
   const rows = []
+  let expectedPages = 1
   for (let page = 1; page <= 3; page++) {
     const query = new URLSearchParams({ dataFinal, codigoModalidadeContratacao: '12', pagina: String(page), tamanhoPagina: '25' })
     const response = await data(fetch, endpoint + '?' + query, 35_000)
-    if (!response) break
+    if (!response) {
+      if (page <= expectedPages && page > 1) throw new Error('Uma página esperada do PNCP não foi entregue.')
+      break
+    }
     if (!Array.isArray(response.data)) throw new Error('Formato de contratações não reconhecido.')
+    if (Number.isFinite(response.totalPaginas)) expectedPages = response.totalPaginas
+    if (page < expectedPages && response.data.length < 25) throw new Error('Uma página do PNCP chegou incompleta.')
     rows.push(...response.data)
     if (page >= response.totalPaginas || response.data.length < 25) break
   }

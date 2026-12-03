@@ -56,8 +56,8 @@ function opportunityCard({ title, status, deadline, objective, modality, url }) 
   </td></tr>`
 }
 
-export function alertMessage({ alert, results, baseUrl, day, checkedNames, skippedNames }) {
-  const panelUrl = new URL('/#painel', baseUrl).href
+export function alertMessage({ alert, results, baseUrl, day, checkedNames, skippedNames, batchId }) {
+  const panelUrl = new URL(batchId ? '/#analises?lote=' + encodeURIComponent(batchId) : '/#painel', baseUrl).href
   const date = day.split('-').reverse().join('/')
   const groups = sourceGroups(results)
   const total = numbers.format(results.length)

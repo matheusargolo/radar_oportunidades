@@ -12,6 +12,7 @@
     "start": "node server/index.js",
     "sync": "node server/sync.js",
     "test": "node --test",
+    "test:browser": "node scripts/check-browser.mjs",
     "admin:create": "node server/admin.js"
   },
   "dependencies": {

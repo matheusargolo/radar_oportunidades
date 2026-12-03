@@ -1,5 +1,33 @@
 import { aggregators, legacyKey, originKey, resolveIdentity } from './opportunity-identity.js'
 
+function reconcileSchedule(preferred, schedules) {
+  const signature = step => JSON.stringify([step.type, step.requires ?? null])
+  const equivalent = (left, right) => left === right ||
+    (left.includes('T') && right.includes('T') && Date.parse(left) === Date.parse(right))
+  let conflict = false
+  const timeline = preferred.map(step => ({ ...step }))
+  const submission = timeline.filter(step => step.type === 'submission')
+  for (const facts of schedules) {
+    const comparison = facts.timeline.filter(step => step.type === 'submission')
+    if (comparison.length !== submission.length) {
+      conflict = true
+      continue
+    }
+    for (const [index, current] of submission.entries()) {
+      const other = comparison[index]
+      if (signature(current) !== signature(other)) {
+        conflict = true
+        continue
+      }
+      for (const key of ['start', 'end']) {
+        if (current[key] && other[key] && !equivalent(current[key], other[key])) conflict = true
+        else current[key] ??= other[key]
+      }
+    }
+  }
+  return { timeline, conflict }
+}
+
 export function projectOpportunities(snapshot, metadata, publicSourceId, canLoadDetails) {
   const groups = new Map()
   const sources = new Map(metadata.map(source => [source.id, source]))
@@ -31,11 +59,9 @@ export function projectOpportunities(snapshot, metadata, publicSourceId, canLoad
     const authoritative = verified.length ? verified : rows.filter(row => !aggregators.has(row.origin.collectorId))
     const candidates = (authoritative.length ? authoritative : rows).filter(row =>
       row.facts.timeline.some(step => step.type === 'submission') || row.facts.publishedStatus !== 'unknown')
-    const signature = ({ facts }) => JSON.stringify([facts.participation.regime, facts.timeline.filter(step => step.type === 'submission')
-      .map(step => [step.start, step.end, step.requires ?? null])])
     const schedules = candidates.filter(row => row.facts.timeline.some(step => step.type === 'submission'))
     const preferredSchedule = schedules[0] ?? candidates[0] ?? primary
-    const conflict = new Set(schedules.map(signature)).size > 1
+    const { timeline, conflict } = reconcileSchedule(preferredSchedule.facts.timeline, schedules.map(row => row.facts))
     const blocking = candidates.find(row => ['cancelled', 'suspended'].includes(row.facts.publishedStatus))
     const publishedStatus = blocking?.facts.publishedStatus ?? preferredSchedule.facts.publishedStatus
     const detailOrigin = rows.find(row => row.origin.canLoadDetails)?.origin
@@ -50,7 +76,7 @@ export function projectOpportunities(snapshot, metadata, publicSourceId, canLoad
       detailOrigin,
       participation: { ...preferredSchedule.facts.participation, conflict },
       publishedStatus,
-      timeline: preferredSchedule.facts.timeline,
+      timeline,
       scheduleSource: preferredSchedule.facts.officialSchedule,
     }
   })

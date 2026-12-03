@@ -25,6 +25,9 @@
 .analysis-facts .analysis-condition{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .analysis-review{display:grid;gap:8px}
 .analysis-review select{font-weight:400}
+.analysis-review input{width:100%;min-width:0;padding:6px 8px;background:var(--control);color:var(--dark);border:1px solid var(--control-line);border-radius:8px}
+.analysis-review form button,.analysis-review>button{justify-self:start;padding-inline:0}
+.analysis-review p{margin:4px 0}
 @media(max-width:850px){
   .analysis-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
   .analysis-row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
