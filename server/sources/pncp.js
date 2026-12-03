@@ -17,12 +17,13 @@ export default { id: 'pncp', name: 'PNCP', url, async collect({ fetch }) {
     if (page >= response.totalPaginas || response.data.length < 25) break
   }
   return result(rows.map(row => {
-    const deadline = row.dataEncerramentoProposta?.replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)$/, '$1-03:00') || ''
+    const brasilia = value => value?.replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?)$/, '$1-03:00') || ''
+    const deadline = brasilia(row.dataEncerramentoProposta)
     const official = row.orgaoEntidade?.cnpj && row.anoCompra && row.sequencialCompra
     return {
       id: row.numeroControlePNCP, title: row.objetoCompra, code: row.numeroCompra,
       url: official ? `https://pncp.gov.br/app/editais/${row.orgaoEntidade.cnpj}/${row.anoCompra}/${row.sequencialCompra}` : url,
-      deadline, submissionsOpen: withinWindow(deadline, row.dataAberturaProposta),
+      deadline, opening: brasilia(row.dataAberturaProposta), submissionsOpen: withinWindow(deadline, row.dataAberturaProposta),
       statusLabel: row.situacaoCompraNome, details: { Órgão: row.orgaoEntidade?.razaoSocial,
         Município: [row.unidadeOrgao?.municipioNome, row.unidadeOrgao?.ufSigla].filter(Boolean).join(' – '),
         Modalidade: row.modalidadeNome, Valor: row.valorTotalEstimado > 0 ? currency.format(row.valorTotalEstimado) : undefined,

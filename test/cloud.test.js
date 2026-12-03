@@ -24,7 +24,7 @@ test('a persistência em banco mantém o catálogo multi-bloco e as contas depoi
   const keep = connection => { openConnections.push(connection); return connection }
   const objective = randomBytes(240_000).toString('base64') + ' – conexão'
   const item = { id: '1', code: '1', title: 'Chamada', objective, deadline: '', statusLabel: 'Aberta',
-    url: 'https://example.test/chamada', submissionsOpen: true }
+    url: 'https://example.test/chamadas/1', submissionsOpen: true }
   const collector = id => ({ id, name: id, url: 'https://example.test/' + id,
     async collect() { return { items: [item], records: [item.title] } },
   })
@@ -41,6 +41,11 @@ test('a persistência em banco mantém o catálogo multi-bloco e as contas depoi
   assert.equal(snapshot.sources.primeira.syncedAt, '2026-12-01T00:00:00.000Z')
   assert.equal(snapshot.sources.primeira.items[0].objective, objective)
   assert.deepEqual(Object.keys((await second.read()).sources), ['primeira', 'segunda'])
+  const [canonical] = second.opportunities(snapshot, ['primeira']).items
+  const unified = second.opportunities(await second.reprocess(), ['primeira', 'segunda']).items
+  assert.deepEqual(unified.map(match => match.id), [canonical.id])
+  assert.equal(unified[0].origins.length, 2)
+  assert.equal((await second.read()).sources.primeira.syncedAt, snapshot.sources.primeira.syncedAt)
 
   const email = 'admin@example.test'
   const password = 'Senha de teste Render-9281'

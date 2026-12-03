@@ -96,11 +96,13 @@ Integre outro sistema usando a API de leitura `GET /api/v1/opportunities`. A API
 
 Na primeira abertura de uma fonte, o Radar lê a cópia salva e consulta o portal apenas se essa cópia ainda não existir. O navegador guarda os catálogos visitados para reutilizá-los ao trocar de aba ou reabrir a página com o mesmo acesso. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar minhas fontes** para atualizar as fontes do perfil. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
 
-Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A disponibilidade combina a indicação de abertura de cada fonte com o prazo informado. O painel usa o horário de Brasília para datas sem hora.
+Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A tradução reúne as republicações do mesmo edital sob um ID do Radar e mantém suas origens. O Painel e as abas usam os mesmos cartões, tabela e cronograma. A disponibilidade considera a etapa de ingresso, o calendário e a situação divulgada pela fonte. [Arquitetura da Oportunidade](docs/arquitetura-oportunidade.md)
 
-Ao selecionar **Petrobras** nas Preferências, o Radar consulta SIGITEC e Conexões para Inovação. Quando os dois portais divulgam a mesma chamada, a tabela, o Painel e a API exibem o registro do SIGITEC. Cada portal tem sua própria cópia no backup, preservada quando apenas o outro responde.
+Ao selecionar **Petrobras** nas Preferências, o Radar consulta SIGITEC e Conexões para Inovação. A aba oferece um filtro por portal. Cada portal tem sua própria cópia no backup, preservada quando apenas o outro responde. A API v1 mantém a representação e os identificadores documentados.
 
 Use **Exportar JSON** para baixar `radar-oportunidades.json` com as oportunidades já coletadas das fontes do perfil. A exportação contém apenas dados do catálogo. Para restaurar em uma instalação local, salve o arquivo como `data/opportunities.json` ou no diretório definido em `DATA_DIR`. O backup da versão anterior é lido automaticamente e o arquivo em disco continua disponível até a primeira sincronização bem-sucedida.
+
+Use `npm run sync -- --reprocess` para traduzir novamente os registros já publicados, preservando suas datas de coleta.
 
 ## Coletores com navegador
 

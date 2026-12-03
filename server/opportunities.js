@@ -13,12 +13,60 @@ export function deadlineDay(deadline) {
 }
 
 export function acceptsProposal(item, now = new Date()) {
+  if (item.participation) return opportunityState(item, now).status === 'open'
   if (!item.submissionsOpen) return false
   const deadline = item.deadline
   const date = deadlineDay(deadline)
   if (!date) return true
   if (exactTime.test(deadline)) return now.getTime() <= Date.parse(deadline)
   return brasiliaDate.format(now) <= date
+}
+
+function compare(value, now) {
+  if (exactTime.test(value)) return Math.sign(now.getTime() - Date.parse(value))
+  return Math.sign(brasiliaDate.format(now).localeCompare(value))
+}
+
+export function opportunityState(item, now = new Date()) {
+  const { publishedStatus, participation, timeline = [] } = item
+  if (!participation) return { status: acceptsProposal(item, now) ? 'open' : 'unknown', deadline: item.deadline || null }
+  if (['cancelled', 'suspended'].includes(publishedStatus)) return { status: publishedStatus, deadline: null }
+  if (participation.conflict) return { status: 'unknown', deadline: null }
+  const entries = timeline.filter(step => step.type === 'submission' && !step.requires?.length)
+  const active = entries.filter(step => (!step.start || compare(step.start, now) >= 0) &&
+    (!step.end || compare(step.end, now) <= 0))
+  const firstDeadline = steps => steps.map(step => step.end).filter(Boolean)
+    .sort((a, b) => deadlineDay(a).localeCompare(deadlineDay(b)) || Date.parse(a) - Date.parse(b))[0] ?? null
+  const canInferOpening = Boolean(item.scheduleSource) || active.some(step => step.start)
+  if (active.length && publishedStatus !== 'closed' && (canInferOpening || publishedStatus === 'open')) {
+    return { status: 'open', deadline: firstDeadline(active) }
+  }
+  const upcoming = entries.filter(step => step.start && compare(step.start, now) < 0)
+  if (upcoming.length && publishedStatus !== 'closed') return { status: 'upcoming', deadline: firstDeadline(upcoming) }
+  if (publishedStatus === 'open' && !entries.length) return { status: 'open', deadline: null }
+  if (timeline.some(step => step.requires?.length && step.end && compare(step.end, now) <= 0)) {
+    return { status: 'inProgress', deadline: null }
+  }
+  if (publishedStatus === 'upcoming' && !entries.length) return { status: 'upcoming', deadline: null }
+  return { status: publishedStatus === 'closed' || entries.some(step => step.end && compare(step.end, now) > 0)
+    ? 'closed' : 'unknown', deadline: firstDeadline(entries) }
+}
+
+const labels = {
+  open: 'Inscrições abertas', upcoming: 'Inscrições futuras', inProgress: 'Processo em andamento',
+  suspended: 'Suspensa', cancelled: 'Cancelada', closed: 'Inscrições encerradas', unknown: 'Disponibilidade indeterminada',
+}
+
+export function opportunityStatus(item, now) {
+  if (!item.participation) return item.statusLabel
+  const { status } = opportunityState(item, now)
+  return status === 'open' && item.participation.regime === 'continuous' ? 'Fluxo contínuo' : labels[status]
+}
+
+export function displayOpportunityDate(value) {
+  if (!exactTime.test(value)) return displayDeadline(value)
+  const [, day, time, offset] = value.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}).*(Z|[+-]\d{2}:?\d{2})$/) ?? []
+  return day ? displayDeadline(day) + ' às ' + time + ' ' + (offset === 'Z' ? 'UTC' : 'UTC' + offset) : displayDeadline(value)
 }
 
 export function displayDeadline(deadline) {

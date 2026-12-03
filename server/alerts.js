@@ -1,3 +1,4 @@
+import { alertIdentity } from './opportunity-catalog.js'
 import { alertMessage } from './alert-message.js'
 import { compilePanelQuery, indexPanelCatalog, searchPanel } from './opportunity-search.js'
 
@@ -26,64 +27,45 @@ function sourceIsFresh(store, sourceId, times, since) {
 
 export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, alertId, log = console }) {
   const runs = []
-  const bySource = new Map()
   const names = new Map(store.listSources().map(source => [source.id, source.name]))
   let failed = 0
   for (const alert of await alerts.due(day, alertId)) {
     try {
       const ids = alertSources(store, alert.source_ids).filter(id => !alert.source_id || id === alert.source_id)
-      const run = { alert, ids, query: compilePanelQuery(alert.query), results: new Map(), checked: new Set() }
-      runs.push(run)
-      for (const id of ids) {
-        if (!bySource.has(id)) bySource.set(id, [])
-        bySource.get(id).push(run)
-      }
+      runs.push({ alert, ids, query: compilePanelQuery(alert.query) })
     } catch {
       failed++
       log.error('Falha ao preparar uma busca de alerta.')
     }
   }
   const times = await store.syncTimes()
-  for (const [sourceId, searches] of bySource) {
-    if (!sourceIsFresh(store, sourceId, times, since)) continue
-    let index
-    try {
-      const snapshot = await store.read([sourceId])
-      const savedTimes = Object.fromEntries(Object.values(snapshot?.sources ?? {}).map(source => [source.id, source.syncedAt]))
-      if (!sourceIsFresh(store, sourceId, savedTimes, since)) throw new Error('Cópia indisponível.')
-      const { items, ...source } = store.sourceCatalog(snapshot, sourceId)
-      index = indexPanelCatalog({ sources: [source], items: items.map(item => ({ ...item, sourceId })) })
-    } catch {
-      failed++
-      log.error(`Falha ao ler a fonte ${sourceId} para os alertas.`)
-      continue
-    }
-    for (const run of searches) {
-      try {
-        const matches = searchPanel(index, { query: run.query, openOnly: Boolean(run.alert.open_only) }, now)
-        for (const match of matches) {
-          run.results.set(JSON.stringify([sourceId, match.item.id]), match)
-        }
-        run.checked.add(sourceId)
-      } catch {
-        failed++
-        run.failed = true
-        log.error('Falha ao executar uma busca de alerta.')
-      }
-    }
+  const fresh = [...new Set(runs.flatMap(run => run.ids))].filter(id => sourceIsFresh(store, id, times, since))
+  if (!fresh.length) return { matches: 0, failed }
+  const snapshot = await store.read(fresh)
+  const savedTimes = Object.fromEntries(Object.values(snapshot?.sources ?? {}).map(source => [source.id, source.syncedAt]))
+  const aliases = new Map()
+  for (const [legacy, id] of Object.entries(alertIdentity(snapshot))) {
+    if (!aliases.has(id)) aliases.set(id, [])
+    aliases.get(id).push([legacy, id])
   }
+  const indexes = new Map()
   let matches = 0
-  for (const { alert, ids, results, checked, failed: searchFailed } of runs) {
-    if (!checked.size || searchFailed) continue
+  for (const { alert, ids, query } of runs) {
+    const checked = ids.filter(id => sourceIsFresh(store, id, savedTimes, since)).sort()
+    if (!checked.length) continue
     try {
-      matches += await alerts.stage(alert, day, checked, results, found => alertMessage({
+      const key = JSON.stringify(checked)
+      if (!indexes.has(key)) indexes.set(key, indexPanelCatalog(store.opportunities(snapshot, checked)))
+      const matchesForAlert = searchPanel(indexes.get(key), { query, openOnly: Boolean(alert.open_only) }, now)
+      const results = new Map(matchesForAlert.map(match => [match.item.id, match]))
+      matches += await alerts.stage(alert, day, new Set(checked), results, found => alertMessage({
         alert, results: found, baseUrl, day,
-        checkedNames: ids.filter(id => checked.has(id)).map(id => names.get(id)),
-        skippedNames: ids.filter(id => !checked.has(id)).map(id => names.get(id)),
-      }))
+        checkedNames: checked.map(id => names.get(id)),
+        skippedNames: ids.filter(id => !checked.includes(id)).map(id => names.get(id)),
+      }), [...results.keys()].flatMap(id => aliases.get(id) ?? []))
     } catch {
       failed++
-      log.error('Falha ao salvar o resultado de uma busca de alerta.')
+      log.error('Falha ao processar uma busca de alerta.')
     }
   }
   return { matches, failed }

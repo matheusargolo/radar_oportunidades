@@ -1,4 +1,5 @@
 import { link, page, result, withinWindow } from './shared.js'
+import { addFapemigSchedules } from './fapemig-schedule.js'
 const url = 'https://trasatti.github.io/Atlas/'
 export default { id: 'atlas', name: 'Atlas da Inovação', url, async collect({ fetch }) {
   const { $, url: base } = await page(fetch, url)
@@ -8,9 +9,10 @@ export default { id: 'atlas', name: 'Atlas da Inovação', url, async collect({ 
   if (!response.ok) throw new Error(`O Atlas respondeu com HTTP ${response.status}.`)
   const json = (await response.text()).match(/window\.ATLAS2\s*=\s*(\{[\s\S]*\})\s*;?\s*$/)?.[1]
   const { chamadas } = JSON.parse(json)
-  return result(chamadas.map(row => ({
+  const entries = chamadas.map(row => ({
     id: row.id, title: row.titulo, url: link(row.link || row.edital, base), objective: row.resumo,
-    deadline: row.encerramento, statusLabel: row.status, submissionsOpen: row.status === 'aberta' && (!row.encerramento || withinWindow(row.encerramento, row.abertura)),
+    deadline: row.encerramento, opening: row.abertura, statusLabel: row.status, submissionsOpen: row.status === 'aberta' && (!row.encerramento || withinWindow(row.encerramento, row.abertura)),
     details: { Agência: row.agenciaNome, Região: row.regiao || row.abrangencia, Valor: row.valor, Público: row.publico },
-  })))
+  }))
+  return result(await addFapemigSchedules(entries, fetch))
 } }

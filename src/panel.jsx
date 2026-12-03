@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CalendarDays, ChevronRight, CircleAlert, Search } from 'lucide-react'
-import { displayDeadline } from '../server/opportunities.js'
+import { CircleAlert, Search } from 'lucide-react'
+import { OpportunityResults } from './sources/opportunity-results.jsx'
 import { api } from './api.js'
 import { compilePanelQuery, indexPanelCatalog, maxQueryLength, searchPanel } from '../server/opportunity-search.js'
 import { orderSources } from './source-order.js'
@@ -14,6 +14,7 @@ export function Panel({ revision }) {
   const [catalog, setCatalog] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [filterLoading, setFilterLoading] = useState(false)
   const [draft, setDraft] = useState('')
   const [search, setSearch] = useState(() => ({ query: compilePanelQuery(''), text: '' }))
   const [sourceId, setSourceId] = useState('')
@@ -32,7 +33,7 @@ export function Panel({ revision }) {
     let active = true
     setLoading(true)
     setError('')
-    api('opportunities').then(data => {
+    api('opportunities?view=opportunities').then(data => {
       if (active) setCatalog(data)
     }).catch(failure => {
       if (active) setError(failure.message)
@@ -42,13 +43,27 @@ export function Panel({ revision }) {
     return () => { active = false }
   }, [revision, retry])
 
-  const index = useMemo(() => catalog ? indexPanelCatalog(catalog) : [], [catalog])
+  const [selectedCatalog, setSelectedCatalog] = useState(null)
+  useEffect(() => {
+    if (!sourceId) return
+    let active = true
+    setFilterLoading(true)
+    setError('')
+    api('opportunities?' + new URLSearchParams({ view: 'opportunities', source: sourceId }))
+      .then(data => { if (active) setSelectedCatalog({ id: sourceId, revision, data }) })
+      .catch(failure => { if (active) setError(failure.message) })
+      .finally(() => { if (active) setFilterLoading(false) })
+    return () => { active = false }
+  }, [sourceId, revision, retry])
+  const scoped = sourceId ? (selectedCatalog?.id === sourceId && selectedCatalog.revision === revision && selectedCatalog.data) : catalog
+  const pending = loading || Boolean(sourceId && filterLoading)
+  const index = useMemo(() => scoped ? indexPanelCatalog(scoped) : [], [scoped])
   const sources = catalog ? orderSources(catalog.sources) : []
   const missing = sources.filter(source => !source.syncedAt)
   const results = useMemo(() => search.query ? searchPanel(index, { query: search.query, sourceId, openOnly }, now) : [],
     [index, search, sourceId, openOnly, now])
-  const detailPath = detail?.source.canLoadDetails
-    ? 'sources/' + detail.source.id + '/details?' + new URLSearchParams({ item: detail.item.id })
+  const detailPath = detail?.item.detailOrigin
+    ? 'sources/' + detail.item.detailOrigin.sourceId + '/details?' + new URLSearchParams({ item: detail.item.detailOrigin.legacyId })
     : null
 
   function submit(event) {
@@ -123,7 +138,7 @@ export function Panel({ revision }) {
       <span>{error} {catalog && 'Exibindo a última cópia carregada.'}</span>
       <button className="account-link" type="button" onClick={() => setRetry(value => value + 1)}>Tentar novamente</button>
     </div>}
-    {loading && <p className="source-empty" role="status">Carregando oportunidades…</p>}
+    {pending && <p className="source-empty" role="status">Carregando oportunidades…</p>}
     {missing.length > 0 && <details className="panel-coverage">
       <summary>{missing.length === 1 ? '1 fonte ainda sem cópia' : `${missing.length} fontes ainda sem cópia`}</summary>
       <p>{missing.map(source => source.name).join(', ')}. Use <strong>Atualizar minhas fontes</strong> para coletar os dados.</p>
@@ -133,30 +148,11 @@ export function Panel({ revision }) {
         <strong>{quantity.format(results.length)} {results.length === 1 ? 'oportunidade' : 'oportunidades'}</strong>
         {results.length > 0 && <span>{search.text ? 'Ordenação por relevância e prazo' : 'Prazos mais próximos primeiro'}</span>}
       </div>
-      {!results.length && !loading && <p className="source-empty">
+      {!results.length && !pending && <p className="source-empty">
         {openOnly ? 'Nenhuma oportunidade disponível para os filtros atuais.' : 'Nenhuma oportunidade para os filtros atuais.'}
       </p>}
-      <ul className="record-grid">
-        {results.slice(0, limit).map(({ item, source, open }) => {
-          const statusText = open ? 'Recebendo propostas ou inscrições' : item.submissionsOpen ? 'Prazo encerrado' : item.statusLabel || 'Sem inscrições abertas'
-          const deadline = displayDeadline(item.deadline)
-          return <li key={JSON.stringify([source.id, item.id])}>
-            <button className="record" type="button" aria-haspopup="dialog"
-              onClick={() => setDetail({ item, source, open, statusText })}>
-              <span className="panel-source">{source.name}</span>
-              <span className="record-title">{item.title}</span>
-              <span className="record-overline">
-                {item.code && <span className="code">{item.code}</span>}
-                <span className={'badge ' + (open ? 'open' : 'closed')}>{statusText}</span>
-              </span>
-              <span className="record-deadline"><CalendarDays size={16} />
-                {deadline === 'Sem prazo informado' ? deadline : 'Prazo até ' + deadline}
-              </span>
-              <span className="record-action">Ver detalhes <ChevronRight size={17} /></span>
-            </button>
-          </li>
-        })}
-      </ul>
+      <OpportunityResults items={results.slice(0, limit).map(result => result.item)} now={now} showSource
+        onDetails={(item, presentation) => setDetail({ item, source: sources.find(source => source.id === item.sourceId), ...presentation })} />
       {results.length > limit && <button className="source-more" type="button" onClick={() => setLimit(value => value + pageSize)}>
         Carregar mais ({limit} de {results.length})
       </button>}

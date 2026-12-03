@@ -46,6 +46,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         if (!user) return json(response, 401, { error: 'Entre para acessar o Radar.' })
       }
       const chosen = new Set((user?.sourceIds ?? []).map(store.publicSourceId).filter(id => availableSourceIds.has(id)))
+      const canonical = url.searchParams.get('view') === 'opportunities'
       if (path === '/api/alerts') {
         if (request.method === 'GET') return json(response, 200, { alerts: await auth.alerts.list(user.id), emailEnabled: Boolean(sendReset) })
         if (request.method === 'POST') {
@@ -65,7 +66,11 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         return json(response, 200, await auth.alerts.health(day, Boolean(sendReset), true))
       }
       if (request.method === 'GET' && path === '/api/opportunities') {
-        return json(response, 200, selectedCatalog(store.catalog(await store.read([...chosen])), chosen))
+        if (!canonical) return json(response, 200, selectedCatalog(store.catalog(await store.read([...chosen])), chosen))
+        const source = url.searchParams.get('source')
+        if (source && !chosen.has(source)) return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
+        const ids = source ? [source] : [...chosen]
+        return json(response, 200, store.opportunities(await store.read(ids), ids))
       }
       if (request.method === 'GET' && path === '/api/sources') {
         return json(response, 200, sources.filter(source => url.searchParams.get('all') === '1' || chosen.has(source.id)))
@@ -77,7 +82,10 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
       }
       if (sourceId && !chosen.has(store.publicSourceId(sourceId)) && url.searchParams.get('explore') !== '1') return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
       if (request.method === 'GET' && sourceId && !sourceRoute[2]) {
-        return json(response, 200, store.sourceCatalog(await store.read([sourceId]), sourceId))
+        if (!canonical) return json(response, 200, store.sourceCatalog(await store.read([sourceId]), sourceId))
+        const id = store.publicSourceId(sourceId)
+        const catalog = store.opportunities(await store.read([id]), [id])
+        return json(response, 200, { ...catalog.sources[0], items: catalog.items })
       }
       if (request.method === 'GET' && sourceRoute?.[2] === 'details') {
         try {
@@ -100,7 +108,13 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
           if (!sourceId && url.searchParams.get('summary') === '1') {
             return json(response, 200, { updated, updatedSourceIds, failedSources })
           }
-          const catalog = sourceId ? store.sourceCatalog(snapshot, sourceId) : selectedCatalog(store.catalog(snapshot), chosen)
+          if (!canonical) {
+            const catalog = sourceId ? store.sourceCatalog(snapshot, sourceId) : selectedCatalog(store.catalog(snapshot), chosen)
+            return json(response, 200, { ...catalog, failedSources })
+          }
+          const ids = sourceId ? [store.publicSourceId(sourceId)] : [...chosen]
+          const view = store.opportunities(snapshot, ids)
+          const catalog = sourceId ? { ...view.sources[0], items: view.items } : view
           return json(response, 200, { ...catalog, failedSources })
         } catch (error) {
           console.error('Falha na sincronização:', error.message)
@@ -111,10 +125,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         const snapshot = await store.read([...chosen])
         if (!snapshot) return json(response, 404, { error: 'Ainda não há uma cópia local.' })
         response.setHeader('Content-Disposition', 'attachment; filename="radar-oportunidades.json"')
-        return json(response, 200, {
-          ...snapshot,
-          sources: Object.fromEntries(Object.entries(snapshot.sources).filter(([id]) => chosen.has(store.publicSourceId(id)))),
-        })
+        return json(response, 200, store.exportSnapshot(snapshot, [...chosen]))
       }
       const file = resolve(dist, `.${path === '/' ? '/index.html' : path}`)
       if (request.method !== 'GET' || !file.startsWith(dist + sep) || !mime[extname(file)]) {

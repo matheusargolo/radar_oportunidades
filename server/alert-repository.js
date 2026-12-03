@@ -74,7 +74,7 @@ export function alertRepository(db) {
         AND (? IS NULL OR a.id=?) ORDER BY a.created_at, a.id`, day, alertId, alertId)
   }
 
-  async function stage(alert, day, sources, results, compose) {
+  async function stage(alert, day, sources, results, compose, aliases = []) {
     return db.transaction(async tx => {
       const updated = await tx.run(`UPDATE radar_alerts SET last_run=? WHERE id=?
         AND (last_run IS NULL OR last_run < ?) AND EXISTS (
@@ -90,16 +90,22 @@ export function alertRepository(db) {
       }
       if (previous.size && added.length) {
         // Discovering a source for the first time cannot establish when its existing items appeared.
-        const baseline = [...results].filter(([, result]) => !previous.has(result.source.id)).map(([key]) => key)
+        const baseline = [...results].filter(([, result]) =>
+          !(result.item?.sourceIds ?? [result.source.id]).some(id => previous.has(id))).map(([key]) => key)
         if (baseline.length) {
           await tx.run(`INSERT OR IGNORE INTO radar_alert_seen SELECT ?, value FROM json_each(?)`,
             alert.id, JSON.stringify(baseline))
         }
       }
       if (!results.size) return 0
-      const unseen = await tx.all(`SELECT value AS key FROM json_each(?)
-        WHERE NOT EXISTS (SELECT 1 FROM radar_alert_seen s WHERE s.alert_id=? AND s.opportunity_key=value)`,
-      JSON.stringify([...results.keys()]), alert.id)
+      const unseen = await tx.all(`WITH matched_aliases AS (
+          SELECT json_extract(a.value, '$[1]') AS key FROM json_each(?) a
+          JOIN radar_alert_seen s ON s.alert_id=? AND s.opportunity_key=json_extract(a.value, '$[0]')
+        )
+        SELECT candidates.value AS key FROM json_each(?) candidates
+        WHERE NOT EXISTS (SELECT 1 FROM radar_alert_seen s WHERE s.alert_id=? AND s.opportunity_key=candidates.value)
+          AND candidates.value NOT IN (SELECT key FROM matched_aliases)`,
+      JSON.stringify(aliases), alert.id, JSON.stringify([...results.keys()]), alert.id)
       if (!unseen.length) return 0
       const keys = unseen.map(row => row.key)
       const { text, html } = compose(keys.map(key => results.get(key)))

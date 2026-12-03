@@ -6,6 +6,9 @@ import { cloudDatabase } from './database.js'
 import { cloudCatalog } from './cloud-catalog.js'
 import { uniqueConnections } from './petrobras-catalog.js'
 import { restoreLegacySnapshot, sources, sourceInfo } from './sources/index.js'
+import { identityForExport, originKey, updateIdentity, validateIdentity } from './opportunity-identity.js'
+import { translateSource } from './opportunity-translation.js'
+import { projectOpportunities } from './opportunity-catalog.js'
 
 function validateItems(items) {
   if (!Array.isArray(items)) throw new Error('Lista de oportunidades inválida.')
@@ -34,7 +37,13 @@ function readSnapshot(data) {
     }
     validateItems(source.items)
   }
-  return snapshot
+  const translated = Object.values(snapshot.sources).map(translateSource)
+  const identity = snapshot.opportunityIdentity && validateIdentity(snapshot.opportunityIdentity)
+  const missing = translated.filter(source => source.items.some(item => !identity?.entries[originKey(source.id, item.id)]))
+  return {
+    version: 2, sources: Object.fromEntries(translated.map(source => [source.id, source])),
+    opportunityIdentity: identity && !missing.length ? identity : updateIdentity(identity, missing),
+  }
 }
 
 export function createStore({
@@ -102,10 +111,15 @@ export function createStore({
     try {
       const previous = await read()
       const snapshot = { version: 2, sources: { ...previous?.sources } }
+      const accepted = []
       for (const source of successes) {
         const saved = snapshot.sources[source.id]
-        if (!saved || saved.syncedAt <= source.syncedAt) snapshot.sources[source.id] = source
+        if (!saved || saved.syncedAt <= source.syncedAt) {
+          snapshot.sources[source.id] = source
+          accepted.push(source)
+        }
       }
+      snapshot.opportunityIdentity = updateIdentity(previous?.opportunityIdentity, accepted)
       await save(snapshot)
       return snapshot
     } finally {
@@ -118,7 +132,19 @@ export function createStore({
       const pending = Promise.resolve().then(async () => {
         const { items, records } = await source.collect({ fetch: fetchList })
         validateItems(items)
-        return { ...sourceInfo(source), syncedAt: now().toISOString(), items, records }
+        const capture = { ...sourceInfo(source), syncedAt: now().toISOString(), captureId: randomUUID(), items, records }
+        if (cloud) await cloud.stage(capture)
+        else {
+          await mkdir(folder, { recursive: true })
+          const candidate = join(folder, '.capture-' + source.id + '-' + randomUUID() + '.tmp')
+          try {
+            await writeFile(candidate, JSON.stringify(capture), { flag: 'wx' })
+            await rename(candidate, join(folder, '.capture-' + source.id + '.json'))
+          } finally {
+            await rm(candidate, { force: true })
+          }
+        }
+        return translateSource(capture)
       }).finally(() => activeCollections.delete(source.id))
       activeCollections.set(source.id, pending)
     }
@@ -236,15 +262,46 @@ export function createStore({
     }
   }
 
+  function opportunities(snapshot, ids) {
+    const metadata = ids.map(id => sourceCatalog(snapshot, id)).filter(Boolean)
+      .map(({ items, ...source }) => source)
+    const selected = new Set(collectorIds(ids))
+    const scoped = snapshot && { ...snapshot,
+      sources: Object.fromEntries(Object.entries(snapshot.sources).filter(([id]) => selected.has(id))),
+    }
+    return {
+      sources: metadata,
+      syncedAt: metadata.map(source => source.syncedAt).filter(Boolean).sort().at(-1) ?? null,
+      items: projectOpportunities(scoped, metadata, publicSourceId, id => Boolean(byId.get(id)?.loadDetails)),
+    }
+  }
+
+  function exportSnapshot(snapshot, ids) {
+    const selected = new Set(collectorIds(ids))
+    const sources = Object.fromEntries(Object.entries(snapshot.sources).filter(([id]) => selected.has(id))
+      .map(([id, { translation, translationVersion, captureId, ...source }]) => [id, source]))
+    return { version: 2, sources, opportunityIdentity: identityForExport(snapshot.opportunityIdentity, selected) }
+  }
+
   async function syncTimes() {
     if (cloud) return cloud.syncTimes()
     const snapshot = await read()
     return Object.fromEntries(Object.values(snapshot?.sources ?? {}).map(source => [source.id, source.syncedAt]))
   }
 
-  return { read, sync, syncTimes, collectorIds, catalog, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
+  async function reprocess() {
+    const snapshot = await read()
+    if (!snapshot) throw new Error('O catálogo ainda está sem cópia.')
+    const sources = Object.values(snapshot.sources).map(({ translationVersion, ...source }) => translateSource(source))
+    return await merge(sources) ?? await read()
+  }
+
+  return { read, sync, syncTimes, reprocess, collectorIds, catalog, opportunities, exportSnapshot, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
     file: cloud ? 'Turso' : file,
-    importSnapshot: cloud && (snapshot => cloud.write(Object.values(readSnapshot(snapshot).sources))),
+    importSnapshot: cloud && (snapshot => {
+      const imported = readSnapshot(snapshot)
+      return cloud.write(Object.values(imported.sources), imported.opportunityIdentity)
+    }),
     ready: cloud?.ready,
     close: cloud?.close,
   }

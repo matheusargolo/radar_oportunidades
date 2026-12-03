@@ -1,4 +1,3 @@
-import { PetrobrasView } from './petrobras.jsx'
 import { Listing } from './listing.jsx'
 
 function FaperjView(props) {
@@ -130,7 +129,7 @@ function ErasmusView(props) {
 }
 
 export const sourceViews = {
-  petrobras: PetrobrasView,
+  petrobras: props => <Listing {...props} title="Oportunidades Petrobras" fields={["Publicação", "Trilha", "Idioma"]} label="Oportunidades" />,
   faperj: FaperjView,
   cnpq: CnpqView,
   capes: CapesView,

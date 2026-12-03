@@ -1,4 +1,4 @@
-import { deadlineDay, displayDeadline } from './opportunities.js'
+import { deadlineDay, displayDeadline, displayOpportunityDate } from './opportunities.js'
 
 const emailLimit = 50
 const numbers = new Intl.NumberFormat('pt-BR')
@@ -16,20 +16,21 @@ function excerpt(value, limit) {
 
 function sourceGroups(results) {
   const groups = new Map()
-  for (const [index, { item, source, open }] of results.entries()) {
+  for (const [index, { item, source, open, statusText, deadline: calculatedDeadline, day }] of results.entries()) {
     if (!groups.has(source.id)) groups.set(source.id, { name: source.name, count: 0, entries: [] })
     const group = groups.get(source.id)
     group.count++
     if (index >= emailLimit) continue
-    const deadline = displayDeadline(item.deadline)
-    const statusLabel = compact(item.statusLabel)
+    const deadline = item.participation ? (calculatedDeadline ? displayOpportunityDate(calculatedDeadline) : 'Sem prazo informado')
+      : displayDeadline(item.deadline)
+    const statusLabel = compact(statusText ?? item.statusLabel)
     const url = new URL(item.url)
     group.entries.push({
       title: excerpt(item.title, 220),
       open,
-      status: open ? 'Inscrições abertas' : item.submissionsOpen ? 'Prazo encerrado' : statusLabel || 'Sem inscrições abertas',
+      status: item.participation ? statusLabel : open ? 'Inscrições abertas' : item.submissionsOpen ? 'Prazo encerrado' : statusLabel || 'Sem inscrições abertas',
       deadline: deadline === 'Sem prazo informado' ? (/^fluxo contínuo$/i.test(statusLabel) ? statusLabel : deadline) : 'Prazo até ' + deadline,
-      day: deadlineDay(item.deadline) || '9999',
+      day: day || (!item.participation && deadlineDay(item.deadline)) || '9999',
       objective: excerpt(item.objective, 260),
       modality: excerpt(item.details?.Modalidade, 180),
       url: ['http:', 'https:'].includes(url.protocol) ? url.href : '',

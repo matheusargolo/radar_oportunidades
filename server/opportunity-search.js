@@ -1,4 +1,4 @@
-import { acceptsProposal, deadlineDay } from './opportunities.js'
+import { acceptsProposal, deadlineDay, opportunityState, opportunityStatus } from './opportunities.js'
 
 export const maxQueryLength = 300
 
@@ -96,7 +96,7 @@ export function indexPanelCatalog(catalog) {
       document: {
         title: normalize(item.title),
         code: normalize(item.code),
-        source: normalize([source.name, source.id].join(' ')),
+        source: normalize(item.origins?.flatMap(origin => [origin.sourceName, origin.sourceId, origin.portalName]).join(' ') ?? [source.name, source.id].join(' ')),
         status: normalize(item.statusLabel),
         content: normalize([item.objective, item.portalName, ...Object.values(item.details ?? {}).flat()].join(' ')),
       },
@@ -106,11 +106,14 @@ export function indexPanelCatalog(catalog) {
 
 export function searchPanel(index, { query, sourceId, openOnly }, now = new Date()) {
   return index.flatMap(entry => {
-    if (sourceId && entry.item.sourceId !== sourceId) return []
+    if (sourceId && !(entry.item.sourceIds ?? [entry.item.sourceId]).includes(sourceId)) return []
     const open = acceptsProposal(entry.item, now)
     if (openOnly && !open) return []
-    const score = query(entry.document)
-    return score === miss ? [] : [{ ...entry, score, open }]
+    const canonical = entry.item.participation
+    const statusText = canonical ? opportunityStatus(entry.item, now) : entry.item.statusLabel
+    const score = query(canonical ? { ...entry.document, status: normalize(statusText + ' ' + entry.item.statusLabel) } : entry.document)
+    const deadline = canonical ? opportunityState(entry.item, now).deadline : entry.item.deadline
+    return score === miss ? [] : [{ ...entry, score, open, statusText, deadline, day: deadlineDay(deadline) }]
   }).sort((a, b) => b.score - a.score || Number(b.open) - Number(a.open) ||
     (a.day || '9999').localeCompare(b.day || '9999') || a.item.title.localeCompare(b.item.title, 'pt-BR') ||
     a.item.sourceId.localeCompare(b.item.sourceId) || a.item.id.localeCompare(b.item.id))

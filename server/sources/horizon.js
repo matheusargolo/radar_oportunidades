@@ -38,7 +38,8 @@ export default { id: 'horizon', name: 'Horizon Europe', url, async collect({ fet
     const opening = iso(meta.startDate?.[0])
     const open = meta.status?.[0] === '31094502' && (!deadline || withinWindow(deadline, opening))
     return { id: row.url, code: meta.identifier?.[0], title: clean(load(row.summary || meta.callTitle?.[0] || meta.title?.[0] || '').text()),
-      url: link(row.url, url), deadline, submissionsOpen: open,
+      url: link(row.url, url), deadline, opening, submissionsOpen: open,
+      participation: { timeline: deadlines.map(end => ({ type: 'submission', label: 'Submissão', start: opening, end })) },
       statusLabel: open ? 'Aberto' : meta.status?.[0] === '31094501' ? 'A abrir' : 'Consulte o tópico',
       details: { Programa: 'Horizon Europe', Abertura: opening.slice(0, 10), Situação: meta.deadlineModel?.[0] },
     }

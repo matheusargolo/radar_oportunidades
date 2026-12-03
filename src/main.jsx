@@ -43,8 +43,8 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
     setDetail({ item, ...presentation })
   }
 
-  const detailPath = detail && catalog.canLoadDetails
-    ? `sources/${id}/details?` + new URLSearchParams({ item: detail.item.id, ...(explore && { explore: '1' }) })
+  const detailPath = detail?.item.detailOrigin
+    ? `sources/${id}/details?` + new URLSearchParams({ item: detail.item.detailOrigin.legacyId, ...(explore && { explore: '1' }) })
     : null
 
   return <>

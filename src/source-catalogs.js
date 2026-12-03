@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { readCatalog, removeCatalog, saveCatalog } from './catalog-storage.js'
 
-const catalogKey = (userId, id) => id === 'petrobras' ? [String(userId), id, 'portals'] : [String(userId), id]
+const catalogKey = (userId, id) => [String(userId), id, 'opportunities']
 
 export function useSourceCatalogs(userId) {
   const [entries, setEntries] = useState(() => new Map())
@@ -25,7 +25,7 @@ export function useSourceCatalogs(userId) {
     update(id, { stale: false, loading: !sync, syncing: sync, error: '' })
     const key = catalogKey(userId, id)
     const path = `sources/${id}`
-    const query = explore ? '?explore=1' : ''
+    const query = '?view=opportunities' + (explore ? '&explore=1' : '')
     const collect = () => api(path + '/sync' + query, 'POST')
     try {
       if (readSaved) {

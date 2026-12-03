@@ -126,6 +126,29 @@ test('envia o primeiro conjunto via SMTP e guarda o histórico quando fontes fal
   assert.equal(nightAt(new Date('2026-12-04T01:00:00Z')).active, false)
 })
 
+test('um alerta enviado com chave antiga reconhece a oportunidade republicada', async t => {
+  const f = await fixture(t)
+  const url = 'https://example.test/editais/42'
+  f.values.primeira = [{ ...item('antigo'), url }]
+  f.values.segunda = []
+  await f.store.sync()
+  const { id } = await f.auth.alerts.add(f.first, { query: 'inovação' }, saved => alertSources(f.store, saved))
+  const day = '2026-12-01'
+  const [alert] = await f.auth.alerts.due(day, id)
+  const legacy = new Map([[JSON.stringify(['primeira', 'antigo']), { source: { id: 'primeira' } }]])
+  await f.auth.alerts.stage(alert, day, new Set(['primeira', 'segunda']), legacy, () => ({ text: 'Teste', html: null }))
+  assert.equal(await deliverAlerts({ alerts: f.auth.alerts, day, send: async () => {} }), 1)
+
+  f.time.now = new Date('2026-12-03T00:10:00Z')
+  f.values.primeira = []
+  f.values.segunda = [{ ...item('republicacao'), url }]
+  await f.store.sync()
+  const next = nightAt(f.time.now)
+  const results = await evaluateAlerts({ store: f.store, alerts: f.auth.alerts, day: next.day, since: next.start,
+    now: f.time.now, baseUrl: 'https://radar.example.test', log: quiet })
+  assert.deepEqual(results, { matches: 0, failed: 0 })
+})
+
 test('a API limita buscas, valida filtros e impede que outra conta remova um alerta', async t => {
   const f = await fixture(t)
   const otherAccount = await f.create('outra')
