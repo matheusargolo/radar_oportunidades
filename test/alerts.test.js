@@ -5,6 +5,8 @@ import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
+import { load } from 'cheerio'
+import { alertMessage } from '../server/alert-message.js'
 import { alertSources, deliverAlerts, evaluateAlerts, nightAt } from '../server/alerts.js'
 import { createAuth } from '../server/auth.js'
 import { startServer } from '../server/index.js'
@@ -101,6 +103,9 @@ test('envia o primeiro conjunto via SMTP e guarda o histórico quando fontes fal
   assert.equal(health.email, 'accepted')
   assert.deepEqual(health.events.map(event => event.event), ['mail-accepted'])
   assert.match(messages[0], /To: matheus@example\.test/)
+  assert.match(messages[0], /Content-Type: multipart\/alternative/)
+  assert.match(messages[0], /Content-Type: text\/plain/)
+  assert.match(messages[0], /Content-Type: text\/html/)
   assert.match(messages[0], /3 novas oportunidades/)
   assert.match(messages[0], /https:\/\/example\.test\/tres/)
   await f.restart()
@@ -177,4 +182,33 @@ test('uma fonte sem referência anterior ganha uma base na recuperação e só a
   assert.equal(await run('2026-12-04T00:10:00Z'), 1)
   assert.match(deliveries[1], /https:\/\/example\.test\/quatro/)
   assert.doesNotMatch(deliveries[1], /https:\/\/example\.test\/tres/)
+})
+
+test('o alerta agrupa fontes, apresenta a busca e limita o resumo ao campo disponível', () => {
+  const query = 'título:"energia <solar>" -bolsa'
+  const results = [
+    { source: { id: 'fapesp', name: 'FAPESP' }, open: true,
+      item: { ...item('solar'), title: 'Energia <solar>', deadline: '2027-01-20', details: { Modalidade: 'Auxílio à Pesquisa' } } },
+    { source: { id: 'finep', name: 'Finep' }, open: false,
+      item: { ...item('dados'), objective: 'Pesquisa & inovação. '.repeat(15), details: { Modalidade: 'Campo alternativo' } } },
+  ]
+  const { html, text } = alertMessage({
+    alert: { query, source_id: '', open_only: 0 }, results, day: '2026-12-02',
+    baseUrl: 'https://radar.example.test', checkedNames: ['FAPESP', 'Finep'], skippedNames: ['CNPq'],
+  })
+  const $ = load(html)
+  assert.equal($('h1').text(), '2 novas oportunidades')
+  assert.match($('h2').eq(1).text(), /FAPESP\s+1 nova/)
+  assert.match($('h2').eq(2).text(), /Finep\s+1 nova/)
+  assert.match($('body').text(), /Fontes aguardando atualização · CNPq/)
+  assert.match($('body').text(), /Modalidade · Auxílio à Pesquisa/)
+  assert.match($('body').text(), /Pesquisa & inovação/)
+  assert.doesNotMatch($('body').text(), /Campo alternativo/)
+  assert.equal($('solar').length, 0)
+  assert.match($('h3').first().text(), /Energia <solar>/)
+  assert.deepEqual($('a').map((_, link) => $(link).attr('href')).get(),
+    ['https://example.test/solar', 'https://example.test/dados', 'https://radar.example.test/#painel'])
+  assert.ok(text.includes(query))
+  assert.match(text, /Prazo até 20\/01\/2027/)
+  assert.match(text, /inovação\.[^\n]*…/)
 })

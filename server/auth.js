@@ -73,6 +73,10 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
         await db.run('ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1')
       }
       await db.batch(alertSchema)
+      const alertMailColumns = await db.all('PRAGMA table_info(radar_alert_mail)')
+      if (!alertMailColumns.some(column => column.name === 'html')) {
+        await db.run('ALTER TABLE radar_alert_mail ADD COLUMN html TEXT')
+      }
     })
   } catch (error) {
     db.close()

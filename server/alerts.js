@@ -1,4 +1,4 @@
-import { displayDeadline } from './opportunities.js'
+import { alertMessage } from './alert-message.js'
 import { compilePanelQuery, indexPanelCatalog, searchPanel } from './opportunity-search.js'
 
 const zone = new Intl.DateTimeFormat('sv-SE', {
@@ -6,7 +6,6 @@ const zone = new Intl.DateTimeFormat('sv-SE', {
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 })
 const runHour = '21'
-const emailLimit = 50
 
 export function nightAt(now) {
   const parts = Object.fromEntries(zone.formatToParts(now).map(({ type, value }) => [type, value]))
@@ -25,26 +24,15 @@ function sourceIsFresh(store, sourceId, times, since) {
   return store.collectorIds([sourceId]).every(id => typeof times[id] === 'string' && times[id] >= since)
 }
 
-function emailBody(alert, results, baseUrl) {
-  const destination = new URL('/#painel', baseUrl)
-  const entries = results.slice(0, emailLimit).map(({ item, source }) =>
-    [item.title, source.name + ' · ' + displayDeadline(item.deadline), item.url].join('\n'))
-  if (results.length > emailLimit) entries.push(`Veja as demais oportunidades no Painel.\n${destination.href}`)
-  return [
-    `A busca “${alert.query}” encontrou ${results.length} ${results.length === 1 ? 'nova oportunidade' : 'novas oportunidades'}.`,
-    ...entries,
-    `Gerencie seus alertas no Painel do Radar.\n${destination.href}`,
-  ].join('\n\n')
-}
-
 export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, alertId, log = console }) {
   const runs = []
   const bySource = new Map()
+  const names = new Map(store.listSources().map(source => [source.id, source.name]))
   let failed = 0
   for (const alert of await alerts.due(day, alertId)) {
     try {
       const ids = alertSources(store, alert.source_ids).filter(id => !alert.source_id || id === alert.source_id)
-      const run = { alert, query: compilePanelQuery(alert.query), results: new Map(), checked: new Set() }
+      const run = { alert, ids, query: compilePanelQuery(alert.query), results: new Map(), checked: new Set() }
       runs.push(run)
       for (const id of ids) {
         if (!bySource.has(id)) bySource.set(id, [])
@@ -74,7 +62,7 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
       try {
         const matches = searchPanel(index, { query: run.query, openOnly: Boolean(run.alert.open_only) }, now)
         for (const match of matches) {
-          run.results.set(JSON.stringify([sourceId, match.item.id]), { item: match.item, source: match.source })
+          run.results.set(JSON.stringify([sourceId, match.item.id]), match)
         }
         run.checked.add(sourceId)
       } catch {
@@ -85,10 +73,14 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
     }
   }
   let matches = 0
-  for (const { alert, results, checked, failed: searchFailed } of runs) {
+  for (const { alert, ids, results, checked, failed: searchFailed } of runs) {
     if (!checked.size || searchFailed) continue
     try {
-      matches += await alerts.stage(alert, day, checked, results, found => emailBody(alert, found, baseUrl))
+      matches += await alerts.stage(alert, day, checked, results, found => alertMessage({
+        alert, results: found, baseUrl, day,
+        checkedNames: ids.filter(id => checked.has(id)).map(id => names.get(id)),
+        skippedNames: ids.filter(id => !checked.has(id)).map(id => names.get(id)),
+      }))
     } catch {
       failed++
       log.error('Falha ao salvar o resultado de uma busca de alerta.')
@@ -112,7 +104,7 @@ export async function deliverAlerts({ alerts, send, day, alertId, canSend = () =
     const mail = await alerts.claim(id, day, Date.now())
     if (!mail) continue
     try {
-      await send({ kind: 'notification', email: mail.email, subject: 'Novas oportunidades no Radar', text: mail.body })
+      await send({ kind: 'notification', email: mail.email, subject: 'Novas oportunidades no Radar', text: mail.body, html: mail.html })
     } catch (error) {
       if (retryable(error)) {
         await alerts.finish(id, day, 'mail-retry', Date.now() + 5 * 60_000)

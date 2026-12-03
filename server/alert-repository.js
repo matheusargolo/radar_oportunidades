@@ -21,7 +21,7 @@ export const alertSchema = [
   )`,
   `CREATE TABLE IF NOT EXISTS radar_alert_mail (
     alert_id TEXT PRIMARY KEY REFERENCES radar_alerts(id) ON DELETE CASCADE,
-    day TEXT NOT NULL, source_ids TEXT, opportunity_keys TEXT NOT NULL, body TEXT NOT NULL,
+    day TEXT NOT NULL, source_ids TEXT, opportunity_keys TEXT NOT NULL, body TEXT NOT NULL, html TEXT,
     state TEXT NOT NULL DEFAULT 'pending', retry_at INTEGER NOT NULL DEFAULT 0
   )`,
   `CREATE TABLE IF NOT EXISTS radar_alert_nights (
@@ -102,9 +102,9 @@ export function alertRepository(db) {
       JSON.stringify([...results.keys()]), alert.id)
       if (!unseen.length) return 0
       const keys = unseen.map(row => row.key)
-      await tx.run(`INSERT INTO radar_alert_mail (alert_id, day, source_ids, opportunity_keys, body)
-        VALUES (?, ?, ?, ?, ?)`, alert.id, day, alert.source_ids,
-      JSON.stringify(keys), compose(keys.map(key => results.get(key))))
+      const { text, html } = compose(keys.map(key => results.get(key)))
+      await tx.run(`INSERT INTO radar_alert_mail (alert_id, day, source_ids, opportunity_keys, body, html)
+        VALUES (?, ?, ?, ?, ?, ?)`, alert.id, day, alert.source_ids, JSON.stringify(keys), text, html)
       return keys.length
     })
   }
@@ -115,7 +115,7 @@ export function alertRepository(db) {
 
   async function claim(id, day, now) {
     return db.transaction(async tx => {
-      const row = await tx.get(`SELECT m.body, m.opportunity_keys, u.login AS email FROM radar_alert_mail m
+      const row = await tx.get(`SELECT m.body, m.html, m.opportunity_keys, u.login AS email FROM radar_alert_mail m
         JOIN radar_alerts a ON a.id=m.alert_id JOIN users u ON u.id=a.user_id
         WHERE m.alert_id=? AND m.day=? AND m.state='pending' AND m.retry_at<=?
           AND u.approved=1 AND u.disabled=0 AND u.source_ids IS m.source_ids`, id, day, now)

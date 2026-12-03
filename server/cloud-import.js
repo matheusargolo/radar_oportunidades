@@ -19,8 +19,11 @@ const alertTables = {
 
 async function importAlerts(local, tx) {
   const tables = new Set(local.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(row => row.name))
-  for (const [table, columns] of Object.entries(alertTables)) {
+  for (const [table, baseColumns] of Object.entries(alertTables)) {
     if (!tables.has(table)) continue
+    const hasHtml = table === 'radar_alert_mail' &&
+      local.prepare('PRAGMA table_info(radar_alert_mail)').all().some(column => column.name === 'html')
+    const columns = hasHtml ? [...baseColumns, 'html'] : baseColumns
     const fields = columns.join(', ')
     const sql = `INSERT INTO ${table} (${fields}) VALUES (${columns.map(() => '?').join(', ')})`
     let batch = []

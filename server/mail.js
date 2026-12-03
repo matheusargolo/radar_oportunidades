@@ -19,7 +19,7 @@ export function createMailer(env = process.env) {
     email: ['confirmar-email', 'Confirme seu novo e-mail no Radar', 'Confirme o novo e-mail no endereço abaixo. Ele vale por 30 minutos e só pode ser usado uma vez.'],
   }
   const from = env.RADAR_MAIL_FROM || 'Radar de Oportunidades <radar@example.invalid>'
-  return async ({ email, token, kind = 'reset', subject, text }) => {
+  return async ({ email, token, kind = 'reset', subject, text, html }) => {
     if (kind !== 'notification') {
       const [parameter, accountSubject, body] = messages[kind]
       const url = new URL('/', base)
@@ -27,6 +27,6 @@ export function createMailer(env = process.env) {
       subject = accountSubject
       text = body + '\n\n' + url.href
     }
-    await transport.sendMail({ from, to: email, subject, text })
+    await transport.sendMail({ from, to: email, subject, text, html: kind === 'notification' ? html : undefined })
   }
 }
