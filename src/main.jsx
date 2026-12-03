@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, CircleAlert, ClipboardList, Compass, Download, LayoutDashboard, LogOut, RefreshCw, Settings, UserRound, UsersRound } from 'lucide-react'
 import { api } from './api.js'
@@ -67,11 +67,20 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
   const [panelRevision, setPanelRevision] = useState(0)
   const [result, setResult] = useState(null)
   const [fatal, setFatal] = useState('')
+  const profileMenu = useRef(null)
   useEffect(() => {
     const onHashChange = () => setSelectedId(selectedHash())
     window.addEventListener('hashchange', onHashChange)
     api('sources').then(setSources).catch(error => setFatal(error.message))
     return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+  useEffect(() => {
+    function closeOutside(event) {
+      const menu = profileMenu.current
+      if (menu?.open && !menu.contains(event.target)) menu.open = false
+    }
+    document.addEventListener('pointerdown', closeOutside)
+    return () => document.removeEventListener('pointerdown', closeOutside)
   }, [])
   const active = sources?.find(source => source.id === (selectedId === 'conexoes' ? 'petrobras' : selectedId))
   const analysis = selectedId === 'analises'
@@ -117,7 +126,7 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
             </a>
             <div className="radar-actions-wide">{actions}</div>
           </nav>
-          <details className="radar-profile"
+          <details className="radar-profile" ref={profileMenu}
             onClick={event => {
               if (event.target.closest('button:not(:disabled),a')) closeProfileMenu(event.currentTarget)
             }}
@@ -133,6 +142,7 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
               <ChevronDown className="radar-profile-chevron" size={15} aria-hidden="true" />
             </summary>
             <div className="radar-profile-menu">
+              <p className="radar-profile-menu-name">{user.name}</p>
               <div className="radar-actions-compact" role="group" aria-label="Ações do Radar">{actions}</div>
               <button className="global-backup" onClick={onProfile}><Settings size={17} aria-hidden="true" /> Preferências</button>
               {onManage && <button className="global-backup" onClick={onManage}><UsersRound size={17} aria-hidden="true" /> Gestão de usuários</button>}
