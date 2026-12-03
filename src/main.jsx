@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChevronDown, CircleAlert, Compass, Download, LayoutDashboard, LogOut, RefreshCw, Settings, UserRound, UsersRound } from 'lucide-react'
+import { ChevronDown, CircleAlert, ClipboardList, Compass, Download, LayoutDashboard, LogOut, RefreshCw, Settings, UserRound, UsersRound } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
+import { Analysis } from './analysis.jsx'
 import { useSourceCatalogs } from './source-catalogs.js'
 import { orderSources } from './source-order.js'
 import { sourceViews } from './sources/index.jsx'
@@ -13,6 +14,7 @@ import './styles.css'
 import './account.css'
 import './sources/sources.css'
 import './panel.css'
+import './analysis.css'
 import './dark.css'
 
 const empty = { items: [], syncedAt: null }
@@ -72,6 +74,7 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
   const active = sources?.find(source => source.id === (selectedId === 'conexoes' ? 'petrobras' : selectedId))
+  const analysis = selectedId === 'analises'
   const navigationSources = sources ? orderSources(sources) : []
 
   async function refreshAll() {
@@ -106,8 +109,11 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
         <div className="radar-header radar-nav-width">
           <Brand />
           <nav className="radar-actions" aria-label="Ações do Radar">
-            <a href="#painel" className="panel-nav" aria-current={sources && !active ? 'page' : undefined}>
+            <a href="#painel" className="panel-nav" aria-current={sources && !active && !analysis ? 'page' : undefined}>
               <LayoutDashboard size={17} aria-hidden="true" /> Painel
+            </a>
+            <a href="#analises" className="panel-nav" aria-current={analysis ? 'page' : undefined}>
+              <ClipboardList size={17} aria-hidden="true" /> Análises
             </a>
             <div className="radar-actions-wide">{actions}</div>
           </nav>
@@ -157,7 +163,8 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
       </p>}
       {sources?.length === 0 && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
       {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} />}
-      {sources?.length > 0 && !active && <Panel revision={panelRevision} />}
+      {sources?.length > 0 && analysis && <Analysis revision={panelRevision} sources={navigationSources} />}
+      {sources?.length > 0 && !active && !analysis && <Panel revision={panelRevision} />}
     </main>
   </>
 }

@@ -65,7 +65,7 @@ function AlertFeedback({ data, error, status, refresh }) {
   </>
 }
 
-export function SavePanelAlert({ query, sourceId, openOnly }) {
+export function SavePanelAlert({ query, sourceId, openOnly, label = 'Salvar busca como alerta' }) {
   const alerts = useAlerts()
   const saved = alerts.data?.alerts.some(alert => alert.query === query && alert.sourceId === sourceId && alert.openOnly === openOnly)
   const full = alerts.data?.alerts.length >= 10
@@ -73,7 +73,7 @@ export function SavePanelAlert({ query, sourceId, openOnly }) {
   return <div className="alert-shortcut">
     {alerts.data && <button className="source-refresh" type="button" disabled={alerts.busy || saved || full}
       onClick={() => alerts.add({ query, sourceId, openOnly })}><Bell size={17} aria-hidden="true" />
-      {saved ? 'Alerta salvo' : 'Salvar busca como alerta'}</button>}
+      {saved ? 'Alerta salvo' : label}</button>}
     {full && !saved && <p>Limite de 10 alertas atingido. Gerencie as buscas em Preferências.</p>}
     <AlertFeedback {...alerts} status={saved ? alerts.status : ''} />
   </div>

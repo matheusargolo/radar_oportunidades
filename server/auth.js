@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url'
 import { cloudDatabase, database } from './database.js'
 import { promisify } from 'node:util'
 import { alertRepository, alertSchema } from './alert-repository.js'
+import { analysisRepository, analysisSchema } from './analysis.js'
 
 const derive = promisify(scrypt)
 const sessionSeconds = 7 * 86400
@@ -73,6 +74,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
         await db.run('ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1')
       }
       await db.batch(alertSchema)
+      await db.batch(analysisSchema)
       const alertMailColumns = await db.all('PRAGMA table_info(radar_alert_mail)')
       if (!alertMailColumns.some(column => column.name === 'html')) {
         await db.run('ALTER TABLE radar_alert_mail ADD COLUMN html TEXT')
@@ -289,6 +291,7 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', rem
 
   return {
     alerts: alertRepository(db),
+    analysis: analysisRepository(db),
     createAdmin: (email, name, password) => createAccount(email, name, 'admin', password),
     createResearcher: (email, name) => createAccount(email, name, 'researcher', newPassword()),
     register: (email, name, password) => createAccount(email, name, 'pending', password),

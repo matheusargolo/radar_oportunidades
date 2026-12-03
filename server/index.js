@@ -8,6 +8,7 @@ import { authRoutes, readBody, sameOrigin } from './auth-routes.js'
 import { createMailer } from './mail.js'
 import { opportunityApi } from './opportunity-api.js'
 import { alertSources, nightAt, scheduleAlerts } from './alerts.js'
+import { analysisRoute } from './analysis.js'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' }
@@ -47,6 +48,9 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
       }
       const chosen = new Set((user?.sourceIds ?? []).map(store.publicSourceId).filter(id => availableSourceIds.has(id)))
       const canonical = url.searchParams.get('view') === 'opportunities'
+      if (path === '/api/analysis' || path.startsWith('/api/analysis/')) {
+        return await analysisRoute({ path, request, response, url, user, store, auth, chosen, json, readBody })
+      }
       if (path === '/api/alerts') {
         if (request.method === 'GET') return json(response, 200, { alerts: await auth.alerts.list(user.id), emailEnabled: Boolean(sendReset) })
         if (request.method === 'POST') {

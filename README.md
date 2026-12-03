@@ -76,6 +76,10 @@ fonte:Finep título:energia
 
 A busca dá mais peso a termos que aparecem no título ou código. Entre oportunidades abertas com a mesma pontuação, os prazos mais próximos aparecem primeiro. Se houver fontes sem cópia, use **Atualizar minhas fontes** para incluir seus dados na busca.
 
+## Análises
+
+Na página **Análises**, salve uma busca da sua área e compare as chamadas por prazo de entrada e condições de submissão. Filtre por fonte, situação, decisão ou esforço. O esforço é uma estimativa pessoal e a triagem fica salva na conta. Use o alerta da busca para acompanhar novas oportunidades por e-mail.
+
 ## Alertas por e-mail
 
 Em **Preferências → Alertas por e-mail**, digite a busca, escolha os filtros e use **Criar alerta**. Você também pode executar a busca no Painel e clicar em **Salvar busca como alerta**. Cada conta pode cadastrar até 10 buscas. O Radar usa as fontes atuais do perfil e envia para o endereço cadastrado na conta. O primeiro e-mail inclui os resultados já disponíveis nas fontes verificadas. Os próximos chegam quando a busca encontra uma oportunidade inédita no histórico daquele alerta. Cada e-mail lista até 50 oportunidades e mostra o total encontrado.
