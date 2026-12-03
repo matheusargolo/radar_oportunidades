@@ -78,7 +78,7 @@ A busca dá mais peso a termos que aparecem no título ou código. Entre oportun
 
 ## Alertas por e-mail
 
-No Painel, preencha a busca, escolha a fonte e a disponibilidade e use **Alertas por e-mail → Salvar busca como alerta**. Cada conta pode cadastrar até 10 buscas. O Radar usa as fontes atuais do perfil e envia para o endereço cadastrado na conta. O primeiro e-mail inclui os resultados já disponíveis nas fontes verificadas. Os próximos chegam quando a busca encontra uma oportunidade inédita no histórico daquele alerta. Cada e-mail lista até 50 oportunidades e mostra o total encontrado.
+Em **Preferências → Alertas por e-mail**, digite a busca, escolha os filtros e use **Criar alerta**. Você também pode executar a busca no Painel e clicar em **Salvar busca como alerta**. Cada conta pode cadastrar até 10 buscas. O Radar usa as fontes atuais do perfil e envia para o endereço cadastrado na conta. O primeiro e-mail inclui os resultados já disponíveis nas fontes verificadas. Os próximos chegam quando a busca encontra uma oportunidade inédita no histórico daquele alerta. Cada e-mail lista até 50 oportunidades e mostra o total encontrado.
 
 A rotina começa na janela das 21h às 22h, no horário de Brasília. O GitHub Actions acorda o Render Free às 21h03 e mantém o serviço ativo durante a coleta. A rotina também roda com `npm start` ou no Docker enquanto o servidor estiver ativo. A variável `RADAR_NIGHTLY=0` desativa a rotina no processo. No Render, a tabela `radar_catalog` registra o horário da última coleta bem-sucedida por portal. A atualização manual usa a mesma persistência.
 

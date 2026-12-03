@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Check, LogOut, Moon, Search, Settings, Sun } from 'lucide-react'
 import { api } from './api.js'
 import { orderSources } from './source-order.js'
+import { ProfileAlerts } from './alerts.jsx'
 
 function AccountRole({ role }) {
   return role === 'admin' ? <span className="account-role-admin">Administrador</span> : 'Pesquisador'
@@ -101,15 +102,11 @@ export function Login({ action, onLogin, onBack }) {
   </main>
 }
 
-function Sources({ user, onSaved }) {
-  const [sources, setSources] = useState([])
+function Sources({ user, sources, sourceError, onSaved }) {
   const [selected, setSelected] = useState(new Set(user.sourceIds || []))
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  useEffect(() => {
-    api('sources?all=1').then(setSources).catch(failure => setError(failure.message))
-  }, [])
   const normalize = value => value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '')
   const term = normalize(query.trim())
   const visible = orderSources(sources.filter(source => normalize(source.name).includes(term)))
@@ -149,7 +146,7 @@ function Sources({ user, onSaved }) {
         <span>{source.name}</span>
       </label>)}
     </div>
-    {error && <p className="account-error" role="alert">{error}</p>}
+    {(error || sourceError) && <p className="account-error" role="alert">{error || sourceError}</p>}
     <div className="account-foot"><span aria-live="polite">{sources.filter(source => selected.has(source.id)).length} selecionadas</span><button className="account-primary" disabled={busy || !sources.some(source => selected.has(source.id))}><Check size={17} /> Salvar e abrir o Radar</button></div>
   </form>
 }
@@ -286,6 +283,11 @@ export function UserManagement({ user, onClose, onLogout }) {
 
 export function Profile({ user, onSaved, onIdentity, onExplore, onManage, onClose, onLogout }) {
   const [settings, setSettings] = useState(false)
+  const [sources, setSources] = useState([])
+  const [sourceError, setSourceError] = useState('')
+  useEffect(() => {
+    api('sources?all=1').then(setSources).catch(failure => setSourceError(failure.message))
+  }, [])
 
   return <>
     <AccountNavigation onLogout={onLogout}>
@@ -303,7 +305,8 @@ export function Profile({ user, onSaved, onIdentity, onExplore, onManage, onClos
       </>}
       <div hidden={settings}>
         <Appearance />
-        <Sources user={user} onSaved={onSaved} />
+        <ProfileAlerts user={user} sources={orderSources(sources.filter(source => user.sourceIds?.includes(source.id)))} />
+        <Sources user={user} sources={sources} sourceError={sourceError} onSaved={onSaved} />
       </div>
     </main>
   </>
