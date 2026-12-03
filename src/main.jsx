@@ -184,7 +184,7 @@ function Explorer({ catalogs, onClose }) {
   const [selectedId, setSelectedId] = useState('')
   const [error, setError] = useState('')
   useEffect(() => {
-    api('sources?all=1').then(setSources).catch(failure => setError(failure.message))
+    api('sources?all=1').then(items => setSources(orderSources(items))).catch(failure => setError(failure.message))
   }, [])
   const active = sources?.find(source => source.id === selectedId)
 
