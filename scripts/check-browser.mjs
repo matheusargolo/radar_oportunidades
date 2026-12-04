@@ -81,12 +81,27 @@ try {
   assert.equal(new URL(page.url()).hash, '#tutorial/alertas')
   assert.equal(await page.evaluate(() => document.activeElement.id), 'tutorial/alertas')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  const images = await page.getByRole('img').all()
-  assert.equal(images.length, 5)
-  for (const image of images) {
-    await image.scrollIntoViewIfNeeded()
-    await image.evaluate(element => element.decode())
+  async function tutorialImages() {
+    const images = await page.getByRole('img').all()
+    assert.equal(images.length, 5)
+    for (const image of images) {
+      await image.scrollIntoViewIfNeeded()
+      await image.evaluate(element => element.decode())
+    }
+    return Promise.all(images.map(image => image.getAttribute('src')))
   }
+  const darkImages = await tutorialImages()
+  assert.ok(darkImages.every(src => src.includes('-dark')))
+  await page.getByRole('button', { name: 'Usar modo claro' }).click()
+  await page.waitForFunction(() => document.documentElement.dataset.theme === 'light')
+  const lightImages = await tutorialImages()
+  assert.ok(lightImages.every(src => src.includes('-light')))
+  assert.notDeepEqual(lightImages, darkImages)
+  await page.reload()
+  await page.getByRole('button', { name: 'Usar modo escuro' }).waitFor()
+  assert.deepEqual(await tutorialImages(), lightImages)
+  await page.getByRole('button', { name: 'Usar modo escuro' }).click()
+  assert.deepEqual(await tutorialImages(), darkImages)
   await page.getByRole('link', { name: 'Voltar ao Radar' }).click()
   await page.getByRole('link', { name: 'Painel', exact: true }).waitFor()
 
@@ -97,7 +112,7 @@ try {
   await visitor.getByRole('link', { name: 'Entrar', exact: true }).click()
   await visitor.getByRole('heading', { name: 'Entrar', exact: true }).waitFor()
   await visitor.close()
-  console.log('Navegador: cache, carteira, próxima ação e tutorial público com cinco imagens e navegação em 375 px.')
+  console.log('Navegador: cache, carteira, próxima ação e tutorial público com imagens nos dois temas e navegação em 375 px.')
 } finally {
   await browser?.close()
   if (app) await new Promise(resolve => app.close(resolve))

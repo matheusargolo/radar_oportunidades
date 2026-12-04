@@ -1,12 +1,10 @@
-import { ArrowLeft, ArrowDown, Bell, Compass, FileSearch, LayoutDashboard, ListChecks } from 'lucide-react'
+import { ArrowLeft, ArrowDown, Bell, Compass, FileSearch, LayoutDashboard, ListChecks, Moon, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 import { Brand } from './account.jsx'
-import panelImage from './tutorial-images/painel.png'
-import detailsImage from './tutorial-images/detalhes.png'
-import sourcesImage from './tutorial-images/fontes.png'
-import analysisImage from './tutorial-images/analises.png'
-import alertsImage from './tutorial-images/alertas.png'
+import { useTheme } from './theme.js'
 import './tutorial.css'
+
+const images = import.meta.glob('./tutorial-images/*.png', { eager: true, query: '?url', import: 'default' })
 
 const topics = [
   { id: 'fontes', title: 'Escolher fontes', icon: Compass },
@@ -15,7 +13,8 @@ const topics = [
   { id: 'alertas', title: 'Criar alertas', icon: Bell },
 ]
 
-function Screenshot({ src, alt, caption, eager = false }) {
+function Screenshot({ image, theme, alt, caption, eager = false }) {
+  const src = images[`./tutorial-images/${image}-${theme}.png`]
   return <figure className="tutorial-image">
     <a href={src} target="_blank" rel="noreferrer" aria-label={caption + ' · abrir imagem em nova aba'}>
       <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} />
@@ -25,6 +24,7 @@ function Screenshot({ src, alt, caption, eager = false }) {
 }
 
 export function Tutorial({ signedIn, hash }) {
+  const [theme, toggleTheme] = useTheme()
   const topic = hash.split('/')[1]
   useEffect(() => {
     const heading = document.getElementById(topic ? 'tutorial/' + topic : 'tutorial-title')
@@ -39,9 +39,15 @@ export function Tutorial({ signedIn, hash }) {
     <header className="topbar">
       <div className="shell topbar-content tutorial-header">
         <Brand />
-        <a className="backup" href={exit}><ArrowLeft size={16} aria-hidden="true" />
-          {signedIn ? 'Voltar ao Radar' : 'Entrar'}
-        </a>
+        <div className="tutorial-header-actions">
+          <button className="backup" type="button" onClick={toggleTheme}>
+            {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
+            {theme === 'dark' ? 'Usar modo claro' : 'Usar modo escuro'}
+          </button>
+          <a className="backup" href={exit}><ArrowLeft size={16} aria-hidden="true" />
+            {signedIn ? 'Voltar ao Radar' : 'Entrar'}
+          </a>
+        </div>
       </div>
     </header>
     <main className="shell tutorial">
@@ -51,7 +57,7 @@ export function Tutorial({ signedIn, hash }) {
           <p>O Radar reúne editais, chamadas públicas e oportunidades de pesquisa e inovação de vários portais. Você pode pesquisar pelas fontes que acompanha, organizar os editais de interesse e salvar buscas para receber novidades por e-mail.</p>
           <a className="tutorial-primary" href="#tutorial/fontes">Começar pelas fontes <ArrowDown size={16} aria-hidden="true" /></a>
         </div>
-        <Screenshot src={panelImage} eager alt="Painel com campo de busca, filtros e cartões de chamadas" caption="Painel do Radar com dados de demonstração" />
+        <Screenshot image="painel" theme={theme} eager alt="Painel com campo de busca, filtros e cartões de chamadas" caption="Painel do Radar com dados de demonstração" />
       </section>
 
       <nav className="tutorial-topics" aria-label="Tópicos do tutorial">
@@ -68,7 +74,7 @@ export function Tutorial({ signedIn, hash }) {
             <li>Use <strong>Explorar fontes</strong> para consultar outro portal antes de adicioná-lo ao perfil.</li>
           </ol>
         </div>
-        <Screenshot src={sourcesImage} alt="Lista de fontes em Preferências com FAPESP e CNPq selecionados" caption="Preferências · Minhas fontes" />
+        <Screenshot image="fontes" theme={theme} alt="Lista de fontes em Preferências com FAPESP e CNPq selecionados" caption="Preferências · Minhas fontes" />
       </section>
 
       <section className="tutorial-step" aria-labelledby="tutorial/busca">
@@ -82,7 +88,7 @@ export function Tutorial({ signedIn, hash }) {
           <p className="tutorial-query"><code>("energia solar" OU hidrogênio) -bolsa</code></p>
           <p>Use <strong>Atualizar minhas fontes</strong> para consultar os portais novamente. <strong>Exportar JSON</strong> baixa o catálogo das fontes do seu perfil.</p>
         </div>
-        <Screenshot src={detailsImage} alt="Detalhes de uma oportunidade com objetivo, prazo e link do portal" caption="Detalhes de uma oportunidade" />
+        <Screenshot image="detalhes" theme={theme} alt="Detalhes de uma oportunidade com objetivo, prazo e link do portal" caption="Detalhes de uma oportunidade" />
       </section>
 
       <section className="tutorial-step" aria-labelledby="tutorial/analises">
@@ -94,7 +100,7 @@ export function Tutorial({ signedIn, hash }) {
             <li>Registre a próxima ação e ative <strong>Acompanhar alterações</strong> para identificar mudanças de prazo ou situação na carteira.</li>
           </ol>
         </div>
-        <Screenshot src={analysisImage} alt="Página Análises com resultados da busca por energia e opções de triagem" caption="Análises · Busca e triagem" />
+        <Screenshot image="analises" theme={theme} alt="Página Análises com resultados da busca por energia e opções de triagem" caption="Análises · Busca e triagem" />
       </section>
 
       <section className="tutorial-step" aria-labelledby="tutorial/alertas">
@@ -106,7 +112,7 @@ export function Tutorial({ signedIn, hash }) {
             <li>Com o envio de e-mail configurado, o primeiro alerta pode incluir resultados já disponíveis. Os seguintes chegam quando a busca encontra oportunidades inéditas para aquele alerta.</li>
           </ol>
         </div>
-        <Screenshot src={alertsImage} alt="Formulário de alertas por e-mail com busca, fonte e disponibilidade" caption="Preferências · Alertas por e-mail" />
+        <Screenshot image="alertas" theme={theme} alt="Formulário de alertas por e-mail com busca, fonte e disponibilidade" caption="Preferências · Alertas por e-mail" />
       </section>
 
       <div className="tutorial-footer">

@@ -1,6 +1,11 @@
 .tutorial {
   padding-block: clamp(28px, 6vw, 72px) 40px;
 }
+.tutorial-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
 .tutorial-hero, .tutorial-step {
   display: grid;
   grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
@@ -39,7 +44,7 @@
 }
 .tutorial-image a {
   display: block;
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);

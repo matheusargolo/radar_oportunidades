@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, LogOut, Moon, Search, Settings, Sun } from 'lucide-react'
 import { api } from './api.js'
+import { useTheme } from './theme.js'
 import { orderSources } from './source-order.js'
 import { ProfileAlerts } from './alerts.jsx'
 
@@ -13,15 +14,8 @@ export function Brand() {
 }
 
 function Appearance() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme)
-  const dark = theme !== 'light'
-
-  function toggleTheme() {
-    const next = dark ? 'light' : 'dark'
-    document.documentElement.dataset.theme = next
-    setTheme(next)
-    try { localStorage.setItem('radar-theme', next) } catch {}
-  }
+  const [theme, toggleTheme] = useTheme()
+  const dark = theme === 'dark'
 
   return <section className="account-panel theme-control">
     <h2>Aparência</h2>
