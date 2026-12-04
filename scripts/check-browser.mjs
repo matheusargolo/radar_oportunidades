@@ -26,7 +26,7 @@ try {
       }
     },
   }
-  const store = createStore({ directory, remote: null, collectors: [source] })
+  const store = createStore({ directory, storage: null, collectors: [source] })
   await store.sync()
   const auth = await createAuth(directory, null)
   const { login, password } = await auth.createAdmin('browser@example.test', 'Conta de teste', 'Conta-local-Radar-2026')
@@ -35,7 +35,7 @@ try {
   app = await startServer({ store, auth, port: 0, sendReset: null })
   if (!app.listening) await once(app, 'listening')
   const url = 'http://127.0.0.1:' + app.address().port
-  browser = await chromium.launch({ channel: 'chrome', headless: true })
+  browser = await chromium.launch({ ...(process.env.RADAR_CHROME ? { executablePath: process.env.RADAR_CHROME } : { channel: 'chrome' }), headless: true })
   const context = await browser.newContext({ viewport: { width: 375, height: 820 } })
   assert.ok((await context.request.post(url + '/api/session', { data: { login, password } })).ok())
   const page = await context.newPage()
@@ -75,7 +75,29 @@ try {
   await page.getByRole('button', { name: 'Acompanhadas', exact: true }).click()
   assert.equal(await page.getByLabel('Próxima ação').inputValue(), 'Conferir parceiro')
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  console.log('Navegador: cache revalidado, carteira independente, próxima ação persistente e tela de 375 px.')
+  await page.getByRole('link', { name: 'Tutorial', exact: true }).click()
+  await page.getByRole('heading', { name: 'Guia do Radar de Oportunidades' }).waitFor()
+  await page.getByRole('link', { name: 'Criar alertas', exact: true }).click()
+  assert.equal(new URL(page.url()).hash, '#tutorial/alertas')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'tutorial/alertas')
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  const images = await page.getByRole('img').all()
+  assert.equal(images.length, 5)
+  for (const image of images) {
+    await image.scrollIntoViewIfNeeded()
+    await image.evaluate(element => element.decode())
+  }
+  await page.getByRole('link', { name: 'Voltar ao Radar' }).click()
+  await page.getByRole('link', { name: 'Painel', exact: true }).waitFor()
+
+  const visitor = await browser.newPage()
+  await visitor.goto(url)
+  await visitor.getByRole('link', { name: 'Tutorial', exact: true }).click()
+  await visitor.getByRole('heading', { name: 'Guia do Radar de Oportunidades' }).waitFor()
+  await visitor.getByRole('link', { name: 'Entrar', exact: true }).click()
+  await visitor.getByRole('heading', { name: 'Entrar', exact: true }).waitFor()
+  await visitor.close()
+  console.log('Navegador: cache, carteira, próxima ação e tutorial público com cinco imagens e navegação em 375 px.')
 } finally {
   await browser?.close()
   if (app) await new Promise(resolve => app.close(resolve))

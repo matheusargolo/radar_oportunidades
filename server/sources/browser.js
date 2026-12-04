@@ -13,7 +13,6 @@ const candidates = [
 let pendingBrowser = Promise.resolve()
 
 export function publicBrowser(url, read, options) {
-  if (process.env.RENDER !== 'true') return browse(url, read, options)
   const result = pendingBrowser.then(() => browse(url, read, options))
   pendingBrowser = result.catch(() => {})
   return result

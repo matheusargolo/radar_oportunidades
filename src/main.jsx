@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { ChevronDown, CircleAlert, ClipboardList, Compass, Download, LayoutDashboard, LogOut, RefreshCw, Settings, UserRound, UsersRound } from 'lucide-react'
+import { BookOpen, ChevronDown, CircleAlert, ClipboardList, Compass, Download, LayoutDashboard, LogOut, RefreshCw, Settings, UserRound, UsersRound } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
+import { Tutorial } from './tutorial.jsx'
 import { Analysis } from './analysis.jsx'
 import { useSourceCatalogs } from './source-catalogs.js'
 import { orderSources } from './source-order.js'
@@ -127,6 +128,7 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
             <a href="#analises" className="panel-nav" aria-current={analysis ? 'page' : undefined}>
               <ClipboardList size={17} aria-hidden="true" /> Análises
             </a>
+            <a href="#tutorial" className="panel-nav"><BookOpen size={17} aria-hidden="true" /> Tutorial</a>
             <div className="radar-actions-wide">{actions}</div>
           </nav>
           <details className="radar-profile" ref={profileMenu}
@@ -213,8 +215,8 @@ function Explorer({ catalogs, onClose }) {
   </>
 }
 
-function accountAction() {
-  const params = new URLSearchParams(selectedHash())
+function accountAction(hash) {
+  const params = new URLSearchParams(hash)
   for (const kind of ['redefinir', 'convite', 'confirmar-email']) {
     const token = params.get(kind)
     if (token) return { kind, token }
@@ -238,11 +240,12 @@ function SignedIn({ user, onIdentity, onLogout }) {
 
 function App() {
   const [user, setUser] = useState(undefined)
-  const [action, setAction] = useState(accountAction)
+  const [hash, setHash] = useState(selectedHash)
+  const action = accountAction(hash)
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const onHash = () => setAction(accountAction())
+    const onHash = () => setHash(selectedHash())
     const onExpired = () => setUser(null)
     window.addEventListener('hashchange', onHash)
     window.addEventListener('radar-session-ended', onExpired)
@@ -269,9 +272,10 @@ function App() {
     window.history.replaceState(null, '', window.location.pathname)
     const { user: current } = await api('session').catch(() => ({ user: null }))
     setUser(current)
-    setAction(null)
+    setHash(selectedHash())
   }
 
+  if (hash === 'tutorial' || hash.startsWith('tutorial/')) return <Tutorial signedIn={Boolean(user)} hash={hash} />
   if (error) return <main className="shell"><p className="notice" role="alert">{error}</p><button className="account-link" onClick={() => window.location.reload()}>Tentar novamente</button></main>
   if (user === undefined) return <main className="shell"><p className="source-empty" role="status">Carregando acesso…</p></main>
   if (!user || action) return <Login action={action} onLogin={setUser} onBack={finishAccountAction} />

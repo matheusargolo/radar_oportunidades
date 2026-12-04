@@ -10,5 +10,5 @@ export default { id: 'capes', name: 'CAPES', url, async collect({ fetch }) {
       submissionsOpen: /abertos/i.test(section), statusLabel: section,
       code: title.match(/\d{1,3}\/\d{4}/)?.[0], details: { Seção: section },
     }))
-  }))
+  }), { disambiguateCodes: true })
 } }

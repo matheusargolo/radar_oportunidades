@@ -28,7 +28,7 @@ test('a API de leitura busca no perfil, pagina e aceita somente tokens ativos', 
     } },
   ]
   const auth = await createAuth(directory, null)
-  const store = createStore({ directory, collectors, remote: null })
+  const store = createStore({ directory, collectors, storage: null })
   const adminCredentials = await auth.createAdmin('admin-api@example.test', 'Admin', 'Senha-Teste-API-601')
   const credentials = await auth.createResearcher('api@example.test', 'Integração')
   const admin = await auth.login(adminCredentials.login, adminCredentials.password)

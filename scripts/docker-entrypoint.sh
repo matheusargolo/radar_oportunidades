@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+umask 077
 
 if [ "$(id -u)" -eq 0 ]; then
     mkdir -p "$DATA_DIR"

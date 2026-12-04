@@ -7,11 +7,11 @@ import { createAuth, sessionToken, validPassword } from './auth.js'
 import { authRoutes, readBody, sameOrigin } from './auth-routes.js'
 import { createMailer } from './mail.js'
 import { opportunityApi } from './opportunity-api.js'
-import { alertSources, nightAt, scheduleAlerts } from './alerts.js'
+import { alertSources, nightAt } from './alerts.js'
 import { analysisRoute } from './analysis.js'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' }
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' }
 
 function json(response, code, value) {
   response.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
@@ -24,7 +24,7 @@ function selectedCatalog(catalog, chosen) {
   return { items, sources, syncedAt: sources.map(source => source.syncedAt).filter(Boolean).sort().at(-1) ?? null }
 }
 
-export async function startServer({ store = createStore(), auth, sendReset = createMailer(), nightly = false, host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
+export async function startServer({ store = createStore(), auth, sendReset = createMailer(), host = process.env.HOST || '127.0.0.1', port = Number(process.env.PORT || 3000) } = {}) {
   auth ??= await createAuth()
   try { await store.ready?.() } catch (error) { auth.close(); store.close?.(); throw error }
   const sources = store.listSources()
@@ -147,10 +147,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
       json(response, error instanceof URIError ? 400 : 500, { error: 'Não foi possível acessar os dados locais.' })
     }
   })
-  const stopNightly = nightly && scheduleAlerts({ store, alerts: auth.alerts, send: sendReset,
-    baseUrl: process.env.RADAR_BASE_URL || 'http://localhost:3000' })
-  server.on('close', async () => {
-    if (stopNightly) await stopNightly()
+  server.on('close', () => {
     auth.close()
     store.close?.()
   })
@@ -158,11 +155,6 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const publicUrl = process.env.RENDER_EXTERNAL_URL
-  if (publicUrl) {
-    process.env.RADAR_BASE_URL ??= publicUrl
-    process.env.RADAR_SECURE_COOKIE ??= '1'
-  }
   const auth = await createAuth()
   const { RADAR_INITIAL_ADMIN_EMAIL: email, RADAR_INITIAL_ADMIN_PASSWORD: password, RADAR_INITIAL_ADMIN_NAME: name } = process.env
   if (email || password) {
@@ -170,5 +162,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const result = await auth.createAdmin(email, name || email, password)
     if (result.error && result.code !== 409) throw new Error(result.error)
   }
-  await startServer({ auth, nightly: process.env.RADAR_NIGHTLY !== '0' })
+  await startServer({ auth })
 }

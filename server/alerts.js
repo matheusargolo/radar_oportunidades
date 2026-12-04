@@ -157,11 +157,9 @@ async function refreshCatalog(store, since, active, log) {
   return { fresh: ids.length - missing.length, missing }
 }
 
-export function scheduleAlerts({ store, alerts, send, baseUrl, log = console }) {
-  let stopped = false
-  let running
-  let completed
-  if (!send) log.error('SMTP indisponível. O Radar fará as coletas noturnas e aguardará configuração para enviar alertas.')
+export async function runNightly({ store, alerts, send, baseUrl, log = console, night = nightAt(new Date()) }) {
+  if (!night.active) return
+  if (!send) log.error('SMTP indisponível. Os avisos permanecerão na fila.')
 
   async function refreshMail(mail, day, since) {
     const ids = alertSources(store, mail.source_ids).filter(id => !mail.source_id || id === mail.source_id)
@@ -182,59 +180,40 @@ export function scheduleAlerts({ store, alerts, send, baseUrl, log = console }) 
     return { keys, message: { body: text, html } }
   }
 
-  async function run(night) {
-    const { day, start } = night
-    let hasLease = true
-    const active = () => {
-      const current = nightAt(new Date())
-      return !stopped && hasLease && current.active && current.day === day
-    }
-    const owner = day !== completed && await alerts.startNight(day)
-    const mail = { alerts, send, day, canSend: active, refresh: value => refreshMail(value, day, start), log }
-    await alerts.cancelUnavailable(day)
-    if (owner) {
-      const heartbeat = setInterval(() => {
-        alerts.renewNight(day, owner).then(result => { hasLease &&= Boolean(result.changes) }).catch(() => { hasLease = false })
-      }, 60_000)
-      let done = false
-      try {
-        await alerts.pruneHealth(new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10))
-        const startMs = Date.parse(start)
-        const collectUntil = startMs + (Date.now() >= startMs + 60 * 60_000 ? 100 : 45) * 60_000
-        const collection = await refreshCatalog(store, start, () => active() && Date.now() < collectUntil, {
-          error: message => log.error(message),
-          portal: (source, result) => alerts.record(day, 'portal-collection', { source, ...result }),
-        })
-        await alerts.record(day, 'collection', collection)
-        if (active()) {
-          await deliverAlerts(mail)
-          const result = await evaluateAlerts({ store, alerts, day, since: start, now: new Date(), baseUrl, log })
-          await alerts.record(day, 'searches', result)
-          if (!send) await alerts.record(day, 'mail-unconfigured')
-          done = !result.failed && (!collection.missing.length || Date.now() >= collectUntil)
-          if (done) completed = day
-        }
-      } finally {
-        clearInterval(heartbeat)
-        await alerts.endNight(day, owner, done)
+  const { day, start } = night
+  let hasLease = true
+  const active = () => {
+    const current = nightAt(new Date())
+    return hasLease && current.active && current.day === day
+  }
+  await alerts.cancelUnavailable(day)
+  const owner = await alerts.startNight(day)
+  const mail = { alerts, send, day, canSend: active, refresh: value => refreshMail(value, day, start), log }
+  if (owner) {
+    const heartbeat = setInterval(() => {
+      alerts.renewNight(day, owner).then(result => { hasLease &&= Boolean(result.changes) }).catch(() => { hasLease = false })
+    }, 60_000)
+    let done = false
+    try {
+      await alerts.pruneHealth(new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10))
+      const startMs = Date.parse(start)
+      const collectUntil = startMs + (Date.now() >= startMs + 60 * 60_000 ? 100 : 45) * 60_000
+      const collection = await refreshCatalog(store, start, () => active() && Date.now() < collectUntil, {
+        error: message => log.error(message),
+        portal: (source, result) => alerts.record(day, 'portal-collection', { source, ...result }),
+      })
+      await alerts.record(day, 'collection', collection)
+      if (active()) {
+        await deliverAlerts(mail)
+        const result = await evaluateAlerts({ store, alerts, day, since: start, now: new Date(), baseUrl, log })
+        await alerts.record(day, 'searches', result)
+        if (!send) await alerts.record(day, 'mail-unconfigured')
+        done = !result.failed && (!collection.missing.length || Date.now() >= collectUntil)
       }
-    }
-    await deliverAlerts(mail)
-  }
-
-  function tick() {
-    const night = nightAt(new Date())
-    if (!running && night.active) {
-      running = run(night).catch(() => log.error('Falha na rotina noturna do Radar. A execução será retomada na janela atual.'))
-        .finally(() => { running = undefined })
+    } finally {
+      clearInterval(heartbeat)
+      await alerts.endNight(day, owner, done)
     }
   }
-
-  const timer = setInterval(tick, 60_000)
-  tick()
-  return async () => {
-    stopped = true
-    clearInterval(timer)
-    await running
-  }
+  await deliverAlerts(mail)
 }

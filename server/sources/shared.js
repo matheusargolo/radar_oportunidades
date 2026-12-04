@@ -59,11 +59,19 @@ export function opportunity(fields) {
   }
 }
 
-export function result(entries, { allowEmpty = false } = {}) {
+export function result(entries, { allowEmpty = false, disambiguateCodes = false } = {}) {
   const records = entries.filter(entry => entry?.url && clean(entry.title))
+  const codeUrls = new Map()
+  if (disambiguateCodes) {
+    for (const { code, url } of records) {
+      if (!code) continue
+      if (!codeUrls.has(code)) codeUrls.set(code, new Set())
+      codeUrls.get(code).add(url)
+    }
+  }
   const byId = new Map()
   for (const entry of records) {
-    const item = opportunity(entry)
+    const item = opportunity(!entry.id && codeUrls.get(entry.code)?.size > 1 ? { ...entry, id: entry.url } : entry)
     const previous = byId.get(item.id)
     if (previous && previous.url !== item.url) throw new Error('A listagem repetiu um identificador com endereços incompatíveis.')
     byId.set(item.id, item)

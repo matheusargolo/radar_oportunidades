@@ -1,0 +1,4 @@
+* * * * * root /usr/bin/systemd-cat -t radar-oportunidades /bin/sh /root/radar_oportunidades/scripts/run-nightly.sh
+* * * * * root /usr/bin/systemd-cat -t radar-oportunidades /bin/sh /root/radar_oportunidades/scripts/run-nightly.sh --check
+17 5 * * * root /usr/bin/systemd-cat -t radar-oportunidades /bin/sh /root/radar_oportunidades/scripts/backup.sh
+43 6 * * * root /usr/bin/systemd-cat -t radar-oportunidades /bin/sh /root/radar_oportunidades/scripts/renew-radar-tls.sh

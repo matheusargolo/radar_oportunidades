@@ -4,30 +4,34 @@ services:
   app:
     build: .
     image: radar_oportunidades
-    container_name: radar_oportunidades
-    labels:
-      org.opencontainers.image.revision: ${RADAR_REVISION:-local}
+    init: true
+    mem_limit: ${RADAR_MEMORY_LIMIT:-768m}
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${RADAR_PORT:-3000}:3000"
     volumes:
-      - opportunities:/app/data
+      - radar-data:/app/data
     environment:
-      RADAR_SMTP_HOST: ${RADAR_SMTP_HOST:-mail}
-      RADAR_SMTP_PORT: ${RADAR_SMTP_PORT:-1025}
+      RADAR_STORAGE: sqlite
+      RADAR_SMTP_HOST: ${RADAR_SMTP_HOST:-}
+      RADAR_SMTP_PORT: ${RADAR_SMTP_PORT:-}
       RADAR_SMTP_SECURE: ${RADAR_SMTP_SECURE:-0}
       RADAR_SMTP_REQUIRE_TLS: ${RADAR_SMTP_REQUIRE_TLS:-0}
       RADAR_SMTP_USER: ${RADAR_SMTP_USER:-}
       RADAR_SMTP_PASSWORD: ${RADAR_SMTP_PASSWORD:-}
-      RADAR_MAIL_FROM: ${RADAR_MAIL_FROM:-radar@example.invalid}
+      RADAR_MAIL_FROM: ${RADAR_MAIL_FROM:-}
       RADAR_BASE_URL: ${RADAR_BASE_URL:-http://localhost:3000}
       RADAR_SECURE_COOKIE: ${RADAR_SECURE_COOKIE:-0}
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/nightly').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
     restart: unless-stopped
-  mail:
-    image: axllent/mailpit:latest
-    ports:
-      - "127.0.0.1:8025:8025"
-    restart: unless-stopped
+    logging:
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
-  opportunities:
+  radar-data:
     name: ${RADAR_DATA_VOLUME:-radar_oportunidades_data}

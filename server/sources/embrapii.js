@@ -10,5 +10,5 @@ export default { id: 'embrapii', name: 'EMBRAPII', url, async collect({ fetch })
     return { title, url: link(card.find('a').attr('href'), base), code: title.match(/\d{1,3}\/\d{4}/)?.[0],
       statusLabel: type === 'Resultado' ? 'Resultado publicado' : 'Consulte os documentos', details: { Tipo: type },
     }
-  }))
+  }), { disambiguateCodes: true })
 } }

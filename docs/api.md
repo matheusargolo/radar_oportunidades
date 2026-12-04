@@ -4,8 +4,11 @@ Use a API de leitura para integrar o Radar a outro sistema. Todas as datas usam 
 
 | Ambiente | URL base |
 | --- | --- |
-| Produção | `https://radaroportunidades.onrender.com` |
-| Local com `npm start` | `http://localhost:3000` |
+| Produção | `https://radar-oportunidades.duckdns.org` |
+| Servidor próprio, via loopback | `http://127.0.0.1:3000` |
+| Desenvolvimento com `npm start` | `http://localhost:3000` |
+
+Para integrações externas, use a URL de produção. [Guia de operação](operacao-alertas.md)
 
 ## Configurar o acesso
 
@@ -14,7 +17,7 @@ Entre em uma conta ativa e selecione as fontes em **Preferências**. Cada conta 
 Exemplo em PowerShell. Informe a senha no prompt, sem colocá-la no histórico do terminal.
 
 ```powershell
-$radarBase = 'https://radaroportunidades.onrender.com'
+$radarBase = 'https://radar-oportunidades.duckdns.org'
 $radarLogin = Read-Host 'E-mail do Radar'
 $radarSecret = Read-Host 'Senha do Radar' -AsSecureString
 $radarCredentials = @{

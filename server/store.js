@@ -1,9 +1,10 @@
 import { mkdir, open, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
-import { cloudDatabase } from './database.js'
-import { cloudCatalog } from './cloud-catalog.js'
+import { catalogDatabase } from './database.js'
+import { sqliteCatalog } from './sqlite-catalog.js'
 import { uniqueConnections } from './petrobras-catalog.js'
 import { restoreLegacySnapshot, sources, sourceInfo } from './sources/index.js'
 import { identityForExport, originKey, updateIdentity, validateIdentity } from './opportunity-identity.js'
@@ -51,9 +52,9 @@ export function createStore({
   collectors = sources,
   fetchList = fetch,
   now = () => new Date(),
-  remote = cloudDatabase(),
+  storage = catalogDatabase(directory),
 } = {}) {
-  const cloud = remote && cloudCatalog(remote)
+  const sqlite = storage && sqliteCatalog(storage)
   const folder = resolve(directory)
   const file = join(folder, 'opportunities.json')
   const lockFile = join(folder, 'opportunities.lock')
@@ -72,8 +73,8 @@ export function createStore({
   }
 
   async function read(ids) {
-    if (cloud) {
-      const snapshot = await cloud.read(ids && collectorIds(ids))
+    if (sqlite) {
+      const snapshot = await sqlite.read(ids && collectorIds(ids))
       return snapshot && readSnapshot(snapshot)
     }
     try {
@@ -95,7 +96,7 @@ export function createStore({
   }
 
   async function merge(successes) {
-    if (cloud) return cloud.write(successes)
+    if (sqlite) return sqlite.write(successes)
     await mkdir(folder, { recursive: true })
     const deadline = Date.now() + 5_000
     let lock
@@ -134,7 +135,7 @@ export function createStore({
         validateItems(items)
         const capture = { ...sourceInfo(source), syncedAt: now().toISOString(), captureId: randomUUID(), items, records,
           ...(diagnostics && { diagnostics }) }
-        if (cloud) await cloud.stage(capture)
+        if (sqlite) await sqlite.stage(capture)
         else {
           await mkdir(folder, { recursive: true })
           const candidate = join(folder, '.capture-' + source.id + '-' + randomUUID() + '.tmp')
@@ -165,7 +166,7 @@ export function createStore({
         }
       }
     }
-    await Promise.all(Array.from({ length: Math.min(process.env.RENDER === 'true' ? 2 : 6, selected.length) }, worker))
+    await Promise.all(Array.from({ length: Math.min(2, selected.length) }, worker))
     const successes = []
     const failures = []
     for (const [index, result] of results.entries()) {
@@ -287,7 +288,7 @@ export function createStore({
   }
 
   async function syncTimes() {
-    if (cloud) return cloud.syncTimes()
+    if (sqlite) return sqlite.syncTimes()
     const snapshot = await read()
     return Object.fromEntries(Object.values(snapshot?.sources ?? {}).map(source => [source.id, source.syncedAt]))
   }
@@ -300,12 +301,12 @@ export function createStore({
   }
 
   return { read, sync, syncTimes, reprocess, collectorIds, catalog, opportunities, exportSnapshot, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
-    file: cloud ? 'Turso' : file,
-    importSnapshot: cloud && (snapshot => {
+    file: sqlite ? fileURLToPath(storage.url) : file,
+    importSnapshot: sqlite && (snapshot => {
       const imported = readSnapshot(snapshot)
-      return cloud.write(Object.values(imported.sources), imported.opportunityIdentity)
+      return sqlite.write(Object.values(imported.sources), imported.opportunityIdentity)
     }),
-    ready: cloud?.ready,
-    close: cloud?.close,
+    ready: sqlite?.ready,
+    close: sqlite?.close,
   }
 }

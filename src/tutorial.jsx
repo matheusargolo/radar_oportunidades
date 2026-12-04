@@ -1,0 +1,117 @@
+import { ArrowLeft, ArrowDown, Bell, Compass, FileSearch, LayoutDashboard, ListChecks } from 'lucide-react'
+import { useEffect } from 'react'
+import { Brand } from './account.jsx'
+import panelImage from './tutorial-images/painel.png'
+import detailsImage from './tutorial-images/detalhes.png'
+import sourcesImage from './tutorial-images/fontes.png'
+import analysisImage from './tutorial-images/analises.png'
+import alertsImage from './tutorial-images/alertas.png'
+import './tutorial.css'
+
+const topics = [
+  { id: 'fontes', title: 'Escolher fontes', icon: Compass },
+  { id: 'busca', title: 'Buscar editais', icon: FileSearch },
+  { id: 'analises', title: 'Acompanhar chamadas', icon: ListChecks },
+  { id: 'alertas', title: 'Criar alertas', icon: Bell },
+]
+
+function Screenshot({ src, alt, caption, eager = false }) {
+  return <figure className="tutorial-image">
+    <a href={src} target="_blank" rel="noreferrer" aria-label={caption + ' · abrir imagem em nova aba'}>
+      <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} />
+    </a>
+    <figcaption>{caption}</figcaption>
+  </figure>
+}
+
+export function Tutorial({ signedIn, hash }) {
+  const topic = hash.split('/')[1]
+  useEffect(() => {
+    const heading = document.getElementById(topic ? 'tutorial/' + topic : 'tutorial-title')
+    if (!heading) return
+    heading.focus({ preventScroll: true })
+    if (topic) heading.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [topic])
+
+  const exit = signedIn ? '#painel' : '#entrar'
+  return <>
+    <header className="topbar">
+      <div className="shell topbar-content tutorial-header">
+        <Brand />
+        <a className="backup" href={exit}><ArrowLeft size={16} aria-hidden="true" />
+          {signedIn ? 'Voltar ao Radar' : 'Entrar'}
+        </a>
+      </div>
+    </header>
+    <main className="shell tutorial">
+      <section className="tutorial-hero" aria-labelledby="tutorial-title">
+        <div>
+          <h1 id="tutorial-title" tabIndex={-1}>Guia do Radar de Oportunidades</h1>
+          <p>O Radar reúne editais, chamadas públicas e oportunidades de pesquisa e inovação de vários portais. Você pode pesquisar pelas fontes que acompanha, organizar os editais de interesse e salvar buscas para receber novidades por e-mail.</p>
+          <a className="tutorial-primary" href="#tutorial/fontes">Começar pelas fontes <ArrowDown size={16} aria-hidden="true" /></a>
+        </div>
+        <Screenshot src={panelImage} eager alt="Painel com campo de busca, filtros e cartões de chamadas" caption="Painel do Radar com dados de demonstração" />
+      </section>
+
+      <nav className="tutorial-topics" aria-label="Tópicos do tutorial">
+        {topics.map(({ id, title, icon: Icon }) => <a key={id} href={'#tutorial/' + id}
+          aria-current={topic === id ? 'location' : undefined}><Icon size={18} aria-hidden="true" />{title}</a>)}
+      </nav>
+
+      <section className="tutorial-step" aria-labelledby="tutorial/fontes">
+        <div>
+          <h2 id="tutorial/fontes" tabIndex={-1}>Escolha as fontes que quer acompanhar</h2>
+          <ol>
+            <li>Na tela de entrada, use <strong>Criar conta</strong> e aguarde a aprovação de um administrador. Se você recebeu um convite, abra o link para definir sua senha.</li>
+            <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais de interesse e selecione <strong>Salvar e abrir o Radar</strong>.</li>
+            <li>Use <strong>Explorar fontes</strong> para consultar outro portal antes de adicioná-lo ao perfil.</li>
+          </ol>
+        </div>
+        <Screenshot src={sourcesImage} alt="Lista de fontes em Preferências com FAPESP e CNPq selecionados" caption="Preferências · Minhas fontes" />
+      </section>
+
+      <section className="tutorial-step" aria-labelledby="tutorial/busca">
+        <div>
+          <h2 id="tutorial/busca" tabIndex={-1}>Busque editais no Painel</h2>
+          <ol>
+            <li>Digite um assunto. Use aspas para buscar uma frase exata, <strong>OU</strong> para alternativas e <strong>-</strong> para excluir termos.</li>
+            <li>Filtre por fonte e disponibilidade. Por padrão, o Painel mostra oportunidades que aceitam propostas ou inscrições. Use <strong>Todas as situações</strong> para incluir as demais.</li>
+            <li>Abra o cartão e confira os prazos, as condições e os documentos no link do portal oficial.</li>
+          </ol>
+          <p className="tutorial-query"><code>("energia solar" OU hidrogênio) -bolsa</code></p>
+          <p>Use <strong>Atualizar minhas fontes</strong> para consultar os portais novamente. <strong>Exportar JSON</strong> baixa o catálogo das fontes do seu perfil.</p>
+        </div>
+        <Screenshot src={detailsImage} alt="Detalhes de uma oportunidade com objetivo, prazo e link do portal" caption="Detalhes de uma oportunidade" />
+      </section>
+
+      <section className="tutorial-step" aria-labelledby="tutorial/analises">
+        <div>
+          <h2 id="tutorial/analises" tabIndex={-1}>Organize as chamadas em Análises</h2>
+          <ol>
+            <li>Pesquise um tema e, se for recorrente, selecione <strong>Salvar como minha área</strong>.</li>
+            <li>Marque as chamadas relevantes como <strong>Priorizar</strong> ou <strong>Acompanhar</strong> para acessá-las em <strong>Acompanhadas</strong>.</li>
+            <li>Registre a próxima ação e ative <strong>Acompanhar alterações</strong> para identificar mudanças de prazo ou situação na carteira.</li>
+          </ol>
+        </div>
+        <Screenshot src={analysisImage} alt="Página Análises com resultados da busca por energia e opções de triagem" caption="Análises · Busca e triagem" />
+      </section>
+
+      <section className="tutorial-step" aria-labelledby="tutorial/alertas">
+        <div>
+          <h2 id="tutorial/alertas" tabIndex={-1}>Receba novidades por e-mail</h2>
+          <ol>
+            <li>Faça uma busca no Painel e selecione <strong>Salvar busca como alerta</strong>. Em <strong>Preferências → Alertas por e-mail</strong>, você também pode criar ou remover alertas.</li>
+            <li>Escolha se quer pesquisar em todas as fontes do perfil ou em uma fonte específica. Cada conta pode cadastrar até dez alertas.</li>
+            <li>Com o envio de e-mail configurado, o primeiro alerta pode incluir resultados já disponíveis. Os seguintes chegam quando a busca encontra oportunidades inéditas para aquele alerta.</li>
+          </ol>
+        </div>
+        <Screenshot src={alertsImage} alt="Formulário de alertas por e-mail com busca, fonte e disponibilidade" caption="Preferências · Alertas por e-mail" />
+      </section>
+
+      <div className="tutorial-footer">
+        <a className="tutorial-primary" href={exit}><LayoutDashboard size={17} aria-hidden="true" />{signedIn ? 'Abrir o Painel' : 'Entrar no Radar'}</a>
+      </div>
+    </main>
+  </>
+}

@@ -97,7 +97,7 @@ export function Login({ action, onLogin, onBack }) {
         <button className="account-primary" disabled={busy}>{busy ? 'Aguarde…' : confirmEmail ? 'Confirmar e-mail' : invitation ? 'Aceitar convite' : token ? 'Salvar nova senha' : register ? 'Enviar cadastro' : recover ? 'Enviar link' : 'Entrar'}</button>
       </form>
       {recover || token || register ? <button className="account-link" onClick={back}>Voltar ao login</button> :
-        <div className="login-links"><button className="account-link" onClick={() => { setMode('recover'); setError(''); setNotice('') }}>Esqueci minha senha</button><button className="account-link" onClick={() => { setMode('register'); setError(''); setNotice('') }}>Criar conta</button></div>}
+        <div className="login-links"><button className="account-link" onClick={() => { setMode('recover'); setError(''); setNotice('') }}>Esqueci minha senha</button><button className="account-link" onClick={() => { setMode('register'); setError(''); setNotice('') }}>Criar conta</button><a className="account-link" href="#tutorial">Tutorial</a></div>}
     </section>
   </main>
 }
@@ -295,6 +295,7 @@ export function Profile({ user, onSaved, onIdentity, onExplore, onManage, onClos
       <button className="update-all" onClick={() => setSettings(value => !value)}><Settings size={16} />{settings ? 'Voltar às preferências' : 'Configurações'}</button>
       {onManage && <button className="update-all" onClick={onManage}>Gestão de usuários</button>}
       <button className="update-all" onClick={onExplore}>Explorar fontes</button>
+      <a className="backup" href="#tutorial">Tutorial</a>
     </AccountNavigation>
     <main className="shell account-page">
       <p className="account-identity">{user.name} · <AccountRole role={user.role} /></p>

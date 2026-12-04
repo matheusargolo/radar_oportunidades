@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 import { load } from 'cheerio'
 import { alertMessage } from '../server/alert-message.js'
-import { alertSources, deliverAlerts, evaluateAlerts, nightAt } from '../server/alerts.js'
+import { alertSources, deliverAlerts, evaluateAlerts, nightAt, runNightly } from '../server/alerts.js'
 import { createAuth } from '../server/auth.js'
 import { startServer } from '../server/index.js'
 import { createMailer } from '../server/mail.js'
@@ -35,7 +35,7 @@ async function fixture(t) {
       return { items: values[id], records: [] }
     },
   }))
-  const store = createStore({ directory, collectors, now: () => time.now, remote: null })
+  const store = createStore({ directory, collectors, now: () => time.now, storage: null })
   const create = async (name, admin = false) => {
     const account = admin ? await auth.createAdmin(name + '@example.test', name, password)
       : await auth.createResearcher(name + '@example.test', name)
@@ -262,4 +262,25 @@ test('o alerta agrupa fontes, apresenta a busca e limita o resumo ao campo dispo
   assert.ok(text.includes(query))
   assert.match(text, /Prazo até 20\/01\/2027/)
   assert.match(text, /inovação\.[^\n]*…/)
+})
+
+test('a rodada avulsa respeita a janela de Brasília e não repete envios', async t => {
+  const f = await fixture(t)
+  const sent = []
+  const alerts = f.auth.alerts
+  await alerts.add(f.first, { query: 'Inovação' }, saved => alertSources(f.store, saved))
+  const run = () => runNightly({ store: f.store, alerts, send: mail => sent.push(mail),
+    baseUrl: 'https://radar.example.test', log: quiet })
+
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-01T23:59:00Z') })
+  await run()
+  assert.equal(sent.length, 0)
+
+  t.mock.timers.setTime(f.time.now.getTime())
+  await run()
+  await run()
+  assert.equal(sent.length, 1)
+  const health = await alerts.health('2026-12-01', true)
+  assert.equal(health.lastCompletedNight, '2026-12-01')
+  assert.equal(health.email, 'accepted')
 })

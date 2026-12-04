@@ -1,0 +1,110 @@
+.tutorial {
+  padding-block: clamp(28px, 6vw, 72px) 40px;
+}
+.tutorial-hero, .tutorial-step {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  gap: clamp(22px, 4vw, 54px);
+  align-items: center;
+}
+.tutorial-hero {
+  padding: clamp(20px, 4vw, 48px);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.tutorial-hero p, .tutorial-step p, .tutorial-step li {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.tutorial-step strong {
+  color: var(--dark);
+}
+.tutorial-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+}
+.tutorial-primary:hover {
+  background: var(--accent-hover);
+}
+.tutorial-image {
+  min-width: 0;
+  margin: 0;
+}
+.tutorial-image a {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.tutorial-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.tutorial-image figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.tutorial-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-block: 24px;
+}
+.tutorial-topics a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-weight: 600;
+}
+.tutorial-topics a:hover, .tutorial-topics a[aria-current] {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+.tutorial-step {
+  padding-block: clamp(24px, 5vw, 56px);
+  border-top: 1px solid var(--line);
+}
+.tutorial-step h2 {
+  scroll-margin-block-start: 18px;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  line-height: 1.2;
+}
+.tutorial-step ol {
+  padding-inline-start: 1.4em;
+}
+.tutorial-step li + li {
+  margin-top: .6em;
+}
+.tutorial-query {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-raised);
+  overflow-wrap: anywhere;
+}
+.tutorial-footer {
+  border-top: 1px solid var(--line);
+  padding-block-start: 24px;
+}
+@media (max-width: 760px) {
+  .tutorial-hero, .tutorial-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tutorial-header {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+}

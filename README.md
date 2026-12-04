@@ -2,32 +2,15 @@
 
 Catálogo em React com chamadas públicas, projetos e dados abertos. O **Painel** reúne oportunidades das fontes selecionadas no perfil. A aba **Petrobras** reúne SIGITEC e Conexões para Inovação em uma tabela com filtro por portal, ordenação e paginação. Clique no cartão ou no título da tabela para abrir os detalhes e acessar o registro original.
 
-Acesse o [Painel do Radar de Oportunidades no Render](https://radaroportunidades.onrender.com/#painel).
-
 ## Rodar com Docker
 
 ```sh
 docker compose up --build -d
 ```
 
-Abra http://localhost:3000. Os dados ficam no volume `radar_oportunidades_data`. Para usar outro volume, defina `RADAR_DATA_VOLUME` no ambiente ou no arquivo local `.env`. Em instalações anteriores à troca de nome, pare o contêiner antigo antes de subir o novo e preserve o volume `aplicacao_oportunidades_petrobras_opportunities` ou copie seu backup para o volume novo.
+Abra http://localhost:3000. O Compose publica a aplicação em loopback e guarda o SQLite em `/app/data/radar.sqlite` no volume `radar_oportunidades_data`. Defina `RADAR_PORT` ou `RADAR_DATA_VOLUME` no ambiente ou em `.env` para personalizar a instalação.
 
-## Publicação no Render com Turso
-
-O serviço `radaroportunidades` roda no Render Free, em Virginia, com a imagem do `Dockerfile`. O Render publica automaticamente os commits da `main` e verifica a disponibilidade em `GET /api/session`. O banco Turso `radaroportunidades` guarda contas, preferências e catálogo entre reinícios. A primeira publicação importou a conta local e o catálogo de 35 fontes do volume Docker.
-
-O serviço foi criado pela CLI do Render. O arquivo `render.yaml` registra a configuração para reproduzir a instalação como Blueprint. Para uma nova instalação, autorize o repositório privado `matheusargolo/radar_oportunidades` no Render e informe `TURSO_DATABASE_URL` e `TURSO_AUTH_TOKEN` na configuração do serviço. Use uma URL `libsql://` ou `https://`. Se começar com o banco vazio, defina `RADAR_INITIAL_ADMIN_EMAIL` e `RADAR_INITIAL_ADMIN_PASSWORD` com uma senha de pelo menos 14 caracteres. Depois que a primeira conta for criada, remova a senha inicial das variáveis do serviço. [Render](https://dashboard.render.com/) · [Turso](https://app.turso.tech/)
-
-Para publicar uma alteração, rode `npm test` e `npm run build`, crie o commit e envie-o para `origin/main`. Acompanhe o deploy correspondente no serviço `radaroportunidades`. Quando estiver no ar, confira a resposta de `GET /api/session`, entre pelo site HTTPS e teste a alteração publicada. [Painel do Render](https://dashboard.render.com/) · [Radar publicado](https://radaroportunidades.onrender.com/#painel)
-
-Para migrar outra instalação do Docker local para um Turso novo, configure as duas variáveis do Turso em `.env.turso` e rode a importação antes de criar o primeiro administrador. Use `--catalog-only` depois de `/app/data` para importar apenas o catálogo.
-
-```sh
-docker compose build app
-docker run --rm --env-file .env.turso -v radar_oportunidades_data:/app/data radar_oportunidades node server/cloud-import.js /app/data
-```
-
-A importação preserva as contas, senhas e preferências. Cada pessoa entra novamente no novo endereço. Mantenha as credenciais no ambiente, fora do Git. Convites e recuperação por e-mail no Render exigem SMTP, por exemplo na porta 2525 com STARTTLS. O plano gratuito hiberna após inatividade e o primeiro acesso pode levar cerca de um minuto. Os coletores com navegador executam um por vez nesse ambiente. [Limites do Render](https://render.com/docs/free) · [Plano gratuito do Turso](https://turso.tech/pricing)
+Em produção, configure o cron, o SMTP, o proxy HTTPS e os backups conforme o [guia de operação](docs/operacao-alertas.md). Para migrar dados anteriores, restaure a cópia integral antes de abrir a aplicação pela primeira vez. Consulte o [plano de migração](docs/plano-migracao-servidor-proprio.md).
 
 ## Rodar sem Docker
 
@@ -49,7 +32,7 @@ Crie a primeira conta administradora com o e-mail e nome da pessoa responsável.
 docker compose exec app node server/admin.js admin@example.test "Nome do administrador"
 ```
 
-Na execução direta, use `npm run admin:create -- admin@example.test "Nome do administrador"`. As contas, preferências e sessões ficam em `accounts.sqlite` no diretório de dados. O arquivo JSON de oportunidades guarda apenas dados do catálogo.
+Na execução direta, use `npm run admin:create -- admin@example.test "Nome do administrador"`. Por padrão, a execução direta guarda as contas em `accounts.sqlite` e o catálogo em `opportunities.json`. O Docker Compose usa `radar.sqlite` para ambos. A CLI cria a primeira conta administradora. Para adicionar outro administrador, crie a conta e promova-a em **Gestão de usuários**.
 
 No primeiro acesso, cada pessoa escolhe as fontes e o tema em **Preferências**. O Radar abre em modo escuro por padrão e guarda a escolha do tema no navegador. Em **Preferências → Configurações**, é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca de e-mail exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
 
@@ -57,9 +40,9 @@ Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar 
 
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 
-No Docker local, abra [Mailpit](http://localhost:8025) para ler convites, confirmações e links de recuperação enviados pela aplicação. Em uma instalação com envio real, configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM`. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure o endereço público em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`. Sem Docker, passe essas variáveis ao processo do Node.
+Configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM` para convites, recuperação, confirmação e alertas. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure a URL pública em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`.
 
-Para habilitar envio real no Render Free, configure um remetente verificado e as credenciais do provedor no painel. Se o provedor oferecer SMTP na porta 2525, use `RADAR_SMTP_PORT=2525`, `RADAR_SMTP_SECURE=0` e `RADAR_SMTP_REQUIRE_TLS=1`. [Portas SMTP no Render](https://render.com/articles/can-i-send-email-over-smtp-from-render)
+Abra **Tutorial** na tela de entrada ou na navegação do Radar para acompanhar os passos com imagens da interface.
 
 ## Buscar no Painel
 
@@ -86,7 +69,7 @@ Em **Preferências → Alertas por e-mail**, digite a busca, escolha os filtros 
 
 O e-mail apresenta a busca salva, os filtros e as fontes consultadas. Os resultados aparecem por fonte, com prazo, disponibilidade, link oficial e um trecho do objetivo quando disponível. Se o catálogo traz apenas a modalidade, o e-mail pode exibí-la como contexto. A mensagem também inclui uma versão em texto simples.
 
-A rotina começa na janela das 21h às 22h, no horário de Brasília. O GitHub Actions acorda o Render Free às 21h03 e mantém o serviço ativo durante a coleta. A rotina também roda com `npm start` ou no Docker enquanto o servidor estiver ativo. A variável `RADAR_NIGHTLY=0` desativa a rotina no processo. No Render, a tabela `radar_catalog` registra o horário da última coleta bem-sucedida por portal. A atualização manual usa a mesma persistência.
+O cron do servidor chama a rotina entre 21h e 22h59, no horário de Brasília. A tabela `radar_catalog` registra a última coleta bem-sucedida por portal. A atualização manual usa a mesma persistência.
 
 Uma falha de coleta conserva a cópia anterior para consulta e adia a avaliação daquela fonte até uma próxima coleta bem-sucedida. Se a busca ainda não tem histórico daquela fonte, a primeira coleta após a recuperação estabelece uma referência para as próximas noites. Petrobras exige cópias atualizadas dos dois portais para compor os resultados do alerta. O histórico permanece quando uma oportunidade some e reaparece. O Radar tenta novamente durante a janela se o SMTP rejeitar temporariamente a mensagem. Em caso de entrega incerta, o envio fica registrado e é preservado para evitar duplicatas. Sem SMTP, a coleta continua e os alertas aguardam a configuração do remetente.
 
@@ -104,7 +87,7 @@ Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma cole
 
 Ao selecionar **Petrobras** nas Preferências, o Radar consulta SIGITEC e Conexões para Inovação. A aba oferece um filtro por portal. Cada portal tem sua própria cópia no backup, preservada quando apenas o outro responde. A API v1 mantém a representação e os identificadores documentados.
 
-Use **Exportar JSON** para baixar `radar-oportunidades.json` com as oportunidades já coletadas das fontes do perfil. A exportação contém apenas dados do catálogo. Para restaurar em uma instalação local, salve o arquivo como `data/opportunities.json` ou no diretório definido em `DATA_DIR`. O backup da versão anterior é lido automaticamente e o arquivo em disco continua disponível até a primeira sincronização bem-sucedida.
+Use **Exportar JSON** para baixar `radar-oportunidades.json` com as oportunidades já coletadas das fontes do perfil. A exportação contém apenas dados do catálogo. Para restaurar em desenvolvimento, salve o arquivo como `data/opportunities.json` ou no diretório definido em `DATA_DIR`. Para migrar um volume Docker anterior, combine o catálogo com a base de contas pelo roteiro de restauração. O backup da versão anterior é lido automaticamente e o arquivo em disco continua disponível até a primeira sincronização bem-sucedida.
 
 Use `npm run sync -- --reprocess` para traduzir novamente os registros já publicados, preservando suas datas de coleta.
 

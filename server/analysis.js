@@ -3,14 +3,6 @@ import { resolveIdentity } from './opportunity-identity.js'
 import { alertIdentity } from './opportunity-catalog.js'
 import { opportunityState } from './opportunities.js'
 
-export const analysisTables = {
-  radar_analysis_areas: ['user_id', 'query'],
-  radar_analysis_reviews: ['user_id', 'opportunity_id', 'decision', 'effort', 'updated_at'],
-  radar_analysis_notes: ['user_id', 'opportunity_id', 'note'],
-  radar_analysis_monitors: ['user_id', 'opportunity_id', 'checkpoint'],
-  radar_analysis_queries: ['user_id', 'query', 'updated_at'],
-}
-
 export const analysisSchema = [
   `CREATE TABLE IF NOT EXISTS radar_analysis_areas (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, query TEXT NOT NULL

@@ -32,7 +32,7 @@ test('duplicatas entre portais dão preferência ao SIGITEC e preservam chamadas
 
 test('Petrobras reúne duas cópias, aceita preferências antigas e preserva o portal que falhou', async t => {
   const directory = await mkdtemp(join(tmpdir(), 'radar-petrobras-'))
-  const remote = { url: pathToFileURL(join(directory, 'catalog.sqlite')).href }
+  const storage = { url: pathToFileURL(join(directory, 'catalog.sqlite')).href }
   const oldTime = '2026-12-01T12:00:00.000Z'
   const newTime = '2026-12-02T12:00:00.000Z'
   const item = (title, url) => ({
@@ -48,7 +48,7 @@ test('Petrobras reúne duas cópias, aceita preferências antigas e preserva o p
     },
     async loadDetails({ item }) { return { objective: item.title } },
   }))
-  const store = createStore({ directory, remote, collectors, now: () => new Date(newTime) })
+  const store = createStore({ directory, storage, collectors, now: () => new Date(newTime) })
   const auth = await createAuth(directory, null)
   const server = await startServer({ store, auth, sendReset: async () => {}, port: 0 })
   t.after(async () => {

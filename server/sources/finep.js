@@ -83,7 +83,7 @@ export default { id: 'finep', name: 'Finep', url, loadDetails, async collect() {
       const next = browser.locator('.pagination li:last-child:not(.disabled) button')
       if (!await next.count()) break
       const before = await browser.locator('.pagination .active').first().innerText()
-      await next.first().click()
+      await next.first().press('Enter')
       await browser.waitForFunction(value => document.querySelector('.pagination .active')?.textContent.trim() !== value.trim(), before, { timeout: 8_000 })
     }
     return rows

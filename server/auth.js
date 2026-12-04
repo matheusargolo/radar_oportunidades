@@ -2,7 +2,7 @@ import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { cloudDatabase, database } from './database.js'
+import { catalogDatabase, database } from './database.js'
 import { promisify } from 'node:util'
 import { alertRepository, alertSchema } from './alert-repository.js'
 import { analysisRepository, analysisSchema } from './analysis.js'
@@ -40,9 +40,9 @@ export function sessionToken(request) {
   return request.headers.cookie?.match(/(?:^|;\s*)radar_session=([a-f0-9]{64})(?:;|$)/)?.[1] || ''
 }
 
-export async function createAuth(directory = process.env.DATA_DIR || 'data', remote = cloudDatabase()) {
-  if (!remote) mkdirSync(directory, { recursive: true })
-  const db = database(remote ?? { url: pathToFileURL(join(directory, 'accounts.sqlite')).href })
+export async function createAuth(directory = process.env.DATA_DIR || 'data', storage = catalogDatabase(directory)) {
+  if (!storage) mkdirSync(directory, { recursive: true })
+  const db = database(storage ?? { url: pathToFileURL(join(directory, 'accounts.sqlite')).href })
   try {
     await db.transaction(async db => {
       await db.batch(`

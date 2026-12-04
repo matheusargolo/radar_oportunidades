@@ -1,9 +1,19 @@
-import { createClient } from '@libsql/client'
+import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-function localDatabase(url) {
-  const db = new DatabaseSync(fileURLToPath(url))
+const queues = new Map()
+
+export function catalogDatabase(directory) {
+  return process.env.RADAR_STORAGE === 'sqlite'
+    ? { url: pathToFileURL(join(directory, 'radar.sqlite')).href } : null
+}
+
+export function database({ url }) {
+  const file = fileURLToPath(url)
+  mkdirSync(dirname(file), { recursive: true })
+  const db = new DatabaseSync(file)
   db.exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=3000; PRAGMA journal_mode=WAL')
   const direct = {
     all: (sql, ...args) => db.prepare(sql).all(...args),
@@ -16,10 +26,12 @@ function localDatabase(url) {
       }
     },
   }
-  let pending = Promise.resolve()
+  const queue = queues.get(file) ?? { pending: Promise.resolve(), connections: 0 }
+  queues.set(file, queue)
+  queue.connections++
   function enqueue(work) {
-    const result = pending.then(work)
-    pending = result.catch(() => {})
+    const result = queue.pending.then(work)
+    queue.pending = result.catch(() => {})
     return result
   }
   const transaction = (work, mode = 'write') => enqueue(async () => {
@@ -39,43 +51,9 @@ function localDatabase(url) {
     run: (...args) => enqueue(() => direct.run(...args)),
     batch: statements => transaction(tx => tx.batch(statements)),
     transaction,
-    close: () => db.close(),
-  }
-}
-
-export function database(options) {
-  if (options.url.startsWith('file:')) return localDatabase(options.url)
-  const client = createClient(options)
-  function queries(handle) {
-    const execute = (sql, args) => handle.execute({ sql, args })
-    return {
-      all: async (sql, ...args) => (await execute(sql, args)).rows,
-      get: async (sql, ...args) => (await execute(sql, args)).rows[0],
-      run: async (sql, ...args) => ({ changes: (await execute(sql, args)).rowsAffected }),
-      batch: statements => handle.batch(statements),
-    }
-  }
-  return {
-    ...queries(client),
-    async transaction(work, mode = 'write') {
-      const tx = await client.transaction(mode)
-      try {
-        const result = await work(queries(tx))
-        await tx.commit()
-        return result
-      } finally {
-        tx.close()
-      }
+    close() {
+      db.close()
+      if (--queue.connections === 0) queues.delete(file)
     },
-    close: () => client.close(),
   }
-}
-
-export function cloudDatabase(env = process.env) {
-  const { TURSO_DATABASE_URL: url, TURSO_AUTH_TOKEN: authToken, RENDER } = env
-  if (!url && !authToken && RENDER !== 'true') return null
-  if (!url || !authToken || !/^(?:libsql|https):\/\//.test(url)) {
-    throw new Error('Configure TURSO_DATABASE_URL e TURSO_AUTH_TOKEN para usar o armazenamento persistente.')
-  }
-  return { url, authToken }
 }

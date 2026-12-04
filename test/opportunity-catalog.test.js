@@ -58,7 +58,7 @@ test('republicações mantêm identidade e autorização com ou sem cronograma o
       return { items, records: initial[id] }
     },
   }))
-  const store = createStore({ directory, collectors, remote: null })
+  const store = createStore({ directory, collectors, storage: null })
   await store.sync('fomenta')
   let snapshot = await store.read()
   const [first] = store.opportunities(snapshot, ['fomenta']).items
@@ -71,7 +71,7 @@ test('republicações mantêm identidade e autorização com ou sem cronograma o
 
   initial.atlas[0].participation = schedule
   await store.sync('atlas')
-  const restarted = createStore({ directory, collectors, remote: null })
+  const restarted = createStore({ directory, collectors, storage: null })
   snapshot = await restarted.read()
   const [resolved] = restarted.opportunities(snapshot, ['fomenta', 'atlas']).items
   assert.deepEqual(opportunityState(resolved, day('2026-12-11')), { status: 'open', deadline: '2026-12-11' })

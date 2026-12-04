@@ -7,7 +7,7 @@ const chunkSize = 96 * 1024
 const identityKey = '@opportunity-identity'
 const capturePrefix = '@capture:'
 
-export function cloudCatalog(options) {
+export function sqliteCatalog(options) {
   const db = database(options)
   let initialized
 

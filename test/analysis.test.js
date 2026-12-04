@@ -19,7 +19,7 @@ test('Análises persiste área e triagem por conta, respeitando as fontes autori
       }] }
     },
   })
-  const store = createStore({ directory, remote: null, collectors: ['fapesp', 'capes'].map(collector) })
+  const store = createStore({ directory, storage: null, collectors: ['fapesp', 'capes'].map(collector) })
   await store.sync()
   const auth = await createAuth(directory, null)
   const server = await startServer({ auth, store, port: 0, sendReset: null })
