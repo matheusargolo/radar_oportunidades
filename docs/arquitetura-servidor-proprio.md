@@ -18,7 +18,7 @@ O acompanhamento em **Análises** compara o catálogo atual com o ponto de contr
 
 | Componente | Configuração de produção |
 | --- | --- |
-| Aplicação | Docker Compose com a imagem do projeto. O Node escuta na porta `3000` do contêiner, com publicação em `127.0.0.1:3000` para operação no host. |
+| Aplicação | Docker Compose com a imagem do projeto. O Node escuta na porta `3000` do contêiner, com publicação em `127.0.0.1:3000` para operação no host. A mesma aplicação serve o Swagger em `/api/docs` e o contrato em `/api/openapi.json`. [Guia da API](api.md) |
 | Acesso aos usuários | O Nginx Proxy Manager termina HTTPS na porta `443` para `radar-oportunidades.duckdns.org` e encaminha para `radar-app:3000` pela rede Docker interna `radar_proxy`. O proxy preserva o `Host` público. O aplicativo usa a URL pública em `RADAR_BASE_URL` e cookies seguros com `RADAR_SECURE_COOKIE=1`. |
 | Banco local | O arquivo `/app/data/radar.sqlite` fica em um volume persistente local ao host. O banco usa `node:sqlite` com WAL e guarda o catálogo em SQL. As entradas web, de administração, coleta e rotina noturna usam o mesmo arquivo com `RADAR_STORAGE=sqlite`. Preservar a leitura dos backups JSON anteriores e o modo de desenvolvimento atual. |
 | Rotina noturna | Cron do host chama uma execução avulsa do mesmo orquestrador, por meio do Compose. O processo web apenas atende HTTP. O cron executa o job no contêiner `app` via `docker compose exec`. O job usa o mesmo banco e a mesma configuração da aplicação. |

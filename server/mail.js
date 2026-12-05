@@ -1,9 +1,10 @@
 import nodemailer from 'nodemailer'
+import { googleMailTransport } from './google-mail.js'
 
-export function createMailer(env = process.env) {
+function smtpTransport(env) {
   if (!env.RADAR_SMTP_HOST) return null
   const secure = env.RADAR_SMTP_SECURE === '1'
-  const transport = nodemailer.createTransport({
+  return nodemailer.createTransport({
     host: env.RADAR_SMTP_HOST,
     port: Number(env.RADAR_SMTP_PORT || (secure ? 465 : 587)),
     secure,
@@ -12,6 +13,13 @@ export function createMailer(env = process.env) {
     connectionTimeout: 8000,
     socketTimeout: 10000,
   })
+}
+
+export function createMailer(env = process.env) {
+  const transport = env.RADAR_GOOGLE_MAIL_URL || env.RADAR_GOOGLE_MAIL_KEY
+    ? googleMailTransport(env.RADAR_GOOGLE_MAIL_URL, env.RADAR_GOOGLE_MAIL_KEY)
+    : smtpTransport(env)
+  if (!transport) return null
   const base = new URL(env.RADAR_BASE_URL || 'http://localhost:3000')
   const messages = {
     reset: ['redefinir', 'Redefinição de senha do Radar', 'Abra o link para redefinir sua senha. Ele vale por 30 minutos e só pode ser usado uma vez.'],

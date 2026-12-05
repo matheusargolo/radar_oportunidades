@@ -37,5 +37,4 @@
   .analysis-row{grid-template-columns:minmax(0,1fr);gap:12px;padding:12px}
   .analysis-filters{gap:10px}
   .analysis-filters select{font-size:.9rem}
-  .radar-actions .panel-nav svg{display:none}
 }

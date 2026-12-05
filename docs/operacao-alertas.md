@@ -1,8 +1,8 @@
 # Operação do Radar no servidor próprio
 
-## Estado da instalação em 4 de dezembro de 2026
+## Estado da instalação em 5 de dezembro de 2026
 
-O Radar está publicado em `https://radar-oportunidades.duckdns.org` e responde localmente em `127.0.0.1:3000`. O SQLite, o cron e o backup estão instalados. A restauração foi testada em um volume isolado. A importação da base anterior e a entrega por SMTP real ainda estão pendentes. A primeira rodada noturna completa aguarda verificação.
+O Radar está publicado em `https://radar-oportunidades.duckdns.org` e responde localmente em `127.0.0.1:3000`. O SQLite, o cron e o backup estão instalados. A restauração foi testada em um volume isolado. A rodada noturna de 4 de dezembro atualizou as 33 fontes. Em 5 de dezembro, o Google Apps Script aceitou um alerta de teste e o destinatário confirmou o recebimento do e-mail de configuração. A importação da base anterior está pendente.
 
 ## Publicação
 
@@ -12,13 +12,37 @@ O Nginx Proxy Manager inclui a configuração [do Radar](../scripts/nginx-radar.
 
 O certificado Let's Encrypt fica no diretório persistente `/data/radar-certbot` do proxy. O cron executa [o renovador](../scripts/renew-radar-tls.sh) diariamente e recarrega o Nginx quando o certificado é renovado. Para testar a renovação, use `sh scripts/renew-radar-tls.sh --dry-run`.
 
-Para enviar e-mails, configure as variáveis SMTP no arquivo `.env` com permissão `0600` e recrie o contêiner. Teste uma caixa controlada e confirme a chegada da mensagem. `email: unconfigured` indica que o transporte SMTP ainda precisa ser configurado.
+## Envio pelo Gmail
+
+Se a conta bloquear senhas de app, use Google Apps Script. No terminal do servidor, execute:
+
+```sh
+python3 scripts/configurar-gmail.py --web
+```
+
+O comando gera o código com uma chave de envio e mostra o que copiar. Na conta Gmail do Radar, abra [Google Apps Script](https://script.new), cole o código e publique em **Deploy → New deployment → Web app**. Escolha **Execute as: Me** e **Who has access: Anyone**. O Google pedirá autorização para enviar e-mails em nome da conta. Cole no terminal a URL de implantação que termina em `/exec` e informe o destino do teste. O web app responde a solicitações do Radar autenticadas pela chave exibida no código. Cole o código apenas no editor privado da conta.
+
+O Google exibe a cota atual de destinatários em sua documentação. Um retorno de sucesso indica que `MailApp` aceitou a solicitação. Confirme o recebimento na caixa de destino. [Implantação no Apps Script](https://developers.google.com/apps-script/guides/web) · [Cotas por conta](https://developers.google.com/apps-script/guides/services/quotas)
+
+Para uma conta Gmail com [senha de app](https://myaccount.google.com/apppasswords) disponível, use o modo SMTP:
+
+```sh
+python3 scripts/configurar-gmail.py
+```
+
+O comando pede a senha de app sem exibi-la, envia um e-mail de teste ao endereço informado e, após o aceite do Gmail, salva a configuração no `.env` com permissão `0600` e recria o contêiner do Radar. Confirme o recebimento na caixa de destino. A rotina noturna usará essa conta como remetente.
+
+Para outro provedor, configure as variáveis SMTP no `.env` e recrie o contêiner. `email: unconfigured` indica que o transporte SMTP ainda precisa ser configurado.
+
+## Verificação da API após publicar
+
+Abra `/api/docs` e confira o carregamento da página e da especificação em `/api/openapi.json`. No Swagger, execute `GET /health/nightly` e verifique HTTP 200. Para validar o acesso autenticado, consulte `GET /api/v1/sources` com um token de teste e compare as fontes com as preferências da conta. [Guia de integração](api.md)
 
 ## Cron e saúde
 
 Instale [`scripts/radar.cron`](../scripts/radar.cron) como `/etc/cron.d/radar-oportunidades`, com proprietário `root` e modo `0644`. Ajuste os caminhos absolutos se o checkout estiver fora de `/root/radar_oportunidades`. As saídas vão ao journal com a etiqueta `radar-oportunidades`.
 
-A coleta e os alertas rodam das 21h às 22h59 de Brasília. A checagem roda às 23h05 de Brasília. Consulte `journalctl -t radar-oportunidades`, `GET /health/nightly` e, com uma conta administradora, `/api/admin/nightly?day=AAAA-MM-DD`. Compare `lastCompletedNight` com a data da rodada. Se `collection` for `partial`, confira quais portais falharam e quando atualizaram. `idle` significa que não houve envio necessário. `accepted` indica aceite pelo SMTP. Investigue `pending` e consulte o relay antes de decidir sobre envios `uncertain`.
+A coleta e os alertas rodam das 21h às 22h59 de Brasília. A checagem roda às 23h05 de Brasília. Consulte `journalctl -t radar-oportunidades`, `GET /health/nightly` e, com uma conta administradora, `/api/admin/nightly?day=AAAA-MM-DD`. Compare `lastCompletedNight` com a data da rodada. Se `collection` for `partial`, confira quais portais falharam e quando atualizaram. `idle` significa que não houve envio necessário. `accepted` indica aceite pelo serviço de e-mail. Investigue `pending` e consulte o relay antes de decidir sobre envios `uncertain`.
 
 ## Backup e restauração
 

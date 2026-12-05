@@ -33,7 +33,7 @@ async function deliver(send, recipient, kind, response, json) {
     await send({ ...recipient, kind })
     json(response, 202, { ok: true, ...(recipient.expiresAt && { expiresAt: recipient.expiresAt }) })
   } catch {
-    json(response, 502, { error: 'O servidor de e-mail não aceitou a mensagem. Tente novamente.' })
+    json(response, 502, { error: 'O serviço de e-mail não aceitou a mensagem. Tente novamente.' })
   }
 }
 

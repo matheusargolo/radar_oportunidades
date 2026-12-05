@@ -257,7 +257,7 @@ function Users({ user }) {
 }
 
 function AccountNavigation({ children, onLogout }) {
-  return <header className="topbar"><div className="shell topbar-content"><Brand /><div className="global-actions">
+  return <header className="topbar"><div className="shell topbar-content"><Brand /><div className="global-actions account-header-actions">
     {children}
     <button className="update-all" onClick={onLogout}><LogOut size={16} /> Sair</button>
   </div></div></header>

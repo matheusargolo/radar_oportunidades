@@ -12,6 +12,8 @@ services:
       - radar-data:/app/data
     environment:
       RADAR_STORAGE: sqlite
+      RADAR_GOOGLE_MAIL_URL: ${RADAR_GOOGLE_MAIL_URL:-}
+      RADAR_GOOGLE_MAIL_KEY: ${RADAR_GOOGLE_MAIL_KEY:-}
       RADAR_SMTP_HOST: ${RADAR_SMTP_HOST:-}
       RADAR_SMTP_PORT: ${RADAR_SMTP_PORT:-}
       RADAR_SMTP_SECURE: ${RADAR_SMTP_SECURE:-0}

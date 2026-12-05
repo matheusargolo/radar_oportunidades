@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, ChevronDown, CircleAlert, ClipboardList, Compass, Download, LayoutDashboard, LogOut, RefreshCw, Settings, UserRound, UsersRound } from 'lucide-react'
+import { BookOpen, ChevronDown, CircleAlert, ClipboardList, Compass, Download, LayoutDashboard, LibraryBig, LogOut, RefreshCw, Search, Settings, UserRound, UsersRound, X } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
@@ -63,6 +63,35 @@ function closeProfileMenu(menu) {
   menu.querySelector('summary').focus()
 }
 
+function MobileSources({ sources, activeId, dialog }) {
+  const [query, setQuery] = useState('')
+  const normalize = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
+  const visible = sources.filter(source => normalize(source.name).includes(normalize(query.trim())))
+
+  return <dialog className="mobile-source-dialog" ref={dialog} aria-labelledby="mobile-source-title"
+    onClose={() => setQuery('')} onClick={event => {
+      if (event.target === event.currentTarget) dialog.current.close()
+    }}>
+    <div className="mobile-source-sheet">
+      <header>
+        <h2 id="mobile-source-title">Minhas fontes</h2>
+        <button type="button" aria-label="Fechar fontes" onClick={() => dialog.current.close()}><X size={21} aria-hidden="true" /></button>
+      </header>
+      <label className="search">
+        <Search size={18} aria-hidden="true" />
+        <input type="search" aria-label="Buscar fontes" placeholder="Buscar por nome" value={query}
+          onChange={event => setQuery(event.target.value)} />
+      </label>
+      <ul>
+        {visible.map(({ id, name }) => <li key={id}>
+          <a href={'#' + id} aria-current={activeId === id ? 'page' : undefined} onClick={() => dialog.current.close()}>{name}</a>
+        </li>)}
+        {visible.length === 0 && <li><p role="status">Nenhuma fonte encontrada.</p></li>}
+      </ul>
+    </div>
+  </dialog>
+}
+
 function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
   const [sources, setSources] = useState(null)
   const [selectedId, setSelectedId] = useState(selectedHash)
@@ -71,8 +100,12 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
   const [result, setResult] = useState(null)
   const [fatal, setFatal] = useState('')
   const profileMenu = useRef(null)
+  const sourceDialog = useRef(null)
   useEffect(() => {
-    const onHashChange = () => setSelectedId(selectedHash())
+    const onHashChange = () => {
+      setSelectedId(selectedHash())
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
     window.addEventListener('hashchange', onHashChange)
     api('sources').then(setSources).catch(error => setFatal(error.message))
     return () => window.removeEventListener('hashchange', onHashChange)
@@ -116,19 +149,23 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
     </a>
   </>
 
+  const panelLink = <a href="#painel" className="panel-nav" aria-current={!active && !analysis ? 'page' : undefined}>
+    <LayoutDashboard size={19} aria-hidden="true" /> Painel
+  </a>
+  const analysisLink = <a href="#analises" className="panel-nav" aria-current={analysis ? 'page' : undefined}>
+    <ClipboardList size={19} aria-hidden="true" /> Análises
+  </a>
+  const tutorialLink = <a href="#tutorial" className="panel-nav"><BookOpen size={19} aria-hidden="true" /> Tutorial</a>
+
   return <>
     <div className="radar-navigation">
       <header className="topbar">
         <div className="radar-header radar-nav-width">
           <Brand />
           <nav className="radar-actions" aria-label="Ações do Radar">
-            <a href="#painel" className="panel-nav" aria-current={sources && !active && !analysis ? 'page' : undefined}>
-              <LayoutDashboard size={17} aria-hidden="true" /> Painel
-            </a>
-            <a href="#analises" className="panel-nav" aria-current={analysis ? 'page' : undefined}>
-              <ClipboardList size={17} aria-hidden="true" /> Análises
-            </a>
-            <a href="#tutorial" className="panel-nav"><BookOpen size={17} aria-hidden="true" /> Tutorial</a>
+            {panelLink}
+            {analysisLink}
+            {tutorialLink}
             <div className="radar-actions-wide">{actions}</div>
           </nav>
           <details className="radar-profile" ref={profileMenu}
@@ -169,7 +206,17 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
         </nav>
       </div>}
     </div>
-    <main className="shell">
+    <nav className="radar-mobile-nav" aria-label="Navegação principal">
+      {panelLink}
+      <button type="button" className="panel-nav" disabled={!navigationSources.length}
+        aria-haspopup="dialog" aria-current={active ? 'page' : undefined} onClick={() => sourceDialog.current.showModal()}>
+        <LibraryBig size={19} aria-hidden="true" /> Fontes
+      </button>
+      {analysisLink}
+      {tutorialLink}
+    </nav>
+    <MobileSources sources={navigationSources} activeId={active?.id} dialog={sourceDialog} />
+    <main className="shell radar-catalog-content">
       {fatal && <p role="alert" className="notice"><CircleAlert size={18} />{fatal}</p>}
       {!sources && !fatal && <p className="source-empty" role="status">Carregando fontes…</p>}
       {result && <p role="status" className={result.failed?.length || result.error ? 'notice batch-result' : 'batch-result'}>

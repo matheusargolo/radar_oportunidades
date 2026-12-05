@@ -9,6 +9,8 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 | `src/main.jsx`, `src/sources/` | Navegação por fonte, visualizações, busca e filtros |
 | `src/panel.jsx`, `src/panel.css`, `server/opportunity-search.js` | Página inicial `#painel`, cards e motor de busca compartilhado com a API |
 | `server/opportunity-api.js`, `docs/api.md` | API de leitura versionada para integrações |
+| `server/openapi.js`, `server/api-docs.js` | Contrato OpenAPI e Swagger UI local |
+| `src/tutorial.jsx` | Guia público do Radar e exemplo de consulta pelo Swagger |
 | `server/sources/index.js` | Registro de coletores |
 | `server/sources/petrobras.js` | Coleta e normalização exclusivas do SIGITEC |
 | `server/opportunities.js` | Interpretação de prazo e disponibilidade, compartilhada com React |
@@ -16,6 +18,8 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 | `server/index.js`, `server/sync.js` | API, exportação, arquivos do build e sincronização via CLI |
 | `test/opportunities.test.js` | Testes offline de prazos, backup e falhas parciais |
 | `test/panel.test.js` | Testes offline de operadores, filtros e disponibilidade no Painel |
+
+Ao mudar uma rota, atualize `server/openapi.js` e verifique a especificação em `/api/openapi.json` e a execução de consultas no Swagger em `/api/docs`. Mantenha o tutorial e `docs/api.md` alinhados com o fluxo de sessão e token. O teste de navegador abre as páginas públicas e executa uma consulta de saúde no Swagger.
 
 ## Contas
 

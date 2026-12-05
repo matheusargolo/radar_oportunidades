@@ -40,6 +40,8 @@ Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar 
 
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 
+Para enviar pelo Gmail via Apps Script, siga o [guia de configuração](docs/operacao-alertas.md#envio-pelo-gmail).
+
 Configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM` para convites, recuperação, confirmação e alertas. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure a URL pública em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`.
 
 Abra **Tutorial** na tela de entrada ou na navegação do Radar para acompanhar os passos com imagens da interface.
@@ -48,7 +50,7 @@ Abra **Tutorial** na tela de entrada ou na navegação do Radar para acompanhar 
 
 Depois de escolher suas fontes em **Preferências**, abra **Painel** no cabeçalho. O Painel pesquisa as oportunidades já coletadas e mostra, por padrão, aquelas que ainda aceitam propostas ou inscrições. Para incluir as demais, selecione **Todas as situações** em **Disponibilidade**. Cada card mostra a fonte e abre os detalhes com o link oficial.
 
-O perfil fica à direita no cabeçalho e dá acesso a **Preferências**, **Gestão de usuários** para administradores e **Sair**. Em telas menores, use o seletor **Fontes** para navegar entre as abas. O menu do perfil também reúne as ações do Radar quando falta espaço no cabeçalho.
+O perfil fica à direita no cabeçalho e dá acesso a **Preferências**, **Gestão de usuários** para administradores e **Sair**. No celular, a barra inferior dá acesso ao Painel, às Fontes, às Análises e ao Tutorial. Abra **Fontes** para buscar os portais do seu perfil pelo nome. O menu do perfil também reúne as ações do Radar quando falta espaço no cabeçalho.
 
 Use aspas para frases exatas, `E` ou `AND` para exigir termos, `OU` ou `OR` para alternativas, `-` ou `NÃO` para excluir e parênteses para agrupar. Use `fonte:`, `título:`, `código:` ou `status:` para limitar o termo a um campo. Abra **Operadores de busca** no Painel para ver exemplos.
 
@@ -76,6 +78,8 @@ Uma falha de coleta conserva a cópia anterior para consulta e adia a avaliaçã
 Consulte o [guia de operação](docs/operacao-alertas.md) para verificar a saúde, as coletas e os envios de cada noite.
 
 ## API de oportunidades
+
+Abra o [Swagger](https://radar-oportunidades.duckdns.org/api/docs) para testar consultas e ver os contratos da API. Em uma instalação local, use `/api/docs` no mesmo endereço do Radar. A especificação está em `/api/openapi.json`. O [tutorial de integração](https://radar-oportunidades.duckdns.org/#tutorial/api) explica como gerar um token e testar a primeira consulta.
 
 Integre outro sistema usando a API de leitura `GET /api/v1/opportunities`. A API usa um token da conta, aplica as fontes do perfil e aceita os operadores de busca do Painel. A [documentação da API](docs/api.md) traz configuração, exemplos e o contrato das respostas.
 

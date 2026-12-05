@@ -118,13 +118,13 @@ export async function deliverAlerts({ alerts, send, day, alertId, canSend = () =
     } catch (error) {
       if (retryable(error)) {
         await alerts.finish(id, queuedDay, 'mail-retry', Date.now() + 5 * 60_000, day)
-        log.error('Falha temporária no SMTP. O Radar tentará novamente na janela noturna.')
+        log.error('Falha temporária no envio de e-mail. O Radar tentará novamente na janela noturna.')
       } else if (error?.responseCode >= 500 || ['EAUTH', 'EENVELOPE'].includes(error?.code)) {
         await alerts.finish(id, queuedDay, 'mail-rejected', Date.now() + 60 * 60_000, day)
-        log.error('O SMTP recusou o alerta. Verifique a configuração de e-mail.')
+        log.error('O serviço de e-mail recusou o alerta. Verifique a configuração de e-mail.')
       } else {
         await alerts.finish(id, queuedDay, 'mail-uncertain', undefined, day)
-        log.error('Entrega SMTP incerta. O Radar não repetirá o envio para evitar uma duplicata.')
+        log.error('Entrega de e-mail incerta. O Radar não repetirá o envio para evitar uma duplicata.')
       }
       continue
     }
@@ -159,7 +159,7 @@ async function refreshCatalog(store, since, active, log) {
 
 export async function runNightly({ store, alerts, send, baseUrl, log = console, night = nightAt(new Date()) }) {
   if (!night.active) return
-  if (!send) log.error('SMTP indisponível. Os avisos permanecerão na fila.')
+  if (!send) log.error('Envio de e-mail indisponível. Os avisos permanecerão na fila.')
 
   async function refreshMail(mail, day, since) {
     const ids = alertSources(store, mail.source_ids).filter(id => !mail.source_id || id === mail.source_id)

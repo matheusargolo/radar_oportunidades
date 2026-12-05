@@ -9,6 +9,7 @@ import { createMailer } from './mail.js'
 import { opportunityApi } from './opportunity-api.js'
 import { alertSources, nightAt } from './alerts.js'
 import { analysisRoute } from './analysis.js'
+import { apiDocs } from './api-docs.js'
 
 const dist = fileURLToPath(new URL('../dist', import.meta.url))
 const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png' }
@@ -35,6 +36,7 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
     try {
       const url = new URL(request.url, 'http://localhost')
       const path = decodeURIComponent(url.pathname)
+      if (await apiDocs(path, request, response, json)) return
       if (request.method === 'GET' && path === '/health/nightly') {
         return json(response, 200, await auth.alerts.health(nightAt(new Date()).day, Boolean(sendReset)))
       }

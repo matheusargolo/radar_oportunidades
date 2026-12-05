@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowDown, Bell, Compass, FileSearch, LayoutDashboard, ListChecks, Moon, Sun } from 'lucide-react'
+import { ArrowLeft, ArrowDown, Bell, Braces, Compass, FileSearch, LayoutDashboard, ListChecks, Moon, Sun } from 'lucide-react'
 import { useEffect } from 'react'
 import { Brand } from './account.jsx'
 import { useTheme } from './theme.js'
@@ -11,6 +11,7 @@ const topics = [
   { id: 'busca', title: 'Buscar editais', icon: FileSearch },
   { id: 'analises', title: 'Acompanhar chamadas', icon: ListChecks },
   { id: 'alertas', title: 'Criar alertas', icon: Bell },
+  { id: 'api', title: 'Consultar pela API', icon: Braces },
 ]
 
 function Screenshot({ image, theme, alt, caption, eager = false }) {
@@ -70,7 +71,7 @@ export function Tutorial({ signedIn, hash }) {
           <h2 id="tutorial/fontes" tabIndex={-1}>Escolha as fontes que quer acompanhar</h2>
           <ol>
             <li>Na tela de entrada, use <strong>Criar conta</strong> e aguarde a aprovação de um administrador. Se você recebeu um convite, abra o link para definir sua senha.</li>
-            <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais de interesse e selecione <strong>Salvar e abrir o Radar</strong>.</li>
+            <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais de interesse e selecione <strong>Salvar e abrir o Radar</strong>. No celular, use <strong>Fontes</strong> na barra inferior para abrir e buscar entre suas fontes.</li>
             <li>Use <strong>Explorar fontes</strong> para consultar outro portal antes de adicioná-lo ao perfil.</li>
           </ol>
         </div>
@@ -113,6 +114,24 @@ export function Tutorial({ signedIn, hash }) {
           </ol>
         </div>
         <Screenshot image="alertas" theme={theme} alt="Formulário de alertas por e-mail com busca, fonte e disponibilidade" caption="Preferências · Alertas por e-mail" />
+      </section>
+
+      <section className="tutorial-step" aria-labelledby="tutorial/api">
+        <div>
+          <h2 id="tutorial/api" tabIndex={-1}>Consulte oportunidades pela API</h2>
+          <ol>
+            <li>Entre no Radar e salve suas fontes em <strong>Preferências</strong>. Abra o Swagger no mesmo navegador para aproveitar a sessão.</li>
+            <li>Em <strong>Conta e sessão</strong>, abra <code>PUT /api/profile/api-token</code>. Clique em <strong>Try it out</strong> e <strong>Execute</strong>. Copie o campo <code>token</code>. Ele vale 90 dias, aparece uma vez e substitui o token anterior.</li>
+            <li>Clique em <strong>Authorize</strong> e cole o token no campo <strong>bearer</strong>, sem o prefixo <code>Bearer</code>. Em <strong>Integrações v1</strong>, abra <code>GET /api/v1/opportunities</code> e execute a busca.</li>
+          </ol>
+          <a className="tutorial-primary" href="/api/docs" target="_blank" rel="noreferrer">Abrir Swagger <Braces size={16} aria-hidden="true" /></a>
+        </div>
+        <div className="tutorial-query">
+          <p>Em <code>q</code>, experimente a busca abaixo com <code>availability=open</code> para obter chamadas que aceitam propostas das suas fontes.</p>
+          <p><code>("engenharia de dados" OU interoperabilidade) -bolsa</code></p>
+          <p>Se <code>nextPage</code> trouxer um número, use-o em <code>page</code> para ver mais resultados. Confira o edital no link de cada oportunidade.</p>
+          <a className="backup" href="/api/openapi.json">Ver especificação OpenAPI (JSON)</a>
+        </div>
       </section>
 
       <div className="tutorial-footer">

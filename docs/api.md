@@ -10,7 +10,18 @@ Use a API de leitura para integrar o Radar a outro sistema. Todas as datas usam 
 
 Para integrações externas, use a URL de produção. [Guia de operação](operacao-alertas.md)
 
-## Configurar o acesso
+A [documentação interativa Swagger](https://radar-oportunidades.duckdns.org/api/docs) cobre todas as rotas da aplicação. A especificação para importar em ferramentas e gerar clientes está em [OpenAPI JSON](https://radar-oportunidades.duckdns.org/api/openapi.json). Nesta página, o foco é a API estável de leitura para integrações.
+
+## Testar no Swagger
+
+1. Entre no Radar no mesmo navegador e selecione as fontes em **Preferências**.
+2. Em **Conta e sessão**, expanda `PUT /api/profile/api-token`, clique em **Try it out** e depois em **Execute**. Copie o campo `token`. Se já usa um token em uma integração, reaproveite-o para evitar interromper essa integração.
+3. Clique em **Authorize** e cole o valor no campo **bearer**. Em **Integrações v1**, execute `GET /api/v1/sources` para conferir a cobertura ou `GET /api/v1/opportunities` para pesquisar.
+4. As rotas da interface usam a sessão do navegador e as de administração exigem perfil administrador. No Swagger, operações de escrita afetam a instalação que está aberta.
+
+O [tutorial na aplicação](https://radar-oportunidades.duckdns.org/#tutorial/api) também descreve esse fluxo. Para autenticar por script, use o exemplo abaixo.
+
+## Configurar o acesso por script
 
 Entre em uma conta ativa e selecione as fontes em **Preferências**. Cada conta tem um token de integração válido por **90 dias**. Para gerar o token, faça login em `POST /api/session` com `{"login":"…","password":"…"}` e use o cookie de sessão para chamar `PUT /api/profile/api-token`. A resposta JSON contém `token` e `expiresAt`. O servidor guarda o hash e entrega o token em texto apenas na emissão.
 
