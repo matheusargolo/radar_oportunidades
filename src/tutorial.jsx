@@ -110,7 +110,8 @@ export function Tutorial({ signedIn, hash }) {
           <ol>
             <li>Faça uma busca no Painel e selecione <strong>Salvar busca como alerta</strong>. Em <strong>Preferências → Alertas por e-mail</strong>, você também pode criar ou remover alertas.</li>
             <li>Escolha se quer pesquisar em todas as fontes do perfil ou em uma fonte específica. Cada conta pode cadastrar até dez alertas.</li>
-            <li>Com o envio de e-mail configurado, o primeiro alerta pode incluir resultados já disponíveis. Os seguintes chegam quando a busca encontra oportunidades inéditas para aquele alerta.</li>
+            <li>Abra uma fonte e clique em <strong>Seguir</strong> para receber as novas oportunidades daquela fonte, em qualquer situação. Acompanhe ou remova suas fontes em <strong>Preferências → Fontes seguidas</strong>.</li>
+            <li>O assunto do e-mail indica <strong>Alerta de busca</strong> ou <strong>Novidades de fonte seguida</strong>. Uma busca nova pode enviar resultados já disponíveis. Fontes seguidas avisam sobre novidades após o início do acompanhamento. Se uma oportunidade corresponder aos dois, ela é enviada uma vez, como novidade de fonte seguida.</li>
           </ol>
         </div>
         <Screenshot image="alertas" theme={theme} alt="Formulário de alertas por e-mail com busca, fonte e disponibilidade" caption="Preferências · Alertas por e-mail" />

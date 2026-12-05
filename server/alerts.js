@@ -1,4 +1,5 @@
 import { alertIdentity } from './opportunity-catalog.js'
+import { resolveIdentity } from './opportunity-identity.js'
 import { alertMessage } from './alert-message.js'
 import { compilePanelQuery, indexPanelCatalog, searchPanel } from './opportunity-search.js'
 
@@ -29,17 +30,34 @@ function sourceIsFresh(store, sourceId, times, since) {
   return store.collectorIds([sourceId]).every(id => typeof times[id] === 'string' && times[id] >= since)
 }
 
+function ruleSources(store, rule, names) {
+  if (!rule.query) return names.has(rule.source_id) ? [rule.source_id] : []
+  return alertSources(store, rule.source_ids).filter(id => !rule.source_id || id === rule.source_id)
+}
+
+function firstSeenBySource(store, identity, followedSources) {
+  const dates = new Map([...followedSources].map(id => [id, new Map()]))
+  for (const [key, entry] of Object.entries(identity?.entries ?? {})) {
+    const [collector] = JSON.parse(key)
+    const sourceDates = dates.get(store.publicSourceId(collector))
+    if (!sourceDates) continue
+    const id = resolveIdentity(identity, entry.id)
+    if (!sourceDates.has(id) || entry.firstSeen < sourceDates.get(id)) sourceDates.set(id, entry.firstSeen)
+  }
+  return dates
+}
+
 export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, alertId, log = console }) {
   const runs = []
   const names = new Map(store.listSources().map(source => [source.id, source.name]))
   let failed = 0
   for (const alert of await alerts.due(day, alertId)) {
     try {
-      const ids = alertSources(store, alert.source_ids).filter(id => !alert.source_id || id === alert.source_id)
+      const ids = ruleSources(store, alert, names)
       runs.push({ alert, ids, query: compilePanelQuery(alert.query) })
     } catch {
       failed++
-      log.error('Falha ao preparar uma busca de alerta.')
+      log.error('Falha ao preparar uma regra de alerta.')
     }
   }
   const times = await store.syncTimes()
@@ -47,6 +65,8 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
     store.collectorIds([id]).some(portal => times[portal] >= since))
   if (!fresh.length) return { matches: 0, failed }
   const snapshot = await store.read(fresh)
+  const followedSources = new Set(runs.filter(run => !run.alert.query).flatMap(run => run.ids))
+  const firstSeen = followedSources.size ? firstSeenBySource(store, snapshot?.opportunityIdentity, followedSources) : new Map()
   const savedTimes = Object.fromEntries(Object.values(snapshot?.sources ?? {}).map(source => [source.id, source.syncedAt]))
   const aliases = new Map()
   for (const [legacy, id] of Object.entries(alertIdentity(snapshot))) {
@@ -67,7 +87,9 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
         indexes.set(key, indexPanelCatalog(store.opportunities(scoped, checked)))
       }
       const matchesForAlert = searchPanel(indexes.get(key), { query, openOnly: Boolean(alert.open_only) }, now)
-      const results = new Map(matchesForAlert.map(match => [match.item.id,
+      const eligible = alert.query ? matchesForAlert : matchesForAlert.filter(({ item }) =>
+        Date.parse(firstSeen.get(alert.source_id).get(item.id)) > alert.created_at)
+      const results = new Map(eligible.map(match => [match.item.id,
         { ...match, coverageIds: match.item.origins.flatMap(origin => [origin.collectorId, origin.sourceId]) }]))
       matches += await alerts.stage(alert, day, covered, results, (found, batchId) => alertMessage({
         alert, results: found, baseUrl, day, batchId,
@@ -76,7 +98,7 @@ export async function evaluateAlerts({ store, alerts, day, since, now, baseUrl, 
       }), [...results.keys()].flatMap(id => aliases.get(id) ?? []), ids.every(id => sourceIsFresh(store, id, savedTimes, since)))
     } catch {
       failed++
-      log.error('Falha ao processar uma busca de alerta.')
+      log.error('Falha ao processar uma regra de alerta.')
     }
   }
   return { matches, failed }
@@ -97,7 +119,7 @@ export async function deliverAlerts({ alerts, send, day, alertId, canSend = () =
     const mail = await alerts.claim(id, day, Date.now())
     if (!mail) continue
     const queuedDay = mail.day
-    if (refresh && queuedDay < day) {
+    if (refresh && mail.query && queuedDay < day) {
       let current
       try {
         current = await refresh(mail)
@@ -114,7 +136,8 @@ export async function deliverAlerts({ alerts, send, day, alertId, canSend = () =
       Object.assign(mail, current.message)
     }
     try {
-      await send({ kind: 'notification', email: mail.email, subject: 'Novas oportunidades no Radar', text: mail.body, html: mail.html })
+      const subject = mail.query ? 'Radar: alerta de busca' : 'Radar: novidades de fonte seguida'
+      await send({ kind: 'notification', email: mail.email, subject, text: mail.body, html: mail.html })
     } catch (error) {
       if (retryable(error)) {
         await alerts.finish(id, queuedDay, 'mail-retry', Date.now() + 5 * 60_000, day)
@@ -162,7 +185,8 @@ export async function runNightly({ store, alerts, send, baseUrl, log = console, 
   if (!send) log.error('Envio de e-mail indisponível. Os avisos permanecerão na fila.')
 
   async function refreshMail(mail, day, since) {
-    const ids = alertSources(store, mail.source_ids).filter(id => !mail.source_id || id === mail.source_id)
+    const names = new Map(store.listSources().map(source => [source.id, source.name]))
+    const ids = ruleSources(store, mail, names)
     if (!ids.length) return { keys: [] }
     const snapshot = await store.read(ids)
     const times = Object.fromEntries(Object.values(snapshot?.sources ?? {}).map(source => [source.id, source.syncedAt]))

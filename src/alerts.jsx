@@ -1,7 +1,76 @@
 import { useEffect, useState } from 'react'
-import { Bell } from 'lucide-react'
+import { Bell, BellRing } from 'lucide-react'
 import { maxQueryLength } from '../server/opportunity-search.js'
 import { api } from './api.js'
+
+function useSourceFollows() {
+  const [sourceIds, setSourceIds] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    api('source-follows').then(result => {
+      if (active) setSourceIds(result.sourceIds)
+    }).catch(failure => {
+      if (active) setError(failure.message)
+    })
+    return () => { active = false }
+  }, [retry])
+
+  async function change(id, following) {
+    setBusy(true)
+    setError('')
+    try {
+      await api('source-follows/' + id, following ? 'DELETE' : 'PUT')
+      setSourceIds(ids => following ? ids.filter(value => value !== id) : [...new Set([...ids, id])])
+    } catch (failure) {
+      setError(failure.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const refresh = () => { setError(''); setRetry(value => value + 1) }
+  return { sourceIds, busy, error, change, refresh }
+}
+
+function FollowError({ error, sourceIds, refresh }) {
+  return error && <p className="account-error" role="alert">{error} {!sourceIds && <button type="button"
+    className="account-link" onClick={refresh}>Tentar novamente</button>}</p>
+}
+
+export function FollowSource({ source }) {
+  const follows = useSourceFollows()
+  const following = follows.sourceIds?.includes(source.id)
+  const Icon = following ? BellRing : Bell
+  return <div className="source-follow">
+    {(follows.sourceIds || !follows.error) && <button type="button" className="update-all"
+      disabled={!follows.sourceIds || follows.busy} data-following={following}
+      title={following ? 'Deixar de seguir' : 'Receber novas oportunidades desta fonte por e-mail'}
+      aria-label={following ? `Deixar de seguir ${source.name}` : `Seguir ${source.name}`}
+      onClick={() => follows.change(source.id, following)}><Icon size={17} aria-hidden="true" />{following ? 'Seguindo' : 'Seguir'}</button>}
+    <FollowError {...follows} />
+  </div>
+}
+
+export function ProfileFollows({ sources }) {
+  const follows = useSourceFollows()
+  return <section className="account-panel" aria-labelledby="profile-follows">
+    <h2 id="profile-follows" className="alert-heading"><BellRing size={20} aria-hidden="true" />Fontes seguidas</h2>
+    <p>Use <strong>Seguir</strong> na página de uma fonte para receber por e-mail as oportunidades que aparecerem depois.</p>
+    {follows.sourceIds?.length > 0 && <ul className="alert-list">
+      {follows.sourceIds.map(id => {
+        const name = sources.find(source => source.id === id)?.name ?? id
+        return <li key={id}><strong>{name}</strong><button type="button" className="account-link" disabled={follows.busy}
+          aria-label={`Deixar de seguir ${name}`} onClick={() => follows.change(id, true)}>Deixar de seguir</button></li>
+      })}
+    </ul>}
+    {follows.sourceIds?.length === 0 && <p>Você ainda não segue fontes.</p>}
+    <FollowError {...follows} />
+  </section>
+}
 
 function useAlerts() {
   const [data, setData] = useState(null)

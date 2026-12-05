@@ -65,6 +65,21 @@ export async function startServer({ store = createStore(), auth, sendReset = cre
         await auth.alerts.remove(user.id, alertRoute[1])
         return json(response, 200, { ok: true })
       }
+      if (path === '/api/source-follows' && request.method === 'GET') {
+        return json(response, 200, { sourceIds: await auth.alerts.follows(user.id) })
+      }
+      const followRoute = path.match(/^\/api\/source-follows\/([a-z0-9-]+)$/)
+      if (followRoute && ['PUT', 'DELETE'].includes(request.method)) {
+        const id = store.publicSourceId(followRoute[1])
+        if (request.method === 'DELETE') await auth.alerts.unfollow(user.id, id)
+        else {
+          if (!availableSourceIds.has(id)) return json(response, 404, { error: 'Fonte desconhecida.' })
+          const times = await store.syncTimes()
+          const covered = store.collectorIds([id]).filter(portal => times[portal])
+          await auth.alerts.follow(user.id, id, covered, Date.now())
+        }
+        return json(response, 200, { ok: true })
+      }
       if (request.method === 'GET' && path === '/api/admin/nightly') {
         if (user.role !== 'admin') return json(response, 403, { error: 'Acesso restrito à administração.' })
         const day = url.searchParams.get('day') ?? nightAt(new Date()).day

@@ -194,6 +194,16 @@ test('a API limita buscas, valida filtros e impede que outra conta remova um ale
   const matheus = await login('matheus')
   const other = await login('outra', otherAccount.password)
   assert.equal((await request('alerts')).status, 401)
+  assert.equal((await request('source-follows')).status, 401)
+  await f.auth.setSources(f.first, ['primeira'])
+  assert.equal((await request('source-follows/fora', 'PUT', matheus)).status, 404)
+  assert.equal((await request('source-follows/segunda', 'PUT', matheus)).status, 200)
+  assert.equal((await request('source-follows/segunda', 'PUT', matheus)).status, 200)
+  assert.deepEqual(await (await request('source-follows', 'GET', matheus)).json(), { sourceIds: ['segunda'] })
+  await request('source-follows/segunda', 'DELETE', other)
+  assert.deepEqual(await (await request('source-follows', 'GET', matheus)).json(), { sourceIds: ['segunda'] })
+  await request('source-follows/segunda', 'DELETE', matheus)
+  assert.deepEqual(await (await request('source-follows', 'GET', matheus)).json(), { sourceIds: [] })
   assert.equal((await request('admin/nightly', 'GET', other)).status, 403)
   assert.deepEqual((await (await request('admin/nightly?day=2026-12-01', 'GET', matheus)).json()).events, [])
   assert.equal((await request('alerts', 'POST', matheus, { query: 'energia OU' })).status, 400)
@@ -235,6 +245,60 @@ test('uma fonte sem referência anterior ganha uma base na recuperação e só a
   assert.doesNotMatch(deliveries[1], /https:\/\/example\.test\/tres/)
 })
 
+test('seguir fontes avisa inclusões sem filtro e deduplica buscas, coletas e republicações', async t => {
+  const f = await fixture(t)
+  const original = f.values.primeira[0]
+  const url = 'https://example.test/editais/42'
+  const newItem = { ...item('aviso'), title: 'Inovação em dados', url, submissionsOpen: false, statusLabel: 'Encerrada' }
+  const sent = []
+  await f.store.sync('primeira')
+  await f.auth.setSources(f.first, ['primeira'])
+  await f.auth.alerts.follow(f.first, 'primeira', ['primeira'], f.time.now.getTime())
+  await f.auth.alerts.follow(f.first, 'segunda', [], f.time.now.getTime())
+  await f.auth.alerts.add(f.first, { query: 'inovação', openOnly: false }, saved => alertSources(f.store, saved))
+
+  async function run(timestamp) {
+    f.time.now = new Date(timestamp)
+    const { day, start } = nightAt(f.time.now)
+    await f.store.sync()
+    const settings = { alerts: f.auth.alerts, day, send: async mail => sent.push(mail), log: quiet }
+    await evaluateAlerts({ ...settings, store: f.store, since: start, now: f.time.now, baseUrl: 'https://radar.example.test' })
+    return deliverAlerts(settings)
+  }
+
+  f.values.primeira = [original, newItem]
+  assert.equal(await run('2026-12-03T00:10:00Z'), 2)
+  const followMail = sent.find(mail => mail.subject === 'Radar: novidades de fonte seguida')
+  const searchMail = sent.find(mail => mail.subject === 'Radar: alerta de busca')
+  assert.match(followMail.text, /Fonte seguida: primeira/)
+  assert.match(followMail.text, /Inovação em dados/)
+  assert.doesNotMatch(followMail.text, /Inovação (um|tres)/)
+  assert.match(searchMail.text, /Alerta de busca: inovação/)
+  assert.match(searchMail.text, /Inovação um/)
+  assert.doesNotMatch(searchMail.text, /Inovação em dados/)
+  await f.restart()
+  assert.deepEqual(await f.auth.alerts.follows(f.first), ['primeira', 'segunda'])
+  await f.auth.alerts.unfollow(f.first, 'primeira')
+  f.values.primeira = []
+  f.values.segunda = [f.values.segunda[0], { ...newItem, id: 'republicada' }, item('quatro')]
+  assert.equal(await run('2026-12-04T00:10:00Z'), 1)
+  assert.match(sent[2].text, /Fonte seguida: segunda/)
+  assert.match(sent[2].text, /Inovação quatro/)
+  assert.doesNotMatch(sent[2].text, /Inovação (em dados|tres)/)
+  const batchId = sent[2].text.match(/lote=([\w-]+)/)[1]
+  assert.equal((await f.auth.alerts.batch(f.first, batchId)).source_id, 'segunda')
+  assert.equal(await run('2026-12-04T00:28:00Z'), 0)
+
+  const server = await f.serve()
+  if (!server.listening) await once(server, 'listening')
+  const base = `http://127.0.0.1:${server.address().port}/api/`
+  const session = await fetch(base + 'session', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ login: 'matheus@example.test', password }) })
+  const batch = await fetch(base + 'analysis?batch=' + batchId, { headers: { Cookie: session.headers.get('Set-Cookie').split(';')[0] } })
+  assert.equal(batch.status, 200)
+  assert.deepEqual((await batch.json()).catalog.items.map(item => item.title), ['Inovação quatro'])
+})
+
 test('o alerta agrupa fontes, apresenta a busca e limita o resumo ao campo disponível', () => {
   const query = 'título:"energia <solar>" -bolsa'
   const results = [
@@ -262,6 +326,18 @@ test('o alerta agrupa fontes, apresenta a busca e limita o resumo ao campo dispo
   assert.ok(text.includes(query))
   assert.match(text, /Prazo até 20\/01\/2027/)
   assert.match(text, /inovação\.[^\n]*…/)
+})
+
+test('lotes grandes de uma fonte seguida cabem no relay e vinculam a lista completa', () => {
+  const results = Array.from({ length: 200 }, (_, id) => ({
+    source: { id: 'primeira', name: 'Primeira' }, open: true,
+    item: { ...item(String(id)), url: 'https://example.test/' + 'a'.repeat(800) + id, objective: 'Dados '.repeat(60) },
+  }))
+  const message = alertMessage({ alert: { query: '', source_id: 'primeira' }, results, day: '2026-12-02',
+    baseUrl: 'https://radar.example.test', checkedNames: ['Primeira'], skippedNames: [], batchId: 'teste' })
+  assert.ok(Buffer.byteLength(JSON.stringify(message)) <= 145_000)
+  assert.match(message.text, /Este e-mail lista \d+ de 200 oportunidades/)
+  assert.match(message.text, /https:\/\/radar\.example\.test\/#analises\?lote=teste/)
 })
 
 test('a rodada avulsa respeita a janela de Brasília e não repete envios', async t => {

@@ -67,13 +67,17 @@ Na página **Análises**, salve buscas das suas áreas e compare as chamadas por
 
 ## Alertas por e-mail
 
-Em **Preferências → Alertas por e-mail**, digite a busca, escolha os filtros e use **Criar alerta**. Você também pode executar a busca no Painel e clicar em **Salvar busca como alerta**. Cada conta pode cadastrar até 10 buscas. O Radar usa as fontes atuais do perfil e envia para o endereço cadastrado na conta. O primeiro e-mail inclui os resultados já disponíveis nas fontes verificadas. Os próximos chegam quando a busca encontra uma oportunidade inédita no histórico daquele alerta. Cada e-mail lista até 50 oportunidades e mostra o total encontrado.
+Em **Preferências → Alertas por e-mail**, digite a busca, escolha os filtros e use **Criar alerta**. Você também pode executar a busca no Painel e clicar em **Salvar busca como alerta**. Cada conta pode cadastrar até 10 buscas. O Radar usa as fontes atuais do perfil e envia para o endereço cadastrado na conta. O primeiro e-mail da busca pode incluir resultados já disponíveis. O e-mail de busca lista até 50 oportunidades e vincula o lote completo no Radar.
 
-O e-mail apresenta a busca salva, os filtros e as fontes consultadas. Os resultados aparecem por fonte, com prazo, disponibilidade, link oficial e um trecho do objetivo quando disponível. Se o catálogo traz apenas a modalidade, o e-mail pode exibí-la como contexto. A mensagem também inclui uma versão em texto simples.
+Na página de qualquer fonte, inclusive em **Explorar fontes**, clique em **Seguir** para receber as oportunidades encontradas após o início do acompanhamento, em qualquer situação. Quando ainda não há cópia local, a primeira coleta estabelece a referência. Para cancelar, use **Seguindo** na fonte ou acesse **Preferências → Fontes seguidas**.
+
+Os assuntos e os corpos dos e-mails identificam os alertas de busca e as novidades de fontes seguidas. O Radar registra as oportunidades por conta para evitar repetir avisos. Se uma mesma oportunidade inédita corresponder a uma fonte seguida e a uma busca na mesma rodada, a fonte seguida tem prioridade.
+
+O alerta de busca apresenta a busca salva, os filtros e as fontes consultadas. Os dois tipos de e-mail mostram prazo, disponibilidade, link oficial e um trecho do objetivo quando disponível. Se o catálogo traz apenas a modalidade, o e-mail pode exibi-la como contexto. Lotes grandes trazem uma prévia e o link para a lista completa. A mensagem também inclui uma versão em texto simples.
 
 O cron do servidor chama a rotina entre 21h e 22h59, no horário de Brasília. A tabela `radar_catalog` registra a última coleta bem-sucedida por portal. A atualização manual usa a mesma persistência.
 
-Uma falha de coleta conserva a cópia anterior para consulta e adia a avaliação daquela fonte até uma próxima coleta bem-sucedida. Se a busca ainda não tem histórico daquela fonte, a primeira coleta após a recuperação estabelece uma referência para as próximas noites. Petrobras exige cópias atualizadas dos dois portais para compor os resultados do alerta. O histórico permanece quando uma oportunidade some e reaparece. O Radar tenta novamente durante a janela se o SMTP rejeitar temporariamente a mensagem. Em caso de entrega incerta, o envio fica registrado e é preservado para evitar duplicatas. Sem SMTP, a coleta continua e os alertas aguardam a configuração do remetente.
+Uma falha de coleta conserva a cópia anterior para consulta e adia a avaliação do portal até uma próxima coleta bem-sucedida. Se a busca ainda não tem histórico daquele portal, a primeira coleta após a recuperação estabelece uma referência para as próximas noites. Petrobras pode ter novidades de um portal enquanto a coleta do outro está pendente. O histórico permanece quando uma oportunidade some e reaparece. O Radar tenta novamente durante a janela se o provedor rejeitar temporariamente a mensagem. Em caso de entrega incerta, o envio fica registrado para evitar duplicatas. Sem configuração de e-mail, a coleta continua e os alertas ficam na fila.
 
 Consulte o [guia de operação](docs/operacao-alertas.md) para verificar a saúde, as coletas e os envios de cada noite.
 

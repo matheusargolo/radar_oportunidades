@@ -324,6 +324,16 @@ export const openapi = {
     '/api/alerts/{alertId}': { delete: operation(alerts, 'Remover alerta da própria conta', {
       errors: [403], parameters: [routeParam('alertId', uuid, 'ID retornado na lista de alertas.')],
     }) },
+    '/api/source-follows': { get: operation(alerts, 'Listar fontes seguidas pela conta', {
+      response: object({ sourceIds: array(string) }),
+    }) },
+    '/api/source-follows/{sourceId}': {
+      put: operation(alerts, 'Seguir uma fonte', {
+        errors: [403, 404], parameters: [sourceId],
+        description: 'Inclui novas oportunidades da fonte nos próximos alertas noturnos. Qualquer fonte do Radar pode ser seguida. Repetir a operação preserva a data original.',
+      }),
+      delete: operation(alerts, 'Deixar de seguir uma fonte', { parameters: [sourceId] }),
+    },
     '/health/nightly': { get: operation(alerts, 'Consultar saúde da rotina noturna', {
       access: [], response: 'NightlyHealth', description: 'Estado do dia em America/Sao_Paulo e última rodada concluída. accepted indica aceite pelo serviço de e-mail.',
     }) },

@@ -1,6 +1,9 @@
 import { deadlineDay, displayDeadline, displayOpportunityDate } from './opportunities.js'
 
-const emailLimit = 50
+const searchEmailLimit = 50
+const followEmailLimit = 100
+// Leave room for the envelope and JSON escaping under the Apps Script relay's 160,000-character limit.
+const emailBodyBytes = 145_000
 const numbers = new Intl.NumberFormat('pt-BR')
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 const escape = value => String(value).replace(/[&<>"']/g, character => entities[character])
@@ -14,13 +17,13 @@ function excerpt(value, limit) {
   return (lastSpace >= limit * 0.7 ? cut.slice(0, lastSpace) : cut).trimEnd() + '…'
 }
 
-function sourceGroups(results) {
+function sourceGroups(results, limit) {
   const groups = new Map()
   for (const [index, { item, source, open, statusText, deadline: calculatedDeadline, day }] of results.entries()) {
     if (!groups.has(source.id)) groups.set(source.id, { name: source.name, count: 0, entries: [] })
     const group = groups.get(source.id)
     group.count++
-    if (index >= emailLimit) continue
+    if (index >= limit) continue
     const deadline = item.participation ? (calculatedDeadline ? displayOpportunityDate(calculatedDeadline) : 'Sem prazo informado')
       : displayDeadline(item.deadline)
     const statusLabel = compact(statusText ?? item.statusLabel)
@@ -56,10 +59,24 @@ function opportunityCard({ title, status, deadline, objective, modality, url }) 
   </td></tr>`
 }
 
-export function alertMessage({ alert, results, baseUrl, day, checkedNames, skippedNames, batchId }) {
+export function alertMessage(options) {
+  const { alert, results } = options
+  let limit = Math.min(results.length, alert.query ? searchEmailLimit : followEmailLimit)
+  let message = renderAlert(options, limit)
+  while (limit && Buffer.byteLength(JSON.stringify(message)) > emailBodyBytes) {
+    limit = Math.floor(limit / 2)
+    message = renderAlert(options, limit)
+  }
+  return message
+}
+
+function renderAlert({ alert, results, baseUrl, day, checkedNames, skippedNames, batchId }, limit) {
   const panelUrl = new URL(batchId ? '/#analises?lote=' + encodeURIComponent(batchId) : '/#painel', baseUrl).href
+  const action = batchId ? 'Ver todas as oportunidades deste alerta' : 'Abrir o Painel e gerenciar alertas'
   const date = day.split('-').reverse().join('/')
-  const groups = sourceGroups(results)
+  const following = !alert.query
+  const type = following ? 'Fonte seguida' : 'Alerta de busca'
+  const groups = sourceGroups(results, limit)
   const total = numbers.format(results.length)
   const headline = total + (results.length === 1 ? ' nova oportunidade' : ' novas oportunidades')
   const sourceNames = groups.map(group => group.name).join(', ')
@@ -67,15 +84,17 @@ export function alertMessage({ alert, results, baseUrl, day, checkedNames, skipp
   const skipped = skippedNames.join(', ')
   const availability = alert.open_only ? 'Aceitando propostas ou inscrições' : 'Todas as situações'
   const scope = alert.source_id ? (checkedNames[0] ?? alert.source_id) : 'Todas as fontes do perfil'
-  const overflow = results.length > emailLimit ? `Este e-mail lista ${emailLimit} de ${total} oportunidades. Consulte as demais no Painel.` : ''
-  const fields = [
+  const overflow = results.length > limit ? `Este e-mail lista ${limit} de ${total} oportunidades. Abra o Radar para consultar a lista completa.` : ''
+  const fields = following ? [
+    ...(skipped ? [['Portais aguardando atualização', skipped]] : []),
+  ] : [
     ['Escopo', scope], ['Disponibilidade', availability],
     ...(!alert.source_id ? [['Fontes consultadas', searched]] : []),
     ...(skipped ? [['Fontes aguardando atualização', skipped]] : []),
   ]
   const text = [
     `Radar de Oportunidades — ${date}\n${headline}`,
-    [`Busca salva: ${alert.query}`, ...fields.map(([label, value]) => `${label}: ${value}`)].join('\n'),
+    [`${type}: ${following ? scope : alert.query}`, ...fields.map(([label, value]) => `${label}: ${value}`)].join('\n'),
     `Fontes com novidades: ${sourceNames}`,
     ...groups.filter(group => group.entries.length).map(group => [
       `${group.name} (${numbers.format(group.count)})`,
@@ -84,7 +103,7 @@ export function alertMessage({ alert, results, baseUrl, day, checkedNames, skipp
       ].filter(Boolean).join('\n')),
     ].join('\n\n')),
     overflow,
-    `Abrir o Painel e gerenciar alertas\n${panelUrl}`,
+    `${action}\n${panelUrl}`,
   ].filter(Boolean).join('\n\n')
   const html = `<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(headline)} no Radar</title></head>
@@ -98,8 +117,8 @@ export function alertMessage({ alert, results, baseUrl, day, checkedNames, skipp
       <p style="margin:9px 0 0;color:#e8e0fb;font-size:15px;line-height:1.45;word-break:break-word">${escape(sourceNames)}</p>
     </td></tr>
     <tr><td style="background:#f9f7fd;padding:19px 20px;border-bottom:1px solid #dedce8;word-break:break-word">
-      <h2 style="margin:0 0 8px;font-size:16px">Sua busca salva</h2>
-      <p style="margin:0 0 11px;padding:9px 10px;background:#eee9fa;border-radius:6px;color:#3b2d63;font:14px/1.5 Consolas,monospace">${escape(alert.query)}</p>
+      <h2 style="margin:0 0 8px;font-size:16px">${type}</h2>
+      <p style="margin:0 0 11px;padding:9px 10px;background:#eee9fa;border-radius:6px;color:#3b2d63;font:14px/1.5 Arial,sans-serif">${escape(following ? scope : alert.query)}</p>
       ${fields.map(([label, value]) => `<p style="margin:4px 0;color:#4b4a60;font-size:13px;line-height:1.45"><strong>${escape(label)}</strong> · ${escape(value)}</p>`).join('')}
     </td></tr>
     ${groups.filter(group => group.entries.length).map(group => `<tr><td style="padding:20px 3px 0">
@@ -110,7 +129,7 @@ export function alertMessage({ alert, results, baseUrl, day, checkedNames, skipp
     </td></tr>`).join('')}
     <tr><td style="padding:10px 20px 16px;text-align:center;color:#555369">
       ${overflow ? `<p style="margin:0 0 12px;font-size:14px;line-height:1.45">${escape(overflow)}</p>` : ''}
-      <a href="${escape(panelUrl)}" style="display:inline-block;background:#49387d;border-radius:8px;padding:12px 16px;color:#fff;font-size:14px;font-weight:bold;text-decoration:none">Abrir o Painel e gerenciar alertas</a>
+      <a href="${escape(panelUrl)}" style="display:inline-block;background:#49387d;border-radius:8px;padding:12px 16px;color:#fff;font-size:14px;font-weight:bold;text-decoration:none">${action}</a>
     </td></tr>
   </table>
 </td></tr></table>

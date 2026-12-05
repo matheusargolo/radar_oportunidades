@@ -3,7 +3,7 @@ import { Check, LogOut, Moon, Search, Settings, Sun } from 'lucide-react'
 import { api } from './api.js'
 import { useTheme } from './theme.js'
 import { orderSources } from './source-order.js'
-import { ProfileAlerts } from './alerts.jsx'
+import { ProfileAlerts, ProfileFollows } from './alerts.jsx'
 
 function AccountRole({ role }) {
   return role === 'admin' ? <span className="account-role-admin">Administrador</span> : 'Pesquisador'
@@ -301,6 +301,7 @@ export function Profile({ user, onSaved, onIdentity, onExplore, onManage, onClos
       <div hidden={settings}>
         <Appearance />
         <ProfileAlerts user={user} sources={orderSources(sources.filter(source => user.sourceIds?.includes(source.id)))} />
+        <ProfileFollows sources={sources} />
         <Sources user={user} sources={sources} sourceError={sourceError} onSaved={onSaved} />
       </div>
     </main>

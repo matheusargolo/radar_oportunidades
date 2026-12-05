@@ -76,7 +76,7 @@ function AnalysisRow({ item, source, review, saving, now, onSave, onDetails, por
         {noConditions && <dd>Consulte as condições na publicação.</dd>}
       </div>
     </dl>
-    <div className="analysis-review">
+    {onSave && <div className="analysis-review">
       <label>Minha decisão
         <select aria-label={'Minha decisão para ' + item.title} value={review.decision} disabled={saving} onChange={event => onSave(item.id, { decision: event.target.value })}>
           {decisions.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
@@ -100,7 +100,7 @@ function AnalysisRow({ item, source, review, saving, now, onSave, onDetails, por
           <button className="account-link" type="button" disabled={saving} onClick={() => onMonitor(item.id, true)}>Marcar como visto</button>
         </div>}
       </>}
-    </div>
+    </div>}
   </li>
 }
 
@@ -136,7 +136,7 @@ export function Analysis({ revision, sources, batchId }) {
     let active = true
     setLoading(true)
     setError('')
-    api('analysis?' + new URLSearchParams({ source: portfolio ? '' : sourceId, portfolio: portfolio ? '1' : '0',
+    api('analysis?' + new URLSearchParams({ source: portfolio || batchId ? '' : sourceId, portfolio: portfolio ? '1' : '0',
       ...(batchId && { batch: batchId }) })).then(result => {
       if (!active) return
       setData({ ...result, scope: sourceId, revision, portfolio })
@@ -170,8 +170,9 @@ export function Analysis({ revision, sources, batchId }) {
   if (portfolio || ordering === 'deadline') visible.sort((a, b) => statusOrder[a.status] - statusOrder[b.status] ||
     compareDeadlines(a.deadline, b.deadline) || b.score - a.score)
   const missing = current?.catalog.sources.filter(source => !source.syncedAt) ?? []
+  const profileSources = new Set(sources.map(source => source.id))
   const detailPath = detail?.item.detailOrigin ? 'sources/' + detail.item.detailOrigin.sourceId + '/details?' +
-    new URLSearchParams({ item: detail.item.detailOrigin.legacyId }) : null
+    new URLSearchParams({ item: detail.item.detailOrigin.legacyId, ...(batchId && { explore: '1' }) }) : null
 
   async function runSearch(event, remember) {
     event.preventDefault()
@@ -329,7 +330,8 @@ export function Analysis({ revision, sources, batchId }) {
         : 'Nenhuma oportunidade para esses filtros.'}</p>}
       <ul className="analysis-list">{visible.slice(0, limit).map(({ item, source }) =>
         <AnalysisRow key={item.id} {...{ item, source, now }} review={current.reviews[item.id] ?? initialReview}
-          saving={pending !== null} onSave={saveReview} onDetails={setDetail} portfolio={portfolio}
+          saving={pending !== null} onSave={item.sourceIds.some(id => profileSources.has(id)) ? saveReview : undefined}
+          onDetails={setDetail} portfolio={portfolio}
           monitor={current.monitors?.[item.id]} onMonitor={saveMonitor} />)}</ul>
       {portfolio && current.unavailable?.length > 0 && <details className="panel-coverage">
         <summary>{current.unavailable.length} fora do catálogo atual</summary>

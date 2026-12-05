@@ -73,7 +73,13 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', sto
       if (!columns.some(column => column.name === 'approved')) {
         await db.run('ALTER TABLE users ADD COLUMN approved INTEGER NOT NULL DEFAULT 1')
       }
+      const hasNotificationHistory = await db.get("SELECT 1 FROM sqlite_schema WHERE name='radar_alert_notified'")
       await db.batch(alertSchema)
+      if (!hasNotificationHistory) {
+        await db.run(`INSERT OR IGNORE INTO radar_alert_notified (user_id, opportunity_key)
+          SELECT b.user_id, k.value FROM radar_alert_batches b, json_each(b.opportunity_keys) k
+          WHERE b.state IN ('sending', 'mail-accepted', 'mail-uncertain')`)
+      }
       await db.batch(analysisSchema)
       await db.run('CREATE TABLE IF NOT EXISTS request_limits (bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires_at INTEGER NOT NULL)')
       const alertMailColumns = await db.all('PRAGMA table_info(radar_alert_mail)')
@@ -82,6 +88,10 @@ export async function createAuth(directory = process.env.DATA_DIR || 'data', sto
       }
       if (!alertMailColumns.some(column => column.name === 'batch_id')) {
         await db.run('ALTER TABLE radar_alert_mail ADD COLUMN batch_id TEXT')
+      }
+      const batchColumns = await db.all('PRAGMA table_info(radar_alert_batches)')
+      if (!batchColumns.some(column => column.name === 'source_id')) {
+        await db.run('ALTER TABLE radar_alert_batches ADD COLUMN source_id TEXT')
       }
     })
   } catch (error) {

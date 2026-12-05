@@ -130,9 +130,13 @@ export async function analysisRoute({ path, request, response, url, user, store,
     const body = await readBody(request)
     return json(response, 200, await auth.analysis.saveArea(user.id, body?.query))
   }
+  const batchId = request.method === 'GET' && path === '/api/analysis' && url.searchParams.get('batch')
+  const batch = batchId ? await auth.alerts.batch(user.id, batchId) : null
+  if (batchId && !batch) return json(response, 404, { error: 'Este alerta não está disponível.' })
   const source = url.searchParams.get('source')
   if (source && !chosen.has(source)) return json(response, 403, { error: 'Adicione esta fonte ao seu perfil primeiro.' })
-  const ids = source ? [source] : [...chosen]
+  const scopedSource = batch?.source_id ?? source
+  const ids = scopedSource ? [scopedSource] : [...chosen]
   const started = performance.now()
   const snapshot = await store.read(ids)
   const identity = snapshot?.opportunityIdentity
@@ -141,10 +145,7 @@ export async function analysisRoute({ path, request, response, url, user, store,
   const visible = new Set(catalog.items.map(item => item.id))
   if (request.method === 'GET' && path === '/api/analysis') {
     const portfolio = url.searchParams.get('portfolio') === '1'
-    const batchId = url.searchParams.get('batch')
-    if (batchId) {
-      const batch = await auth.alerts.batch(user.id, batchId)
-      if (!batch) return json(response, 404, { error: 'Este alerta não está disponível.' })
+    if (batch) {
       const aliases = alertIdentity(snapshot)
       const notified = new Set(JSON.parse(batch.opportunity_keys).map(key => aliases[key] ?? key))
       catalog.items = catalog.items.filter(item => notified.has(item.id))

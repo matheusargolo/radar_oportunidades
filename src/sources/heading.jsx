@@ -1,12 +1,17 @@
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
+import { FollowSource } from '../alerts.jsx'
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
 
 export function SourceHeading({ source, title, description, syncedAt, loading, syncing, onSync, portals }) {
   return <header className="source-heading">
-    <div><h1>{title}</h1><p>{description}</p></div>
+    <div className="source-heading-title">
+      <h1>{source.name}</h1>
+      {title && <p><strong>{title}{description && ':'}</strong>{description && ` ${description}`}</p>}
+    </div>
     <div className="source-actions">
       <div className="source-links">
+        <FollowSource source={source} />
         {(portals ?? [{ id: source.id, name: 'Portal oficial', url: source.url }]).map(portal =>
           <a key={portal.id} href={portal.url} className="backup" target="_blank" rel="noreferrer">{portal.name} <ArrowUpRight size={16} /></a>)}
       </div>

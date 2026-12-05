@@ -6,6 +6,7 @@ import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
 import { Tutorial } from './tutorial.jsx'
 import { Analysis } from './analysis.jsx'
+import { FollowSource } from './alerts.jsx'
 import { useSourceCatalogs } from './source-catalogs.js'
 import { orderSources } from './source-order.js'
 import { sourceViews } from './sources/index.jsx'
@@ -42,7 +43,7 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
   }
 
   if (!View) {
-    return <div className="source-empty"><h1>{source.name}</h1><p>A visualização desta fonte está em preparação.</p><a className="backup" href={source.url}>Visitar portal</a></div>
+    return <div className="source-empty"><h1>{source.name}</h1><p>A visualização desta fonte está em preparação.</p><FollowSource source={source} /><a className="backup" href={source.url}>Visitar portal</a></div>
   }
   function onDetails(item, presentation) {
     setDetail({ item, ...presentation })

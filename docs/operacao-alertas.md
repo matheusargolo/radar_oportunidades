@@ -44,6 +44,8 @@ Instale [`scripts/radar.cron`](../scripts/radar.cron) como `/etc/cron.d/radar-op
 
 A coleta e os alertas rodam das 21h às 22h59 de Brasília. A checagem roda às 23h05 de Brasília. Consulte `journalctl -t radar-oportunidades`, `GET /health/nightly` e, com uma conta administradora, `/api/admin/nightly?day=AAAA-MM-DD`. Compare `lastCompletedNight` com a data da rodada. Se `collection` for `partial`, confira quais portais falharam e quando atualizaram. `idle` significa que não houve envio necessário. `accepted` indica aceite pelo serviço de e-mail. Investigue `pending` e consulte o relay antes de decidir sobre envios `uncertain`.
 
+A rotina avalia fontes seguidas e buscas salvas. O histórico de notificações por conta fica em `radar_alert_notified`, no mesmo snapshot SQLite. Entregas aceitas e tentativas de resultado incerto ficam registradas para evitar repetição, mesmo quando o usuário remove a regra que originou o e-mail.
+
 ## Backup e restauração
 
 `scripts/backup.sh` guarda snapshots consistentes em `/var/lib/radar-oportunidades/backups`, verifica integridade e chaves estrangeiras e retém os arquivos por 30 dias. O host precisa do utilitário `sqlite3`. Guarde uma cópia adicional em armazenamento separado, com acesso restrito.

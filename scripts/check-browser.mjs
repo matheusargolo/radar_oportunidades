@@ -42,6 +42,10 @@ try {
   page.setDefaultTimeout(10_000)
   await page.goto(url + '/#fapesp')
   await page.getByRole('button', { name: original, exact: true }).waitFor()
+  await page.getByRole('heading', { name: 'FAPESP', exact: true }).waitFor()
+  await page.getByText('Chamadas FAPESP:', { exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Seguir FAPESP', exact: true }).click()
+  await page.getByRole('button', { name: 'Deixar de seguir FAPESP', exact: true }).waitFor()
   await page.waitForFunction(async () => {
     const db = await new Promise(resolve => {
       const request = indexedDB.open('radar-catalogs', 1)
@@ -83,6 +87,9 @@ try {
   await page.getByLabel('Menu do perfil').click()
   await page.getByRole('button', { name: 'Preferências', exact: true }).click()
   await page.getByRole('heading', { name: 'Preferências' }).waitFor()
+  const following = page.getByRole('region', { name: 'Fontes seguidas' })
+  await following.getByRole('button', { name: 'Deixar de seguir FAPESP' }).click()
+  await following.getByText('Você ainda não segue fontes.').waitFor()
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await page.getByRole('button', { name: 'Voltar ao Radar' }).click()
   await page.setViewportSize({ width: 375, height: 820 })
