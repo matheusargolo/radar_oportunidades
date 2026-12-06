@@ -33,6 +33,13 @@ import fomenta from './fomenta.js'
 import capitaai from './capitaai.js'
 import firjan from './firjan.js'
 import atlas from './atlas.js'
+import cemig from './cemig.js'
+import fapemig from './fapemig.js'
+import idrc from './idrc.js'
+import isoc from './isoc.js'
+import lacuna from './lacuna.js'
+import serrapilheira from './serrapilheira.js'
+import { ministries } from './ministerios.js'
 
 export const sources = [
   petrobras,
@@ -69,6 +76,13 @@ export const sources = [
   capitaai,
   firjan,
   atlas,
+  cemig,
+  fapemig,
+  idrc,
+  isoc,
+  lacuna,
+  serrapilheira,
+  ...ministries,
 ]
 
 export function sourceInfo({ id, name, url }) {

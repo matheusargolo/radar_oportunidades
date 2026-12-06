@@ -128,8 +128,29 @@ function ErasmusView(props) {
   return <Listing {...props} title="Erasmus+" description="Oportunidades de mobilidade, educação, formação e cooperação internacional." fields={["Programa","Abertura","Horário oficial"]} variant="calendar" track={true} label="Chamadas" />
 }
 
+function FundingView(props) {
+  const [title, description] = fundingSources[props.source.id]
+  return <Listing {...props} title={title} description={description} variant="research" label="Chamadas" />
+}
+
+const fundingSources = {
+  cemig: ['Inova Cemig Tec', 'Chamadas de pesquisa, desenvolvimento e inovação para os desafios do setor elétrico.'],
+  fapemig: ['Fomento da FAPEMIG', 'Chamadas de pesquisa e inovação com financiamento, público e cronograma publicados pela Fundação.'],
+  idrc: ['Financiamento do IDRC', 'Chamadas de pesquisa e inovação para o desenvolvimento, com elegibilidade por edital.'],
+  isoc: ['Research Grant Program', 'Financiamento de pesquisa aplicada sobre acesso, infraestrutura e confiança na internet.'],
+  lacuna: ['Chamadas do Lacuna Fund', 'Financiamento para desenvolver ou aplicar bases abertas de dados em projetos de aprendizado de máquina.'],
+  serrapilheira: ['Chamadas do Serrapilheira', 'Financiamento para projetos de ciência e colaborações apoiadas pelo instituto.'],
+  minc: ['Projetos culturais', 'Editais de apoio financeiro e seleção de projetos culturais publicados pelo Ministério da Cultura.'],
+  mma: ['Fomento ambiental', 'Chamamentos para projetos de meio ambiente, conservação e adaptação climática.'],
+  mtur: ['Estudos e projetos de turismo', 'Contratações para estudos, diagnósticos e outras entregas técnicas em projetos do Ministério do Turismo.'],
+  mdhc: ['Editais CONANDA', 'Chamamentos de fomento a projetos de proteção dos direitos da criança e do adolescente.'],
+  mte: ['Editais de economia solidária', 'Chamamentos de apoio a projetos da Secretaria Nacional de Economia Popular e Solidária.'],
+  ms: ['Projetos em saúde', 'Chamamentos ministeriais que financiam projetos, incluindo as seleções dos programas PRONON e PRONAS/PCD.'],
+  mjsp: ['Editais da SENAD', 'Seleções para estudos, levantamentos e consultoria por produto em políticas sobre drogas.'],
+}
+
 export const sourceViews = {
-  petrobras: props => <Listing {...props} title="Oportunidades Petrobras" fields={["Publicação", "Trilha", "Idioma"]} label="Oportunidades" />,
+  petrobras: props => <Listing {...props} title="Oportunidades Petrobras" description="Chamadas de pesquisa, desenvolvimento e inovação do SIGITEC e do Conexões para Inovação." fields={["Publicação", "Trilha", "Idioma"]} label="Oportunidades" />,
   faperj: FaperjView,
   cnpq: CnpqView,
   capes: CapesView,
@@ -162,4 +183,5 @@ export const sourceViews = {
   firjan: FirjanView,
   atlas: AtlasView,
   erasmus: ErasmusView,
+  ...Object.fromEntries(Object.keys(fundingSources).map(id => [id, FundingView])),
 }

@@ -1,9 +1,10 @@
-import { useState } from 'react'
-import { CalendarDays, ChevronRight } from 'lucide-react'
+import { useId, useState } from 'react'
+import { CalendarDays, ChevronRight, LayoutGrid, Table2 } from 'lucide-react'
 import { displayOpportunityDate, opportunityState, opportunityStatus } from '../../server/opportunities.js'
 
-export function OpportunityResults({ items, now, onDetails, showSource = false }) {
+export function OpportunityResults({ items, now, onDetails, showSource = false, toolbar }) {
   const [layout, setLayout] = useState('cards')
+  const layoutGroup = useId()
   if (!items.length) return null
   const rows = items.map(item => {
     const state = opportunityState(item, now)
@@ -14,9 +15,17 @@ export function OpportunityResults({ items, now, onDetails, showSource = false }
   })
   return <>
     <div className="opportunity-layout">
-      <label>Exibir em <select value={layout} onChange={event => setLayout(event.target.value)}>
-        <option value="cards">Cartões</option><option value="table">Tabela</option>
-      </select></label>
+      {toolbar}
+      <div className="opportunity-layout-toggle" role="radiogroup" aria-label="Exibir oportunidades em">
+        <label>
+          <input type="radio" name={layoutGroup} checked={layout === 'cards'} onChange={() => setLayout('cards')} />
+          <span><LayoutGrid size={16} aria-hidden="true" /> Cartões</span>
+        </label>
+        <label>
+          <input type="radio" name={layoutGroup} checked={layout === 'table'} onChange={() => setLayout('table')} />
+          <span><Table2 size={16} aria-hidden="true" /> Tabela</span>
+        </label>
+      </div>
     </div>
     {layout === 'cards' ? <ul className="record-grid">
       {rows.map(({ item, source, open, statusText, deadline }) => <li key={item.id}>

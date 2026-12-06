@@ -26,7 +26,7 @@ Ao mudar uma rota, atualize `server/openapi.js` e verifique a especificação em
 - `server/auth.js` usa SQLite no diretório de dados para contas, sessões, permissões e preferências. As rotas ficam em `server/auth-routes.js` e a interface em `src/account.jsx`.
 - Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões, convites e links de recuperação ou confirmação fora dos logs e do Git.
 - A API de leitura usa um token de 90 dias por conta. A emissão e a revogação exigem a sessão da conta. O token de leitura usa as fontes atuais do perfil e seu hash fica na base de contas.
-- A exploração autentica o usuário e consulta uma fonte por vez, sem gravar preferências. Painel, lote, backup e abas usam as fontes do perfil. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
+- As abas dão acesso a todas as fontes com sessão autenticada. Painel, lote e backup usam as fontes do perfil. O parâmetro explore permite consultar uma fonte fora do perfil sem gravar preferências. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
 
 ## Produção e rotina noturna
 
@@ -37,6 +37,8 @@ Ao mudar uma rota, atualize `server/openapi.js` e verifique a especificação em
 ## Fontes cadastradas
 
 Consulte o [mapa de portais e pontos de coleta](docs/fontes.md). O registro de coletores fica em `server/sources/index.js` e as visualizações em `src/sources/index.jsx`. SIGITEC e Conexões têm coletores e cópias próprios. O store expõe os dois como **Petrobras** e reconhece o ID anterior `conexoes` nas preferências. Use `SourceHeading` e os estilos compartilhados em `src/sources/`, preservando os campos e a apresentação de cada fonte. As listagens exibem apenas metadados curtos. Use o callback `onDetails(item, presentation)` da aba para abrir `OpportunityDialog` com a descrição, os campos da fonte e o link oficial.
+
+Os índices ministeriais estão em `server/sources/ministerios.js`. O recorte exige chamamento, seleção ou contrato para executar um projeto, estudo ou entrega técnica. Quando a publicação indicar prazo ou valor somente no PDF, preserve o link do edital e deixe o metadado em aberto até ter evidência para preenchê-lo.
 
 ## Contrato de um coletor
 
@@ -49,7 +51,7 @@ Cada coletor implementa a extração, a paginação, a leitura de prazos e a tra
 ## Persistência e verificação
 
 - Preserve `data/opportunities.json`. A versão 2 guarda uma entrada por fonte com `syncedAt`, `items` normalizados e `records` de origem. A versão 1 deve continuar legível como uma cópia do SIGITEC Petrobras sem consulta externa.
-- A primeira abertura de uma aba de fonte consulta o portal se a cópia local estiver ausente. O Painel lê as cópias das fontes do perfil pelo `GET /api/opportunities` autenticado e indica fontes sem cópia. Use **Atualizar minhas fontes** para coletar em lote. Em uma falha parcial, grave os resultados completos das fontes que responderam e mantenha as demais cópias.
+- A abertura de uma aba lê apenas a cópia local, mesmo quando ela estiver ausente. A consulta ao portal acontece na atualização explícita ou na rotina noturna. O Painel lê as cópias das fontes do perfil pelo `GET /api/opportunities` autenticado e indica fontes sem cópia. Use **Atualizar minhas fontes** para coletar em lote. Em uma falha parcial, grave os resultados completos das fontes que responderam e mantenha as demais cópias.
 - No modo JSON de desenvolvimento, o arquivo `opportunities.lock` serializa as gravações entre servidor e CLI. O modo SQLite usa transações. Após um encerramento forçado, se o bloqueio persistir, confirme que não há gravação em andamento antes de remover esse arquivo do diretório de dados.
 - Nas abas, a busca e os filtros atuam sobre a fonte selecionada. No Painel, a busca cruza as fontes do perfil e usa `acceptsProposal` para exibir oportunidades abertas por padrão. Pagine depois de filtrar e ordenar. Use `OpportunityDialog` para os detalhes dos cards, com a identidade composta por fonte e ID da oportunidade.
 - Mantenha dados, arquivos temporários, dependências e builds fora do Git. Use `DATA_DIR` isolado nos testes de integração.

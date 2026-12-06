@@ -1,12 +1,17 @@
 import { ArrowUpRight, RefreshCw } from 'lucide-react'
 import { FollowSource } from '../alerts.jsx'
+import { SourceInfoDialog } from './info-dialog.jsx'
+import { SourceLogo } from './logo.jsx'
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })
 
 export function SourceHeading({ source, title, description, syncedAt, loading, syncing, onSync, portals }) {
   return <header className="source-heading">
     <div className="source-heading-title">
-      <h1>{source.name}</h1>
+      <div className="source-heading-name">
+        <h1><SourceLogo sourceId={source.id} /><span>{source.name}</span></h1>
+        <SourceInfoDialog source={source} />
+      </div>
       {title && <p><strong>{title}{description && ':'}</strong>{description && ` ${description}`}</p>}
     </div>
     <div className="source-actions">

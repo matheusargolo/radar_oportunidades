@@ -1,6 +1,5 @@
-import { ArrowLeft, ArrowDown, Bell, Braces, Compass, FileSearch, LayoutDashboard, ListChecks, Moon, Sun } from 'lucide-react'
+import { ArrowLeft, ArrowDown, Bell, Braces, ClipboardList, Compass, FileSearch, LayoutDashboard, ListChecks } from 'lucide-react'
 import { useEffect } from 'react'
-import { Brand } from './account.jsx'
 import { useTheme } from './theme.js'
 import './tutorial.css'
 
@@ -24,8 +23,8 @@ function Screenshot({ image, theme, alt, caption, eager = false }) {
   </figure>
 }
 
-export function Tutorial({ signedIn, hash }) {
-  const [theme, toggleTheme] = useTheme()
+export function Tutorial({ signedIn, hash, returnHash }) {
+  const [theme] = useTheme()
   const topic = hash.split('/')[1]
   useEffect(() => {
     const heading = document.getElementById(topic ? 'tutorial/' + topic : 'tutorial-title')
@@ -35,21 +34,13 @@ export function Tutorial({ signedIn, hash }) {
     else window.scrollTo(0, 0)
   }, [topic])
 
-  const exit = signedIn ? '#painel' : '#entrar'
   return <>
     <header className="topbar">
-      <div className="shell topbar-content tutorial-header">
-        <Brand />
-        <div className="tutorial-header-actions">
-          <button className="backup" type="button" onClick={toggleTheme}>
-            {theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}
-            {theme === 'dark' ? 'Usar modo claro' : 'Usar modo escuro'}
-          </button>
-          <a className="backup" href={exit}><ArrowLeft size={16} aria-hidden="true" />
-            {signedIn ? 'Voltar ao Radar' : 'Entrar'}
-          </a>
-        </div>
-      </div>
+      <nav className="tutorial-header-actions account-header-actions" aria-label="Navegação do Radar">
+        <a className="panel-nav" href="#painel"><LayoutDashboard size={19} aria-hidden="true" /> Painel</a>
+        <a className="panel-nav" href="#analises"><ClipboardList size={19} aria-hidden="true" /> Análises</a>
+        {signedIn && <a className="panel-nav" href={'#' + returnHash}><ArrowLeft size={19} aria-hidden="true" /> Voltar ao Radar</a>}
+      </nav>
     </header>
     <main className="shell tutorial">
       <section className="tutorial-hero" aria-labelledby="tutorial-title">
@@ -72,7 +63,8 @@ export function Tutorial({ signedIn, hash }) {
           <ol>
             <li>Na tela de entrada, use <strong>Criar conta</strong> e aguarde a aprovação de um administrador. Se você recebeu um convite, abra o link para definir sua senha.</li>
             <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais de interesse e selecione <strong>Salvar e abrir o Radar</strong>. No celular, use <strong>Fontes</strong> na barra inferior para abrir e buscar entre suas fontes.</li>
-            <li>Use <strong>Explorar fontes</strong> para consultar outro portal antes de adicioná-lo ao perfil.</li>
+            <li>Na aba de uma fonte, use <strong>Buscar e filtrar</strong> para abrir a busca e os filtros no celular.</li>
+            <li>Use as abas ou o botão <strong>Fontes</strong> no celular para consultar qualquer portal.</li>
           </ol>
         </div>
         <Screenshot image="fontes" theme={theme} alt="Lista de fontes em Preferências com FAPESP e CNPq selecionados" caption="Preferências · Minhas fontes" />
@@ -136,7 +128,7 @@ export function Tutorial({ signedIn, hash }) {
       </section>
 
       <div className="tutorial-footer">
-        <a className="tutorial-primary" href={exit}><LayoutDashboard size={17} aria-hidden="true" />{signedIn ? 'Abrir o Painel' : 'Entrar no Radar'}</a>
+        <a className="tutorial-primary" href={signedIn ? "#painel" : "#entrar"}><LayoutDashboard size={17} aria-hidden="true" />{signedIn ? 'Abrir o Painel' : 'Entrar no Radar'}</a>
       </div>
     </main>
   </>

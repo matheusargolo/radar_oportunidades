@@ -58,7 +58,11 @@ p.account-error{background:var(--warning-bg);color:var(--warning-text)}p.account
 }
 @media(max-width:520px){.login-card{padding:25px}.create-account label{width:100%;flex:auto}.account-panel{padding:14px}.source-options-toolbar .search{flex-basis:100%}}
 
+.account-header-actions{flex-wrap:wrap;gap:8px;max-width:100%}
+.account-header-actions :is(.panel-nav,.global-backup){min-height:44px}
+.account-header-actions .global-backup{border:0;background:transparent}
+.account-header-actions .global-backup:hover{background:var(--surface-hover)}
 @media(max-width:760px){
-  .account-header-actions{flex-wrap:wrap;gap:6px;max-width:100%}
-  .account-header-actions .update-all,.account-header-actions .backup{min-height:44px}
+  .account-header-actions{gap:4px}
+  .account-header-actions :is(.panel-nav,.global-backup){font-size:.9rem}
 }

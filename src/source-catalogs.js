@@ -18,7 +18,7 @@ export function useSourceCatalogs(userId) {
     setEntries(current => new Map(current).set(id, { ...current.get(id), ...changes }))
   }, [])
 
-  const request = useCallback(async (id, { explore, sync = false, readSaved, collectIfMissing }) => {
+  const request = useCallback(async (id, { explore, sync = false, readSaved }) => {
     if (pending.current.has(id)) return
     const operation = { invalidated: false }
     pending.current.set(id, operation)
@@ -35,8 +35,7 @@ export function useSourceCatalogs(userId) {
         }
         if (!active.current) return
       }
-      let catalog = sync ? await collect() : await api(path + query)
-      if (active.current && collectIfMissing && !operation.invalidated && !catalog.syncedAt) catalog = await collect()
+      const catalog = sync ? await collect() : await api(path + query)
       const failed = catalog.failedSources?.map(source => source.name)
       const error = failed?.length ? 'Falha ao atualizar: ' + failed.join(', ') + '.' : ''
       if (!operation.invalidated && active.current) {

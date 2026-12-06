@@ -17,7 +17,8 @@ export function identitySignals(collectorId, item, facts) {
     /\/[^/]*\d[^/]*$/.test(url.pathname) || url.searchParams.has('id')
   )
   const signals = []
-  if (specific && (!aggregators.has(collectorId) || !/(fomentabr\.org|trasatti\.github\.io|capitaai\.|firjan\.com\.br)/i.test(url.hostname))) {
+  // A Fundação reutiliza o endereço do programa nas diferentes edições.
+  if (specific && collectorId !== 'isoc' && (!aggregators.has(collectorId) || !/(fomentabr\.org|trasatti\.github\.io|capitaai\.|firjan\.com\.br)/i.test(url.hostname))) {
     signals.push('url:' + url.hostname.replace(/^www\./, '') + url.pathname.replace(/\/$/, '') + url.search + url.hash)
   }
   if (facts.officialIdentifier) signals.push('official:' + facts.officialIdentifier)

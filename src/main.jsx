@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, ChevronDown, CircleAlert, ClipboardList, Compass, Download, LayoutDashboard, LibraryBig, LogOut, RefreshCw, Search, Settings, UserRound, UsersRound, X } from 'lucide-react'
+import { BookOpen, ChevronDown, CircleAlert, ClipboardList, Download, LayoutDashboard, LibraryBig, LogOut, RefreshCw, Search, Settings, UserRound, UsersRound, X } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
@@ -31,7 +31,7 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
   const View = sourceViews[id]
 
   useEffect(() => {
-    request(id, { explore, readSaved: true, collectIfMissing: !updatingAll })
+    request(id, { explore, readSaved: true })
   }, [id, explore, request])
 
   useEffect(() => {
@@ -93,9 +93,8 @@ function MobileSources({ sources, activeId, dialog }) {
   </dialog>
 }
 
-function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
+function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) {
   const [sources, setSources] = useState(null)
-  const [selectedId, setSelectedId] = useState(selectedHash)
   const [updatingAll, setUpdatingAll] = useState(false)
   const [panelRevision, setPanelRevision] = useState(0)
   const [result, setResult] = useState(null)
@@ -103,14 +102,11 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
   const profileMenu = useRef(null)
   const sourceDialog = useRef(null)
   useEffect(() => {
-    const onHashChange = () => {
-      setSelectedId(selectedHash())
-      window.scrollTo({ top: 0, behavior: 'instant' })
-    }
-    window.addEventListener('hashchange', onHashChange)
-    api('sources').then(setSources).catch(error => setFatal(error.message))
-    return () => window.removeEventListener('hashchange', onHashChange)
+    api('sources?all=1').then(setSources).catch(error => setFatal(error.message))
   }, [])
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [selectedId])
   useEffect(() => {
     function closeOutside(event) {
       const menu = profileMenu.current
@@ -119,10 +115,44 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
     document.addEventListener('pointerdown', closeOutside)
     return () => document.removeEventListener('pointerdown', closeOutside)
   }, [])
-  const active = sources?.find(source => source.id === (selectedId === 'conexoes' ? 'petrobras' : selectedId))
   const [section, analysisParams = ''] = selectedId.split('?')
   const analysis = section === 'analises'
   const navigationSources = sources ? orderSources(sources) : []
+  const profileIds = new Set((user.sourceIds ?? []).map(id => id === 'conexoes' ? 'petrobras' : id))
+  const profileSources = navigationSources.filter(source => profileIds.has(source.id))
+  const requestedSource = section.startsWith('explorar-fontes/') ? section.split('/')[1] : section
+  const active = sources?.find(source => source.id === (requestedSource === 'conexoes' ? 'petrobras' : requestedSource))
+  useEffect(() => {
+    if (!sources || analysis || selectedId === 'painel') return
+    const fallback = sources.find(source => source.id === 'finep') ?? orderSources(sources)[0]
+    const canonical = active?.id ?? fallback?.id ?? 'painel'
+    if (canonical !== selectedId) {
+      window.history.replaceState(null, '', '#' + canonical)
+      window.dispatchEvent(new HashChangeEvent('hashchange'))
+    }
+  }, [sources, active, analysis, selectedId])
+
+  useEffect(() => {
+    if (!active || sources.length < 2) return
+    const ordered = orderSources(sources)
+    const index = ordered.findIndex(source => source.id === active.id)
+
+    function browseSources(event) {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+      if (!direction || document.querySelector('dialog[open], .radar-profile[open]')) return
+      const target = event.target instanceof Element ? event.target : null
+      if (target?.closest('input, textarea, select, [contenteditable], [role="region"][tabindex]')) return
+      const next = ordered[(index + direction + ordered.length) % ordered.length]
+      const nav = target?.closest('.source-tabs')
+      event.preventDefault()
+      window.location.hash = next.id
+      nav?.querySelector(`a[href="#${next.id}"]`)?.focus({ preventScroll: true })
+    }
+
+    window.addEventListener('keydown', browseSources)
+    return () => window.removeEventListener('keydown', browseSources)
+  }, [active, sources])
 
   async function refreshAll() {
     setUpdatingAll(true)
@@ -140,8 +170,7 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
   }
 
   const actions = <>
-    <button className="global-backup" onClick={onExplore}><Compass size={17} aria-hidden="true" /> Explorar fontes</button>
-    <button className="global-backup" onClick={refreshAll} disabled={!sources?.length || updatingAll}>
+    <button className="global-backup" onClick={refreshAll} disabled={!profileSources.length || updatingAll}>
       <RefreshCw size={16} aria-hidden="true" className={updatingAll ? 'spinning' : ''} />
       {updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}
     </button>
@@ -185,7 +214,10 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
               <ChevronDown className="radar-profile-chevron" size={15} aria-hidden="true" />
             </summary>
             <div className="radar-profile-menu">
-              <p className="radar-profile-menu-name">{user.name}</p>
+              <p className="radar-profile-menu-name">
+                <span>{user.name}</span>
+                {user.role === 'admin' && <span className="radar-profile-admin" role="img" aria-label="Administrador" title="Administrador" />}
+              </p>
               <div className="radar-actions-compact" role="group" aria-label="Ações do Radar">{actions}</div>
               <button className="global-backup" onClick={onProfile}><Settings size={17} aria-hidden="true" /> Preferências</button>
               {onManage && <button className="global-backup" onClick={onManage}><UsersRound size={17} aria-hidden="true" /> Gestão de usuários</button>}
@@ -195,7 +227,7 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
         </div>
       </header>
       {sources?.length > 0 && <div className="source-bar">
-        <nav className="radar-nav-width source-tabs" aria-label="Fontes de oportunidades">
+        <nav className="radar-nav-width source-tabs" aria-label="Fontes de oportunidades" aria-keyshortcuts="ArrowLeft ArrowRight">
           {navigationSources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{source.name}</a>)}
           <div className="source-tab-picker">
             <label htmlFor="source-tab-picker">Fontes</label>
@@ -224,41 +256,11 @@ function Catalog({ user, catalogs, onProfile, onExplore, onManage, onLogout }) {
         {result.error || `${result.updated} fontes atualizadas.`}
         {result.failed?.length > 0 && ' Falha em: ' + result.failed.map(source => source.name).join(', ') + '.'}
       </p>}
-      {sources?.length === 0 && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
-      {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} />}
-      {sources?.length > 0 && analysis && <Analysis key={analysisParams} batchId={new URLSearchParams(analysisParams).get('lote')}
-        revision={panelRevision} sources={navigationSources} />}
-      {sources?.length > 0 && !active && !analysis && <Panel revision={panelRevision} />}
-    </main>
-  </>
-}
-
-function Explorer({ catalogs, onClose }) {
-  const [sources, setSources] = useState(null)
-  const [selectedId, setSelectedId] = useState('')
-  const [error, setError] = useState('')
-  useEffect(() => {
-    api('sources?all=1').then(items => setSources(orderSources(items))).catch(failure => setError(failure.message))
-  }, [])
-  const active = sources?.find(source => source.id === selectedId)
-
-  return <>
-    <header className="topbar"><div className="shell topbar-content">
-      <Brand /><button className="update-all" onClick={onClose}>Voltar</button>
-    </div></header>
-    <main className="shell">
-      <section className="explore-controls" aria-labelledby="explore-title">
-        <div><h1 id="explore-title">Explorar fontes</h1><p>Consulte uma fonte por vez. Suas preferências ficam salvas no perfil.</p></div>
-        <div className="explore-picker">
-          <label htmlFor="explore-source">Fonte</label>
-          <select id="explore-source" value={selectedId} disabled={!sources?.length} onChange={event => setSelectedId(event.target.value)}>
-            <option value="">{sources ? 'Selecione uma fonte' : 'Carregando fontes…'}</option>
-            {sources?.map(source => <option value={source.id} key={source.id}>{source.name}</option>)}
-          </select>
-        </div>
-      </section>
-      {error && <p role="alert" className="notice"><CircleAlert size={18} />{error}</p>}
-      {active && <SourceTab source={active} key={active.id} catalogs={catalogs} explore />}
+      {sources && !active && !profileSources.length && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
+      {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} explore={!profileIds.has(active.id)} />}
+      {profileSources.length > 0 && analysis && <Analysis key={analysisParams} batchId={new URLSearchParams(analysisParams).get('lote')}
+        revision={panelRevision} sources={profileSources} />}
+      {profileSources.length > 0 && selectedId === 'painel' && <Panel revision={panelRevision} />}
     </main>
   </>
 }
@@ -272,24 +274,39 @@ function accountAction(hash) {
   return null
 }
 
-function SignedIn({ user, onIdentity, onLogout }) {
-  const [profile, setProfile] = useState(false)
-  const [exploring, setExploring] = useState(false)
-  const [managing, setManaging] = useState(false)
+function SignedIn({ user, hash, onIdentity, onLogout }) {
   const catalogs = useSourceCatalogs(user.id)
-  const openManagement = user.role === 'admin' ? () => setManaging(true) : undefined
+  const [page, sourceId = ''] = hash.split('/')
+  const profile = page === 'preferencias'
+  const managing = page === 'gestao-usuarios' && user.role === 'admin'
+  const returnHash = window.history.state?.radarReturn ?? 'fontes'
+  const route = (next, { from = returnHash } = {}) => {
+    if (next === selectedHash()) return
+    window.history.pushState({ radarReturn: from }, '', '#' + next)
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  }
+  const open = next => route(next, { from: profile || managing ? returnHash : hash || 'fontes' })
+  const close = () => route(returnHash)
+  const openManagement = user.role === 'admin' ? () => open('gestao-usuarios') : undefined
 
-  if (managing && openManagement) return <UserManagement user={user} onClose={() => setManaging(false)} onLogout={onLogout} />
-  if (exploring) return <Explorer catalogs={catalogs} onClose={() => setExploring(false)} />
-  if (profile || !user.sourceIds?.length) return <Profile user={user} onClose={() => setProfile(false)} onLogout={onLogout} onExplore={() => setExploring(true)} onManage={openManagement} onIdentity={onIdentity}
-    onSaved={updated => { onIdentity(updated); setProfile(false) }} />
-  return <Catalog user={user} catalogs={catalogs} onProfile={() => setProfile(true)} onExplore={() => setExploring(true)} onManage={openManagement} onLogout={onLogout} />
+  if (managing) return <UserManagement user={user} onClose={close} onLogout={onLogout} />
+  if (profile) return <Profile user={user} settings={sourceId === 'configuracoes'}
+    onSettings={enabled => route(enabled ? 'preferencias/configuracoes' : 'preferencias')}
+    onClose={close} onLogout={onLogout} onManage={openManagement} onIdentity={onIdentity}
+    onSaved={updated => { onIdentity(updated); route(returnHash) }} />
+  return <Catalog user={user} catalogs={catalogs} selectedId={hash} onProfile={() => open('preferencias')} onManage={openManagement} onLogout={onLogout} />
 }
 
 function App() {
   const [user, setUser] = useState(undefined)
   const [hash, setHash] = useState(selectedHash)
   const action = accountAction(hash)
+  const tutorialReturn = useRef('painel')
+  const tutorial = hash === 'tutorial' || hash.startsWith('tutorial/')
+
+  useEffect(() => {
+    if (user && !tutorial && !action) tutorialReturn.current = hash || 'painel'
+  }, [user, hash, tutorial, action])
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -323,11 +340,11 @@ function App() {
     setHash(selectedHash())
   }
 
-  if (hash === 'tutorial' || hash.startsWith('tutorial/')) return <Tutorial signedIn={Boolean(user)} hash={hash} />
+  if (tutorial) return <Tutorial signedIn={Boolean(user)} hash={hash} returnHash={tutorialReturn.current} />
   if (error) return <main className="shell"><p className="notice" role="alert">{error}</p><button className="account-link" onClick={() => window.location.reload()}>Tentar novamente</button></main>
   if (user === undefined) return <main className="shell"><p className="source-empty" role="status">Carregando acesso…</p></main>
   if (!user || action) return <Login action={action} onLogin={setUser} onBack={finishAccountAction} />
-  return <SignedIn key={user.id} user={user} onIdentity={setUser} onLogout={logout} />
+  return <SignedIn key={user.id} user={user} hash={hash} onIdentity={setUser} onLogout={logout} />
 }
 
 createRoot(document.getElementById('root')).render(<App />)

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Check, LogOut, Moon, Search, Settings, Sun } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, LogOut, Moon, Search, Settings, Sun, UsersRound } from 'lucide-react'
 import { api } from './api.js'
 import { useTheme } from './theme.js'
 import { orderSources } from './source-order.js'
@@ -257,16 +257,16 @@ function Users({ user }) {
 }
 
 function AccountNavigation({ children, onLogout }) {
-  return <header className="topbar"><div className="shell topbar-content"><Brand /><div className="global-actions account-header-actions">
+  return <header className="topbar"><div className="radar-nav-width topbar-content"><Brand /><nav aria-label="Navegação da conta" className="global-actions account-header-actions">
     {children}
-    <button className="update-all" onClick={onLogout}><LogOut size={16} /> Sair</button>
-  </div></div></header>
+    <button className="global-backup" onClick={onLogout}><LogOut size={17} aria-hidden="true" /> Sair</button>
+  </nav></div></header>
 }
 
 export function UserManagement({ user, onClose, onLogout }) {
   return <>
     <AccountNavigation onLogout={onLogout}>
-      <button className="update-all" onClick={onClose}>Voltar</button>
+      <button className="panel-nav" onClick={onClose}><ArrowLeft size={17} aria-hidden="true" /> Voltar</button>
     </AccountNavigation>
     <main className="shell account-page">
       <h1>Gestão de usuários</h1>
@@ -275,8 +275,7 @@ export function UserManagement({ user, onClose, onLogout }) {
   </>
 }
 
-export function Profile({ user, onSaved, onIdentity, onExplore, onManage, onClose, onLogout }) {
-  const [settings, setSettings] = useState(false)
+export function Profile({ user, settings, onSettings, onSaved, onIdentity, onManage, onClose, onLogout }) {
   const [sources, setSources] = useState([])
   const [sourceError, setSourceError] = useState('')
   useEffect(() => {
@@ -285,11 +284,10 @@ export function Profile({ user, onSaved, onIdentity, onExplore, onManage, onClos
 
   return <>
     <AccountNavigation onLogout={onLogout}>
-      {user.sourceIds?.length > 0 && <button className="update-all" onClick={onClose}>Voltar ao Radar</button>}
-      <button className="update-all" onClick={() => setSettings(value => !value)}><Settings size={16} />{settings ? 'Voltar às preferências' : 'Configurações'}</button>
-      {onManage && <button className="update-all" onClick={onManage}>Gestão de usuários</button>}
-      <button className="update-all" onClick={onExplore}>Explorar fontes</button>
-      <a className="backup" href="#tutorial">Tutorial</a>
+      <button className="panel-nav" onClick={onClose}><ArrowLeft size={17} aria-hidden="true" /> Voltar ao Radar</button>
+      <button className="global-backup" onClick={() => onSettings(!settings)}><Settings size={17} aria-hidden="true" />{settings ? 'Voltar às preferências' : 'Configurações'}</button>
+      {onManage && <button className="global-backup" onClick={onManage}><UsersRound size={17} aria-hidden="true" /> Gestão de usuários</button>}
+      <a className="panel-nav" href="#tutorial"><BookOpen size={17} aria-hidden="true" /> Tutorial</a>
     </AccountNavigation>
     <main className="shell account-page">
       <p className="account-identity">{user.name} · <AccountRole role={user.role} /></p>

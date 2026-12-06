@@ -36,7 +36,7 @@ Na execução direta, use `npm run admin:create -- admin@example.test "Nome do a
 
 No primeiro acesso, cada pessoa escolhe as fontes e o tema em **Preferências**. O Radar abre em modo escuro por padrão e guarda a escolha do tema no navegador. Em **Preferências → Configurações**, é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca de e-mail exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
 
-Em **Explorar fontes**, qualquer pessoa autenticada pode selecionar e consultar uma fonte de cada vez. As abas do Radar, a atualização em lote e o backup seguem as fontes salvas em **Preferências**.
+As abas do Radar dão acesso a todas as fontes. No celular, elas ficam no botão **Fontes**. O Painel, a atualização em lote e o backup seguem as fontes salvas em **Preferências**.
 
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 
@@ -69,7 +69,7 @@ Na página **Análises**, salve buscas das suas áreas e compare as chamadas por
 
 Em **Preferências → Alertas por e-mail**, digite a busca, escolha os filtros e use **Criar alerta**. Você também pode executar a busca no Painel e clicar em **Salvar busca como alerta**. Cada conta pode cadastrar até 10 buscas. O Radar usa as fontes atuais do perfil e envia para o endereço cadastrado na conta. O primeiro e-mail da busca pode incluir resultados já disponíveis. O e-mail de busca lista até 50 oportunidades e vincula o lote completo no Radar.
 
-Na página de qualquer fonte, inclusive em **Explorar fontes**, clique em **Seguir** para receber as oportunidades encontradas após o início do acompanhamento, em qualquer situação. Quando ainda não há cópia local, a primeira coleta estabelece a referência. Para cancelar, use **Seguindo** na fonte ou acesse **Preferências → Fontes seguidas**.
+Na aba de qualquer fonte, clique em **Seguir** para receber as oportunidades encontradas após o início do acompanhamento, em qualquer situação. Quando ainda não há cópia local, a primeira coleta estabelece a referência. Para cancelar, use **Seguindo** na fonte ou acesse **Preferências → Fontes seguidas**.
 
 Os assuntos e os corpos dos e-mails identificam os alertas de busca e as novidades de fontes seguidas. O Radar registra as oportunidades por conta para evitar repetir avisos. Se uma mesma oportunidade inédita corresponder a uma fonte seguida e a uma busca na mesma rodada, a fonte seguida tem prioridade.
 
@@ -89,9 +89,11 @@ Integre outro sistema usando a API de leitura `GET /api/v1/opportunities`. A API
 
 ## Importar e atualizar
 
-Na primeira abertura de uma fonte, o Radar lê a cópia salva e consulta o portal apenas se essa cópia ainda não existir. O navegador guarda os catálogos visitados para reutilizá-los ao trocar de aba ou reabrir a página com o mesmo acesso. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar minhas fontes** para atualizar as fontes do perfil. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
+Ao abrir ou trocar de aba, o Radar lê apenas a cópia salva. Se a fonte ainda não tiver uma cópia, a aba oferece a atualização manual. A rotina noturna consulta todos os portais. O navegador guarda os catálogos visitados para reutilizá-los ao trocar de aba ou reabrir a página com o mesmo acesso. Use **Atualizar fonte** na aba para consultar um portal novamente ou **Atualizar minhas fontes** para atualizar as fontes do perfil. A coleta em lote limita a concorrência e preserva a cópia de cada fonte que falhar. Pelo terminal, use `npm run sync` ou `docker compose exec app node server/sync.js`.
 
 Cada fonte tem uma cópia e uma data de atualização próprias. Quando uma coleta falha, a aplicação mantém os dados já salvos daquela fonte e incorpora os resultados das fontes que responderam. A tradução reúne as republicações do mesmo edital sob um ID do Radar e mantém suas origens. O Painel e as abas usam os mesmos cartões, tabela e cronograma. A disponibilidade considera a etapa de ingresso, o calendário e a situação divulgada pela fonte. [Arquitetura da Oportunidade](docs/arquitetura-oportunidade.md)
+
+As fontes de financiamento incluem FAPEMIG, Serrapilheira, Cemig, Lacuna Fund, Internet Society Foundation e IDRC, além de índices ministeriais de fomento e contratação de estudos. Escolha as que quer consultar no Painel e pela API em **Preferências**. Use **Seguir** na aba para receber novas oportunidades por e-mail. No celular, a aba revela os campos de busca e filtros ao tocar em **Buscar e filtrar**. [Portais e recortes](docs/fontes.md)
 
 Ao selecionar **Petrobras** nas Preferências, o Radar consulta SIGITEC e Conexões para Inovação. A aba oferece um filtro por portal. Cada portal tem sua própria cópia no backup, preservada quando apenas o outro responde. A API v1 mantém a representação e os identificadores documentados.
 
@@ -105,7 +107,7 @@ Finep, Conexões para Inovação e BID usam o navegador para ler o conteúdo ren
 
 ## Adicionar uma fonte
 
-As próximas integrações e os links dos portais estão na [mapa de portais e pontos de coleta](docs/fontes.md).
+Consulte o [mapa de portais e pontos de coleta](docs/fontes.md) para verificar a cobertura e as fontes oficiais.
 
 1. Crie um módulo em `server/sources/` com o contrato descrito no [AGENTS.md](AGENTS.md).
 2. Registre o coletor em `server/sources/index.js` e a visualização correspondente em `src/sources/index.jsx`.

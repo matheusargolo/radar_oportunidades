@@ -135,7 +135,7 @@ const body = (properties, required) => object(properties, required)
 const flag = (name, description) => param(name, choice('1'), description)
 const sourceId = routeParam('sourceId', string, 'ID público do portal ou grupo de portais.')
 const opportunityId = routeParam('opportunityId', canonicalId, 'ID canônico retornado pelo catálogo de Análises.')
-const explore = flag('explore', 'Permite consultar a fonte em Explorar fontes, sem adicioná-la ao perfil.')
+const explore = flag('explore', 'Permite consultar uma aba de fonte fora do perfil, sem alterar as preferências.')
 const canonical = param('view', choice('opportunities'), 'Retorna Oportunidades canônicas com origens e cronograma.')
 const analysisSource = param('source', string, 'Limita o catálogo às oportunidades desta fonte do perfil.')
 
@@ -264,7 +264,7 @@ export const openapi = {
       delete: operation(account, 'Revogar token de integração', { status: 204, errors: [403] }),
     },
     '/api/sources': { get: operation(catalogTag, 'Listar fontes da interface', {
-      response: array(object(sourceInfo)), parameters: [flag('all', 'Lista todas as fontes conhecidas para Preferências e Explorar fontes.')],
+      response: array(object(sourceInfo)), parameters: [flag('all', 'Lista todas as fontes conhecidas para as abas do Radar e para Preferências.')],
     }) },
     '/api/opportunities': { get: operation(catalogTag, 'Consultar catálogo do perfil', {
       response: 'Catalog', errors: [403], parameters: [canonical, analysisSource],

@@ -4,7 +4,9 @@
 .tutorial-header-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
 }
 .tutorial-hero, .tutorial-step {
   display: grid;
@@ -107,9 +109,5 @@
 @media (max-width: 760px) {
   .tutorial-hero, .tutorial-step {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .tutorial-header {
-    flex-wrap: wrap;
-    gap: 8px 16px;
   }
 }
