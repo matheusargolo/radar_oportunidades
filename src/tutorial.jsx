@@ -17,7 +17,7 @@ const topics = [
 
 function Screenshot({ image, theme, alt, caption, eager = false }) {
   const src = images[`./tutorial-images/${image}-${theme}.png`]
-  return <figure className="tutorial-image">
+  return <figure className="tutorial-image" data-screen={image}>
     <a href={src} target="_blank" rel="noreferrer" aria-label={caption + ' · abrir imagem em nova aba'}>
       <img src={src} alt={alt} loading={eager ? 'eager' : 'lazy'} />
     </a>
