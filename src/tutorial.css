@@ -61,6 +61,15 @@
   color: var(--muted);
   font-size: .875rem;
 }
+.tutorial-gallery {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.tutorial-mobile-shot {
+  width: min(100%, 390px);
+  justify-self: center;
+}
 .tutorial-topics {
   display: flex;
   flex-wrap: wrap;

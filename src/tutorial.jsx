@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowDown, Bell, Braces, ClipboardList, Compass, FileSearch, LayoutDashboard, ListChecks } from 'lucide-react'
+import { ArrowLeft, ArrowDown, Bell, Braces, ClipboardList, Compass, FileSearch, LayoutDashboard, ListChecks, ScatterChart, Smartphone } from 'lucide-react'
 import { useEffect } from 'react'
 import { useTheme } from './theme.js'
 import './tutorial.css'
@@ -8,8 +8,10 @@ const images = import.meta.glob('./tutorial-images/*.png', { eager: true, query:
 const topics = [
   { id: 'fontes', title: 'Escolher fontes', icon: Compass },
   { id: 'busca', title: 'Buscar editais', icon: FileSearch },
-  { id: 'analises', title: 'Decisões e gráfico', icon: ListChecks },
+  { id: 'analises', title: 'Decisões', icon: ListChecks },
+  { id: 'grafico', title: 'Gráfico', icon: ScatterChart },
   { id: 'alertas', title: 'Criar alertas', icon: Bell },
+  { id: 'celular', title: 'Usar no celular', icon: Smartphone },
   { id: 'api', title: 'Consultar pela API', icon: Braces },
 ]
 
@@ -62,13 +64,16 @@ export function Tutorial({ signedIn, hash, returnHash }) {
           <h2 id="tutorial/fontes" tabIndex={-1}>Escolha as fontes que quer acompanhar</h2>
           <ol>
             <li>Na tela de entrada, use <strong>Criar conta</strong> e aguarde a aprovação de um administrador. Se você recebeu um convite, abra o link para definir sua senha.</li>
-            <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais de interesse e selecione <strong>Salvar e abrir o Radar</strong>. No celular, use <strong>Fontes</strong> na barra inferior para abrir e buscar entre suas fontes.</li>
-            <li>Na aba de uma fonte, use <strong>Buscar e filtrar</strong> para abrir a busca e os filtros no celular.</li>
-            <li>Use as abas ou o botão <strong>Fontes</strong> no celular para consultar qualquer portal.</li>
-            <li>Use o botão de informação ao lado do nome para conhecer a fonte e acessar seu site oficial. No computador, as setas esquerda e direita navegam entre fontes.</li>
+            <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais que quer incluir no Painel e selecione <strong>Salvar e abrir o Radar</strong>.</li>
+            <li>Use as abas para explorar as fontes. No computador, as setas esquerda e direita do teclado também alternam entre elas.</li>
+            <li>Use o ícone de informação ao lado do título para ler sobre a fonte e acessar o <strong>Site oficial</strong>.</li>
+            <li>O Radar mostra a cópia local ao trocar de aba. Para consultar o portal naquele momento, clique em <strong>Atualizar fonte</strong>. A rotina noturna também atualiza o catálogo.</li>
           </ol>
         </div>
-        <Screenshot image="fontes" theme={theme} alt="Lista de fontes em Preferências com FAPESP e CNPq selecionados" caption="Preferências · Minhas fontes" />
+        <div className="tutorial-gallery">
+          <Screenshot image="fontes" theme={theme} alt="Seleção de portais e botão Salvar e abrir o Radar" caption="Preferências · Minhas fontes" />
+          <Screenshot image="sobre-fonte" theme={theme} alt="Modal com logotipo, descrição da FAPESP e link para o site oficial" caption="Informações sobre uma fonte" />
+        </div>
       </section>
 
       <section className="tutorial-step" aria-labelledby="tutorial/busca">
@@ -76,9 +81,9 @@ export function Tutorial({ signedIn, hash, returnHash }) {
           <h2 id="tutorial/busca" tabIndex={-1}>Busque editais no Painel</h2>
           <ol>
             <li>Digite um assunto. Use aspas para buscar uma frase exata, <strong>OU</strong> para alternativas e <strong>-</strong> para excluir termos.</li>
-            <li>Filtre por fonte e disponibilidade. Por padrão, o Painel mostra oportunidades que aceitam propostas ou inscrições. Use <strong>Todas as situações</strong> para incluir as demais.</li>
-            <li>Abra o cartão e confira os prazos, as condições e os documentos no link do portal oficial.</li>
-            <li>Alterne entre cartões e tabela e escolha 24, 48 ou 96 resultados por página. No celular, abra <strong>Buscar e filtrar</strong> para usar a busca e os filtros.</li>
+            <li>Filtre por fonte e disponibilidade. Por padrão, o Painel mostra oportunidades que aceitam propostas ou inscrições. Para incluir as demais, mude o filtro de disponibilidade.</li>
+            <li>Clique em <strong>Ver detalhes</strong> no cartão ou no título na tabela para conferir o prazo, as informações disponíveis e o link da publicação original.</li>
+            <li>Use o seletor <strong>Cartões</strong> ou <strong>Tabela</strong>. A página começa com 24 itens e você pode escolher 48 ou 96.</li>
           </ol>
           <p className="tutorial-query"><code>("energia solar" OU hidrogênio) -bolsa</code></p>
           <p>Use <strong>Atualizar minhas fontes</strong> para consultar os portais novamente. <strong>Exportar JSON</strong> baixa o catálogo das fontes do seu perfil.</p>
@@ -90,20 +95,28 @@ export function Tutorial({ signedIn, hash, returnHash }) {
         <div>
           <h2 id="tutorial/analises" tabIndex={-1}>Organize as chamadas em Análises</h2>
           <ol>
-            <li>Pesquise um tema e, se for recorrente, selecione <strong>Salvar como minha área</strong>.</li>
-            <li>Encontre suas decisões nas abas <strong>Priorizadas</strong>, <strong>Acompanhadas</strong> e <strong>Descartadas</strong>.</li>
-            <li>Abra a seta de <strong>Ações</strong> no cartão ou no modal de detalhes para escolher <strong>Priorizar</strong>, <strong>Acompanhar</strong> ou <strong>Descartar</strong>. Na tabela, use os três ícones da última coluna.</li>
-            <li>Cada oportunidade tem uma decisão por conta. Clique novamente na decisão ativa para removê-la. As listagens exibem primeiro as priorizadas, depois as acompanhadas, as sem decisão e, por último, as descartadas.</li>
-            <li>Defina o esforço estimado nas oportunidades e abra <strong>Gráfico</strong> ao lado de Análises. Os pontos mostram priorizadas e acompanhadas por esforço; prazos mais próximos aparecem mais acima em cada espaço. Clique em um ponto para abrir os detalhes. Oportunidades sem esforço aparecem abaixo do gráfico.</li>
+            <li>Abra a seta de <strong>Ações</strong> no cartão ou no modal de detalhes. Na tabela, use os ícones da última coluna. A estrela prioriza, a fita acompanha e o X descarta.</li>
+            <li>Cada oportunidade tem uma decisão por conta. Selecione a opção ativa novamente no menu ou na tabela para removê-la.</li>
+            <li>As listagens exibem primeiro as priorizadas (verde escuro), depois as acompanhadas (verde claro), as sem decisão e, por último, as descartadas, que ficam esmaecidas.</li>
+            <li>Em <strong>Análises</strong>, use as abas <strong>Priorizadas</strong>, <strong>Acompanhadas</strong> e <strong>Descartadas</strong> para consultar suas decisões. Em <strong>Buscar chamadas</strong>, pesquise um tema e use <strong>Salvar como minha área</strong> para guardá-lo.</li>
           </ol>
         </div>
-        <div className="tutorial-query">
-          <h3>Da busca ao gráfico</h3>
-          <p><strong>1. Escolha uma decisão:</strong> no cartão, abra Ações e selecione Priorizar, Acompanhar ou Descartar. Na tabela, use os ícones de ação.</p>
-          <p><strong>2. Organize:</strong> em Análises, abra a aba correspondente à decisão e informe o esforço estimado.</p>
-          <p><strong>3. Compare:</strong> clique em Gráfico. As priorizadas ficam acima das acompanhadas; o esforço vai de alto à esquerda a baixo à direita. Clique em um ponto para abrir a oportunidade.</p>
-          <p><strong>Para remover uma decisão:</strong> selecione novamente a opção já escolhida.</p>
+        <div className="tutorial-gallery">
+          <Screenshot image="fonte" theme={theme} alt="Aba FAPESP com o menu Ações aberto em um cartão" caption="Ações no cartão de uma oportunidade" />
+          <Screenshot image="analises" theme={theme} alt="Aba Priorizadas em Análises, com os campos Minha decisão e Esforço estimado" caption="Oportunidades priorizadas em Análises" />
         </div>
+      </section>
+
+      <section className="tutorial-step" aria-labelledby="tutorial/grafico">
+        <div>
+          <h2 id="tutorial/grafico" tabIndex={-1}>Compare prazos e esforço no gráfico</h2>
+          <ol>
+            <li>Em <strong>Análises</strong>, preencha <strong>Esforço estimado</strong> nas chamadas priorizadas e acompanhadas. Clique em <strong>Gráfico</strong> ao lado do título.</li>
+            <li>As priorizadas aparecem acima das acompanhadas. O esforço vai de <strong>Alto</strong> à esquerda a <strong>Baixo</strong> à direita. Em cada espaço, os prazos mais próximos aparecem acima.</li>
+            <li>Clique num ponto para abrir a oportunidade. As chamadas com decisão e sem esforço aparecem em <strong>Sem esforço estimado</strong>, abaixo do gráfico.</li>
+          </ol>
+        </div>
+        <Screenshot image="grafico" theme={theme} alt="Gráfico com priorizadas na faixa superior, acompanhadas na inferior e esforço alto, médio e baixo" caption="Gráfico de decisão com oportunidades de demonstração" />
       </section>
 
       <section className="tutorial-step" aria-labelledby="tutorial/alertas">
@@ -117,6 +130,20 @@ export function Tutorial({ signedIn, hash, returnHash }) {
           </ol>
         </div>
         <Screenshot image="alertas" theme={theme} alt="Formulário de alertas por e-mail com busca, fonte e disponibilidade" caption="Preferências · Alertas por e-mail" />
+      </section>
+
+      <section className="tutorial-step" aria-labelledby="tutorial/celular">
+        <div>
+          <h2 id="tutorial/celular" tabIndex={-1}>Navegue no celular</h2>
+          <ol>
+            <li>Na barra inferior, abra <strong>Painel</strong>, <strong>Fontes</strong>, <strong>Análises</strong> ou <strong>Tutorial</strong>. Em <strong>Fontes</strong>, procure o portal pelo nome.</li>
+            <li>Na aba de uma fonte, toque em <strong>Buscar e filtrar</strong> para expandir ou recolher os campos.</li>
+            <li>Toque no ícone do perfil no cabeçalho para abrir <strong>Preferências</strong>. Em <strong>Aparência</strong>, escolha o tema. As imagens do tutorial acompanham o tema em uso.</li>
+          </ol>
+        </div>
+        <div className="tutorial-mobile-shot">
+          <Screenshot image="celular" theme={theme} alt="Aba FAPESP no celular com busca e filtros abertos e a navegação na barra inferior" caption="Busca e filtros no celular" />
+        </div>
       </section>
 
       <section className="tutorial-step" aria-labelledby="tutorial/api">

@@ -44,7 +44,7 @@ Para enviar pelo Gmail via Apps Script, siga o [guia de configuração](docs/ope
 
 Configure `RADAR_SMTP_HOST`, `RADAR_SMTP_PORT`, `RADAR_SMTP_USER`, `RADAR_SMTP_PASSWORD` e `RADAR_MAIL_FROM` para convites, recuperação, confirmação e alertas. Use `RADAR_SMTP_SECURE=1` para TLS desde a conexão ou `RADAR_SMTP_REQUIRE_TLS=1` para exigir STARTTLS. Com HTTPS, configure a URL pública em `RADAR_BASE_URL` e habilite `RADAR_SECURE_COOKIE=1`.
 
-Abra **Tutorial** na tela de entrada ou na navegação do Radar para acompanhar os passos com imagens da interface.
+Abra **Tutorial** na tela de entrada ou na navegação do Radar. O guia mostra a interface em uso com dados de demonstração e acompanha o tema claro ou escuro. Ele explica a seleção de fontes, a busca, as decisões e o gráfico, os alertas por e-mail, a navegação no celular e a consulta pelo Swagger.
 
 ## Buscar no Painel
 

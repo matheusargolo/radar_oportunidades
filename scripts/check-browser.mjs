@@ -375,7 +375,7 @@ try {
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   async function tutorialImages() {
     const images = await page.getByRole('img').all()
-    assert.equal(images.length, 5)
+    assert.equal(images.length, 9)
     for (const image of images) {
       await image.scrollIntoViewIfNeeded()
       await image.evaluate(element => element.decode())
