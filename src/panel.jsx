@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CircleAlert, Search } from 'lucide-react'
 import { OpportunityResults } from './sources/opportunity-results.jsx'
+import { decisionOrder } from './sources/opportunity-actions.jsx'
 import { api } from './api.js'
 import { compilePanelQuery, indexPanelCatalog, maxQueryLength, searchPanel } from '../server/opportunity-search.js'
 import { orderSources } from './source-order.js'
@@ -10,7 +11,7 @@ import { SavePanelAlert } from './alerts.jsx'
 const pageSize = 24
 const quantity = new Intl.NumberFormat('pt-BR')
 
-export function Panel({ revision }) {
+export function Panel({ revision, watch }) {
   const [catalog, setCatalog] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
@@ -60,8 +61,10 @@ export function Panel({ revision }) {
   const index = useMemo(() => scoped ? indexPanelCatalog(scoped) : [], [scoped])
   const sources = catalog ? orderSources(catalog.sources) : []
   const missing = sources.filter(source => !source.syncedAt)
-  const results = useMemo(() => search.query ? searchPanel(index, { query: search.query, sourceId, openOnly }, now) : [],
-    [index, search, sourceId, openOnly, now])
+  const decisions = watch.decisions
+  const results = useMemo(() => search.query ? searchPanel(index, { query: search.query, sourceId, openOnly }, now)
+    .sort((a, b) => decisionOrder(decisions?.[a.item.id]) - decisionOrder(decisions?.[b.item.id])) : [],
+  [index, search, sourceId, openOnly, now, decisions])
   const detailPath = detail?.item.detailOrigin
     ? 'sources/' + detail.item.detailOrigin.sourceId + '/details?' + new URLSearchParams({ item: detail.item.detailOrigin.legacyId })
     : null
@@ -146,17 +149,17 @@ export function Panel({ revision }) {
     {catalog && !search.error && <>
       <div className="source-meta panel-results" role="status">
         <strong>{quantity.format(results.length)} {results.length === 1 ? 'oportunidade' : 'oportunidades'}</strong>
-        {results.length > 0 && <span>{search.text ? 'Ordenação por relevância e prazo' : 'Prazos mais próximos primeiro'}</span>}
+        {results.length > 0 && <span>{search.text ? 'Por decisão, relevância e prazo' : 'Por decisão e prazo'}</span>}
       </div>
       {!results.length && !pending && <p className="source-empty">
         {openOnly ? 'Nenhuma oportunidade disponível para os filtros atuais.' : 'Nenhuma oportunidade para os filtros atuais.'}
       </p>}
-      <OpportunityResults items={results.slice(0, limit).map(result => result.item)} now={now} showSource
+      <OpportunityResults items={results.slice(0, limit).map(result => result.item)} now={now} showSource watch={watch}
         onDetails={(item, presentation) => setDetail({ item, source: sources.find(source => source.id === item.sourceId), ...presentation })} />
       {results.length > limit && <button className="source-more" type="button" onClick={() => setLimit(value => value + pageSize)}>
         Carregar mais ({limit} de {results.length})
       </button>}
     </>}
-    {detail && <OpportunityDialog {...detail} detailPath={detailPath} onClose={() => setDetail(null)} />}
+    {detail && <OpportunityDialog {...detail} detailPath={detailPath} watch={watch} onClose={() => setDetail(null)} />}
   </section>
 }

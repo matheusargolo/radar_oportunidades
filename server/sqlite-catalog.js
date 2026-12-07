@@ -50,6 +50,11 @@ export function sqliteCatalog(options) {
     return snapshot
   }
 
+  async function readIdentity() {
+    await ready()
+    return (await readRows(db, [])).opportunityIdentity ?? (await read())?.opportunityIdentity
+  }
+
   function writeChunks(id, data) {
     const compressed = gzipSync(JSON.stringify(data))
     const statements = [{ sql: 'DELETE FROM radar_catalog_chunks WHERE source_id=?', args: [id] }]
@@ -104,5 +109,5 @@ export function sqliteCatalog(options) {
       .map(row => [row.source_id, row.synced_at]))
   }
 
-  return { ready, read, write, stage, syncTimes, close: db.close }
+  return { ready, read, readIdentity, write, stage, syncTimes, close: db.close }
 }

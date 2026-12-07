@@ -10,6 +10,7 @@
 .analysis-decisions{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px}
 .analysis-decisions button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);color:var(--dark);background:var(--paper);border-radius:8px;padding:7px 11px;font:inherit;font-size:.94rem;font-weight:650}
 .analysis-decisions button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)}
+.analysis-decisions button[aria-pressed="true"] svg[data-action="dismiss"]{color:var(--review-dismiss);stroke-width:3}
 .analysis-decisions span{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem}
 .analysis-list{display:grid;gap:10px;list-style:none;margin:0;padding:0}
 .analysis-row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.25fr) minmax(150px,.65fr);gap:16px;padding:16px;background:var(--paper);border:1px solid var(--line);border-radius:12px;align-items:start}
@@ -25,9 +26,6 @@
 .analysis-facts .analysis-condition{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .analysis-review{display:grid;gap:8px}
 .analysis-review select{font-weight:400}
-.analysis-review input{width:100%;min-width:0;padding:6px 8px;background:var(--control);color:var(--dark);border:1px solid var(--control-line);border-radius:8px}
-.analysis-review form button,.analysis-review>button{justify-self:start;padding-inline:0}
-.analysis-review p{margin:4px 0}
 @media(max-width:850px){
   .analysis-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
   .analysis-row{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
@@ -38,3 +36,32 @@
   .analysis-filters{gap:10px}
   .analysis-filters select{font-size:.9rem}
 }
+
+.analysis-heading-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.analysis-heading-title h1{margin:0}
+.analysis-heading-title button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:var(--accent-line)}
+.decision-matrix{margin-top:16px}
+.decision-matrix h2{margin:0 0 10px}
+.matrix-grid{min-width:0;table-layout:fixed;border-collapse:separate;border-spacing:0;max-width:800px;margin-inline:auto}
+.matrix-grid thead{display:table-footer-group;background:transparent}
+.matrix-label-column{width:28px}
+.matrix-grid thead td:first-child{padding:0;box-shadow:none}
+.matrix-grid th,.matrix-grid td{padding:8px;text-align:center;border:0;background:transparent}
+.matrix-grid th{white-space:normal;overflow-wrap:anywhere;font-size:clamp(.77rem,2.8vw,.94rem)}
+.matrix-grid tbody th{position:relative;padding:0}
+.matrix-grid tbody th span{position:absolute;top:50%;right:5px;translate:0 -50%;writing-mode:vertical-rl;rotate:180deg;white-space:nowrap}
+.matrix-grid td{position:relative;vertical-align:top;padding:0;box-shadow:inset -1px 1px var(--line)}
+.matrix-grid tbody td:nth-child(2){border-inline-start:2px solid var(--muted)}
+.matrix-grid tbody tr:last-child td{border-bottom:2px solid var(--muted)}
+.matrix-grid tbody tr:first-child td:nth-child(2)::before,
+.matrix-grid tbody tr:last-child td:last-child::after{content:"";position:absolute;width:10px;height:10px;background:var(--muted);pointer-events:none}
+.matrix-grid tbody tr:first-child td:nth-child(2)::before{top:-6px;left:-6px;clip-path:polygon(50% 0,100% 100%,50% 68%,0 100%)}
+.matrix-grid tbody tr:last-child td:last-child::after{bottom:-6px;right:-5px;clip-path:polygon(0 0,100% 50%,0 100%,30% 50%)}
+.matrix-cell{aspect-ratio:1;overflow:auto;padding:4px}
+.matrix-grid tbody tr:hover{background:transparent}
+.matrix-grid ol{list-style:none;display:grid;justify-items:center;gap:3px;margin:0;padding:0}
+.matrix-point{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent}
+.matrix-point::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--point-color);transition:scale .12s}
+.matrix-point:is(:hover,:focus-visible)::before{scale:1.4}
+.matrix-grid tr[data-decision="prioritize"]{--point-color:var(--review-prioritize)}
+.matrix-grid tr[data-decision="watch"]{--point-color:var(--review-watch)}

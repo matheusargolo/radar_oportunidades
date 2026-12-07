@@ -11,6 +11,7 @@ import { useSourceCatalogs } from './source-catalogs.js'
 import { orderSources } from './source-order.js'
 import { sourceViews } from './sources/index.jsx'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
+import { useOpportunityActions } from './sources/opportunity-actions.jsx'
 import { Brand, Login, Profile, UserManagement } from './account.jsx'
 import './styles.css'
 import './account.css'
@@ -22,7 +23,7 @@ import './dark.css'
 const empty = { items: [], syncedAt: null }
 const selectedHash = () => window.location.hash.slice(1)
 
-function SourceTab({ source, catalogs, updatingAll, explore }) {
+function SourceTab({ source, catalogs, updatingAll, explore, watch }) {
   const [detail, setDetail] = useState(null)
   const { id } = source
   const { entries, request } = catalogs
@@ -54,8 +55,8 @@ function SourceTab({ source, catalogs, updatingAll, explore }) {
     : null
 
   return <>
-    <View {...{ source, catalog, loading, syncing: syncing || updatingAll, error, onSync, explore, onDetails }} />
-    {detail && <OpportunityDialog source={source} detailPath={detailPath} {...detail} onClose={() => setDetail(null)} />}
+    <View {...{ source, catalog, loading, syncing: syncing || updatingAll, error, onSync, explore, onDetails, watch }} />
+    {detail && <OpportunityDialog source={source} detailPath={detailPath} {...detail} {...{ watch, explore }} onClose={() => setDetail(null)} />}
   </>
 }
 
@@ -117,6 +118,7 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
   }, [])
   const [section, analysisParams = ''] = selectedId.split('?')
   const analysis = section === 'analises'
+  const watch = useOpportunityActions(analysis, panelRevision)
   const navigationSources = sources ? orderSources(sources) : []
   const profileIds = new Set((user.sourceIds ?? []).map(id => id === 'conexoes' ? 'petrobras' : id))
   const profileSources = navigationSources.filter(source => profileIds.has(source.id))
@@ -256,11 +258,11 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
         {result.error || `${result.updated} fontes atualizadas.`}
         {result.failed?.length > 0 && ' Falha em: ' + result.failed.map(source => source.name).join(', ') + '.'}
       </p>}
-      {sources && !active && !profileSources.length && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
-      {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} explore={!profileIds.has(active.id)} />}
-      {profileSources.length > 0 && analysis && <Analysis key={analysisParams} batchId={new URLSearchParams(analysisParams).get('lote')}
-        revision={panelRevision} sources={profileSources} />}
-      {profileSources.length > 0 && selectedId === 'painel' && <Panel revision={panelRevision} />}
+      {sources && selectedId === 'painel' && !profileSources.length && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
+      {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} explore={!profileIds.has(active.id)} watch={watch} />}
+      {sources && analysis && <Analysis key={analysisParams} batchId={new URLSearchParams(analysisParams).get('lote')}
+        revision={panelRevision} sources={profileSources} watch={watch} />}
+      {profileSources.length > 0 && selectedId === 'painel' && <Panel revision={panelRevision} watch={watch} />}
     </main>
   </>
 }

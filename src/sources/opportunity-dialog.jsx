@@ -2,8 +2,9 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowUpRight, CalendarDays, X } from 'lucide-react'
 import { displayOpportunityDate, opportunityState } from '../../server/opportunities.js'
 import { api } from '../api.js'
+import { OpportunityActions } from './opportunity-actions.jsx'
 
-export function OpportunityDialog({ source, item, detailPath, fields = [], open, statusText, extraStatus, onClose }) {
+export function OpportunityDialog({ source, item, detailPath, fields = [], open, statusText, extraStatus, onClose, watch, explore }) {
   const dialog = useRef(null)
   const titleId = useId()
   const [additional, setAdditional] = useState(null)
@@ -101,6 +102,7 @@ export function OpportunityDialog({ source, item, detailPath, fields = [], open,
         {error && <p className="opportunity-dialog-source" role="status">{error}</p>}
       </div>
       <div className="opportunity-dialog-actions">
+        {watch && <OpportunityActions {...{ item, watch, explore }} />}
         <a href={item.url} target="_blank" rel="noreferrer" className="opportunity-portal">Abrir no portal <ArrowUpRight size={18} /></a>
       </div>
     </div>

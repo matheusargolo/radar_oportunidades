@@ -3,12 +3,13 @@ import { ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Search } from 'luc
 import { acceptsProposal, compareDeadlines, opportunityState, opportunityStatus } from '../../server/opportunities.js'
 import { OpportunityResults } from './opportunity-results.jsx'
 import { SourceHeading } from './heading.jsx'
+import { decisionOrder } from './opportunity-actions.jsx'
 
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const quantity = new Intl.NumberFormat('pt-BR')
 const pageSizes = [24, 48, 96]
 
-export function Listing({ source, catalog, loading, syncing, error, onSync, onDetails, title, description, fields = [], variant = 'calls', track = true, label = 'Registros' }) {
+export function Listing({ source, catalog, loading, syncing, error, onSync, onDetails, watch, explore, title, description, fields = [], variant = 'calls', track = true, label = 'Registros' }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [status, setStatus] = useState('')
@@ -27,7 +28,9 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, onDe
     const text = normalize([item.code, item.title, item.objective, ...Object.values(item.details ?? {})].flat().join(' '))
     return (filter === 'all' || open === (filter === 'open')) && (!status || status === statusOf(item)) && keywords.every(keyword => text.includes(keyword))
   })
-  const sorted = [...filtered].sort((a,b) => {
+  const sorted = filtered.sort((a,b) => {
+    const byDecision = decisionOrder(watch.decisions?.[a.id]) - decisionOrder(watch.decisions?.[b.id])
+    if (byDecision) return byDecision
     if (!track) return 0
     const aOpen = acceptsProposal(a)
     const bOpen = acceptsProposal(b)
@@ -79,7 +82,7 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, onDe
     {loading && <p className="source-empty" role="status">Carregando o catálogo da fonte…</p>}
     {!loading && !visible.length && <div className="source-empty">{catalog.items.length ? 'Nenhum resultado para os filtros selecionados.' : catalog.syncedAt ? 'A fonte não retornou registros no recorte consultado.' : 'Ainda não há uma cópia local. Use Atualizar fonte para tentar novamente.'}</div>}
     <div className="source-results-start" ref={resultsStart}>
-      <OpportunityResults items={visible} onDetails={(item, presentation) => onDetails(item, { ...presentation, fields })}
+      <OpportunityResults items={visible} {...{ watch, explore }} onDetails={(item, presentation) => onDetails(item, { ...presentation, fields })}
         showSource={Boolean(catalog.portals?.length)} toolbar={<label className="source-page-size">
           Por página <select aria-label="Itens por página" value={pageSize} onChange={event => {
             setPageSize(Number(event.target.value))

@@ -11,6 +11,8 @@ Use o [README](README.md) para instalar e rodar. Use Node.js 22.13 ou mais recen
 | `server/opportunity-api.js`, `docs/api.md` | API de leitura versionada para integrações |
 | `server/openapi.js`, `server/api-docs.js` | Contrato OpenAPI e Swagger UI local |
 | `src/tutorial.jsx` | Guia público do Radar e exemplo de consulta pelo Swagger |
+| `src/analysis.jsx`, `src/decision-matrix.jsx`, `server/analysis.js` | Busca, decisões individuais, esforço e gráfico de oportunidades |
+| `src/sources/opportunity-actions.jsx` | Ações de triagem compartilhadas entre listagens e detalhes |
 | `server/sources/index.js` | Registro de coletores |
 | `server/sources/petrobras.js` | Coleta e normalização exclusivas do SIGITEC |
 | `server/opportunities.js` | Interpretação de prazo e disponibilidade, compartilhada com React |
@@ -54,5 +56,6 @@ Cada coletor implementa a extração, a paginação, a leitura de prazos e a tra
 - A abertura de uma aba lê apenas a cópia local, mesmo quando ela estiver ausente. A consulta ao portal acontece na atualização explícita ou na rotina noturna. O Painel lê as cópias das fontes do perfil pelo `GET /api/opportunities` autenticado e indica fontes sem cópia. Use **Atualizar minhas fontes** para coletar em lote. Em uma falha parcial, grave os resultados completos das fontes que responderam e mantenha as demais cópias.
 - No modo JSON de desenvolvimento, o arquivo `opportunities.lock` serializa as gravações entre servidor e CLI. O modo SQLite usa transações. Após um encerramento forçado, se o bloqueio persistir, confirme que não há gravação em andamento antes de remover esse arquivo do diretório de dados.
 - Nas abas, a busca e os filtros atuam sobre a fonte selecionada. No Painel, a busca cruza as fontes do perfil e usa `acceptsProposal` para exibir oportunidades abertas por padrão. Pagine depois de filtrar e ordenar. Use `OpportunityDialog` para os detalhes dos cards, com a identidade composta por fonte e ID da oportunidade.
+- As decisões de triagem são exclusivas e individuais por conta. Repetir a decisão ativa remove a classificação. Ordene priorizadas, acompanhadas, sem decisão e descartadas antes de paginar. O gráfico usa decisão e esforço salvos, ordena os pontos por prazo dentro de cada espaço e abre o mesmo modal de detalhes.
 - Mantenha dados, arquivos temporários, dependências e builds fora do Git. Use `DATA_DIR` isolado nos testes de integração.
 - Rode `npm test` e `npm run build`. Após mudanças no painel, confirme a filtragem por fonte e a rolagem da tabela em telas estreitas. Após mudanças no Compose, verifique o build e confirme que os dados do volume anterior continuam acessíveis.

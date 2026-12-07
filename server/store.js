@@ -300,7 +300,8 @@ export function createStore({
     return await merge(sources) ?? await read()
   }
 
-  return { read, sync, syncTimes, reprocess, collectorIds, catalog, opportunities, exportSnapshot, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
+  return { read, readIdentity: sqlite?.readIdentity ?? (async () => (await read())?.opportunityIdentity),
+    sync, syncTimes, reprocess, collectorIds, catalog, opportunities, exportSnapshot, sourceCatalog, loadDetails, listSources: () => publicSources, publicSourceId,
     file: sqlite ? fileURLToPath(storage.url) : file,
     importSnapshot: sqlite && (snapshot => {
       const imported = readSnapshot(snapshot)

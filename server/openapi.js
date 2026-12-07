@@ -290,19 +290,28 @@ export const openapi = {
       description: 'Exporta dados de oportunidades e identidade. Para backup de contas, use o procedimento de operação do servidor.',
     }) },
     '/api/analysis': { get: operation(analysisTag, 'Consultar buscas, carteira ou lote de alerta', {
-      response: 'Analysis', errors: [403, 404], parameters: [analysisSource,
-        flag('portfolio', 'Exibe as oportunidades priorizadas ou acompanhadas.'),
+      response: 'Analysis', errors: [400, 403, 404], parameters: [analysisSource,
+        flag('portfolio', 'Exibe as oportunidades priorizadas ou acompanhadas, incluindo fontes exploradas fora do perfil.'),
+        param('decision', choice('prioritize', 'watch', 'dismiss'), 'Com portfolio=1, limita a carteira à decisão selecionada.'),
         param('batch', uuid, 'ID de um lote notificado do próprio usuário. Tem precedência sobre portfolio.')],
       headers: { 'Server-Timing': { schema: string, description: 'Tempo de processamento do catálogo.' } },
     }) },
     '/api/analysis/area': { put: operation(analysisTag, 'Salvar busca da minha área', {
       response: object({ query, queries: array(query) }), input: body({ query }), errors: [403],
     }) },
+    '/api/analysis/reviews': { get: operation(analysisTag, 'Listar decisões de triagem da conta', {
+      response: object({ decisions: dictionary(choice('prioritize', 'watch', 'dismiss')) }),
+      description: 'Retorna as decisões de priorização, acompanhamento e descarte por ID canônico da oportunidade.',
+    }) },
     '/api/analysis/reviews/{opportunityId}': {
+      put: operation(analysisTag, 'Adicionar uma oportunidade às acompanhadas', {
+        response: 'Review', errors: [403, 404], parameters: [opportunityId, analysisSource, explore],
+        description: 'Salva Acompanhar na conta da sessão. Preserva a prioridade, o esforço e a próxima ação já salvos.',
+      }),
       patch: operation(analysisTag, 'Atualizar decisão, esforço ou próxima ação', {
         response: 'Review', input: { ...body(review, []), minProperties: 1 },
         bodyExample: { decision: 'watch', effort: 'medium', note: 'Conferir elegibilidade no edital.' },
-        errors: [403, 404], parameters: [opportunityId, analysisSource],
+        errors: [403, 404], parameters: [opportunityId, analysisSource, explore],
       }),
       delete: operation(analysisTag, 'Limpar a triagem de uma oportunidade', {
         response: 'Review', errors: [403], parameters: [opportunityId, analysisSource],
@@ -310,7 +319,7 @@ export const openapi = {
     },
     '/api/analysis/monitors/{opportunityId}': { put: operation(analysisTag, 'Ativar ou desativar acompanhamento', {
       response: object({ checkpoint: nullable(checkpoint) }), input: body({ enabled: boolean }),
-      errors: [403, 404], parameters: [opportunityId, analysisSource],
+      errors: [403, 404], parameters: [opportunityId, analysisSource, explore],
     }) },
     '/api/alerts': {
       get: operation(alerts, 'Listar alertas e disponibilidade de e-mail', { response: object({ alerts: array(ref('Alert')), emailEnabled: boolean }) }),

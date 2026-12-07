@@ -65,6 +65,7 @@ export function Tutorial({ signedIn, hash, returnHash }) {
             <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais de interesse e selecione <strong>Salvar e abrir o Radar</strong>. No celular, use <strong>Fontes</strong> na barra inferior para abrir e buscar entre suas fontes.</li>
             <li>Na aba de uma fonte, use <strong>Buscar e filtrar</strong> para abrir a busca e os filtros no celular.</li>
             <li>Use as abas ou o botão <strong>Fontes</strong> no celular para consultar qualquer portal.</li>
+            <li>Use o botão de informação ao lado do nome para conhecer a fonte e acessar seu site oficial. No computador, as setas esquerda e direita navegam entre fontes.</li>
           </ol>
         </div>
         <Screenshot image="fontes" theme={theme} alt="Lista de fontes em Preferências com FAPESP e CNPq selecionados" caption="Preferências · Minhas fontes" />
@@ -77,6 +78,7 @@ export function Tutorial({ signedIn, hash, returnHash }) {
             <li>Digite um assunto. Use aspas para buscar uma frase exata, <strong>OU</strong> para alternativas e <strong>-</strong> para excluir termos.</li>
             <li>Filtre por fonte e disponibilidade. Por padrão, o Painel mostra oportunidades que aceitam propostas ou inscrições. Use <strong>Todas as situações</strong> para incluir as demais.</li>
             <li>Abra o cartão e confira os prazos, as condições e os documentos no link do portal oficial.</li>
+            <li>Alterne entre cartões e tabela e escolha 24, 48 ou 96 resultados por página. No celular, abra <strong>Buscar e filtrar</strong> para usar a busca e os filtros.</li>
           </ol>
           <p className="tutorial-query"><code>("energia solar" OU hidrogênio) -bolsa</code></p>
           <p>Use <strong>Atualizar minhas fontes</strong> para consultar os portais novamente. <strong>Exportar JSON</strong> baixa o catálogo das fontes do seu perfil.</p>
@@ -89,8 +91,10 @@ export function Tutorial({ signedIn, hash, returnHash }) {
           <h2 id="tutorial/analises" tabIndex={-1}>Organize as chamadas em Análises</h2>
           <ol>
             <li>Pesquise um tema e, se for recorrente, selecione <strong>Salvar como minha área</strong>.</li>
-            <li>Marque as chamadas relevantes como <strong>Priorizar</strong> ou <strong>Acompanhar</strong> para acessá-las em <strong>Acompanhadas</strong>.</li>
-            <li>Registre a próxima ação e ative <strong>Acompanhar alterações</strong> para identificar mudanças de prazo ou situação na carteira.</li>
+            <li>Encontre suas decisões nas abas <strong>Priorizadas</strong>, <strong>Acompanhadas</strong> e <strong>Descartadas</strong>.</li>
+            <li>Abra a seta de <strong>Ações</strong> no cartão ou no modal de detalhes para escolher <strong>Priorizar</strong>, <strong>Acompanhar</strong> ou <strong>Descartar</strong>. Na tabela, use os três ícones da última coluna.</li>
+            <li>Cada oportunidade tem uma decisão por conta. Clique novamente na decisão ativa para removê-la. As listagens exibem primeiro as priorizadas, depois as acompanhadas, as sem decisão e, por último, as descartadas.</li>
+            <li>Defina o esforço estimado nas oportunidades e abra <strong>Gráfico</strong> ao lado de Análises. Os pontos mostram priorizadas e acompanhadas por esforço; prazos mais próximos aparecem mais acima em cada espaço. Clique em um ponto para abrir os detalhes. Oportunidades sem esforço aparecem abaixo do gráfico.</li>
           </ol>
         </div>
         <Screenshot image="analises" theme={theme} alt="Página Análises com resultados da busca por energia e opções de triagem" caption="Análises · Busca e triagem" />

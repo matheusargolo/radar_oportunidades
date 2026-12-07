@@ -3,6 +3,7 @@ import { once } from 'node:events'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { test } from 'node:test'
 import { createAuth } from '../server/auth.js'
 import { startServer } from '../server/index.js'
@@ -19,7 +20,8 @@ test('Análises persiste área e triagem por conta, respeitando as fontes autori
       }] }
     },
   })
-  const store = createStore({ directory, storage: null, collectors: ['fapesp', 'capes'].map(collector) })
+  const storage = { url: pathToFileURL(join(directory, 'radar.sqlite')).href }
+  const store = createStore({ directory, storage, collectors: ['fapesp', 'capes'].map(collector) })
   await store.sync()
   const auth = await createAuth(directory, null)
   const server = await startServer({ auth, store, port: 0, sendReset: null })
@@ -58,20 +60,29 @@ test('Análises persiste área e triagem por conta, respeitando as fontes autori
   const monitor = 'analysis/monitors/' + firstItem.id
   assert.ok((await request(a, monitor, 'PUT', { enabled: true })).ok)
   assert.ok((await request(a, review, 'PATCH', { note: 'Confirmar parceiro' })).ok)
+  assert.deepEqual(await (await request(a, review + '?source=fapesp', 'PUT')).json(),
+    { decision: 'prioritize', effort: 'high', note: 'Confirmar parceiro' })
   const tracked = await (await request(a, 'analysis?portfolio=1')).json()
   assert.deepEqual(tracked.catalog.items.map(item => item.id), [firstItem.id])
   assert.equal(tracked.reviews[firstItem.id].note, 'Confirmar parceiro')
   assert.equal(tracked.monitors[firstItem.id].status, 'open')
   await auth.setSources(a.user.id, ['capes'])
   const outOfScope = await (await request(a, 'analysis?portfolio=1')).json()
-  assert.deepEqual(outOfScope.catalog.items, [])
-  assert.equal(outOfScope.unavailable[0].note, 'Confirmar parceiro')
+  assert.deepEqual(outOfScope.catalog.items.map(item => item.id), [firstItem.id])
+  assert.equal(outOfScope.reviews[firstItem.id].note, 'Confirmar parceiro')
   await auth.setSources(a.user.id, ['fapesp', 'capes'])
   const independent = await (await request(b, 'analysis')).json()
   assert.deepEqual(independent.reviews, {})
   assert.equal(independent.query, '')
   assert.equal((await request(b, 'analysis?source=capes')).status, 403)
   assert.equal((await request(b, 'analysis/reviews/' + hiddenItem.id, 'PATCH', { effort: 'low' })).status, 404)
+  assert.deepEqual(await (await request(b, 'analysis/reviews')).json(), { decisions: {} })
+  const outsideReview = 'analysis/reviews/' + hiddenItem.id + '?source=capes&explore=1'
+  assert.equal((await (await request(b, outsideReview, 'PUT')).json()).decision, 'watch')
+  assert.deepEqual(await (await request(b, 'analysis/reviews')).json(), { decisions: { [hiddenItem.id]: 'watch' } })
+  assert.deepEqual(await (await request(a, 'analysis/reviews')).json(), { decisions: { [firstItem.id]: 'prioritize' } })
+  assert.deepEqual((await (await request(b, 'analysis?portfolio=1')).json()).catalog.items.map(item => item.id), [hiddenItem.id])
+  assert.equal((await request(b, 'analysis?source=capes')).status, 403)
   assert.equal((await request(a, review, 'PATCH', { effort: 'inventado' })).status, 400)
   assert.ok((await request(a, review, 'DELETE')).ok)
   assert.deepEqual((await (await request(a, 'analysis')).json()).reviews, {})

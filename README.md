@@ -63,7 +63,15 @@ A busca dá mais peso a termos que aparecem no título ou código. Entre oportun
 
 ## Análises
 
-Na página **Análises**, salve buscas das suas áreas e compare as chamadas por prazo de entrada e condições de submissão. A carteira **Acompanhadas** reúne as decisões Priorizar e Acompanhar mesmo quando você muda de busca. Registre a próxima ação e ative o acompanhamento de alterações para ver novos prazos ou situações na carteira. O esforço é uma estimativa pessoal, e a triagem fica salva na conta. Use o alerta da busca para receber novas oportunidades por e-mail.
+Na página **Análises**, salve buscas das suas áreas e compare as chamadas por prazo de entrada e condições de submissão. As abas **Priorizadas**, **Acompanhadas** e **Descartadas** mostram as oportunidades de cada decisão mesmo quando você muda de busca. O esforço é uma estimativa pessoal, e a triagem fica salva na conta. Use o alerta da busca para receber novas oportunidades por e-mail.
+
+Use o menu **Ações** no cartão ou no modal de detalhes para priorizar, acompanhar ou descartar uma oportunidade. Na tabela, use os ícones na última coluna. As escolhas ficam salvas na conta, inclusive em fontes fora do perfil.
+
+As listagens mostram primeiro as oportunidades priorizadas, depois as acompanhadas, as que ainda estão sem decisão e, por último, as descartadas.
+
+Cada oportunidade admite uma decisão por conta. Selecione novamente a decisão ativa para removê-la. Em **Gráfico**, as oportunidades priorizadas e acompanhadas com esforço estimado aparecem em pontos, com esforço alto à esquerda e baixo à direita. Em cada espaço, prazos mais próximos aparecem mais acima; clique no ponto para ver os detalhes. As oportunidades sem esforço aparecem abaixo do gráfico.
+
+Nas fontes e no Painel, alterne entre cartões e tabela e escolha 24, 48 ou 96 itens por página. O botão de informação junto ao nome da fonte abre sua descrição e o site oficial. As setas esquerda e direita do teclado permitem navegar entre fontes. A navegação lê o catálogo local; a coleta ocorre por solicitação ou na rotina noturna.
 
 ## Alertas por e-mail
 
