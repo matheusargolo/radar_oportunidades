@@ -1,13 +1,53 @@
-import { useId, useState } from 'react'
-import { CalendarDays, ChevronRight, LayoutGrid, Table2 } from 'lucide-react'
+import { useId, useRef, useState } from 'react'
+import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, Table2 } from 'lucide-react'
 import { displayOpportunityDate, opportunityState, opportunityStatus } from '../../server/opportunities.js'
 import { OpportunityActions } from './opportunity-actions.jsx'
 
-export function OpportunityResults({ items, now, onDetails, showSource = false, toolbar, watch, explore }) {
+const quantity = new Intl.NumberFormat('pt-BR')
+const pageSizes = [24, 48, 96]
+
+export function useResultsPagination() {
+  const [pageSize, setPageSize] = useState(pageSizes[0])
+  const [requestedPage, setPage] = useState(1)
+  return { pageSize, setPageSize, requestedPage, setPage }
+}
+
+function PageNavigation({ page, totalPages, range, onChange, top }) {
+  return <nav className="source-pagination" aria-label={top ? 'Paginação acima dos resultados' : 'Paginação de oportunidades'}>
+    <span role={top ? 'status' : undefined}>{range}</span>
+    {totalPages > 1 && <div className="source-pagination-controls">
+      <button type="button" className="update-all" aria-label="Página anterior" disabled={page === 1}
+        onClick={() => onChange(page - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+      <label>Página <select aria-label="Página de resultados" value={page} onChange={event => onChange(Number(event.target.value))}>
+        {Array.from({ length: totalPages }, (_, index) => index + 1).map(number => <option key={number} value={number}>{number}</option>)}
+      </select> de {totalPages}</label>
+      <button type="button" className="update-all" aria-label="Próxima página" disabled={page === totalPages}
+        onClick={() => onChange(page + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
+    </div>}
+  </nav>
+}
+
+export function OpportunityResults({ items, now, onDetails, showSource = false, pagination, watch, explore }) {
   const [layout, setLayout] = useState('cards')
   const layoutGroup = useId()
+  const resultsStart = useRef(null)
   if (!items.length) return null
-  const rows = items.map(item => {
+  const { pageSize, setPageSize, requestedPage, setPage } = pagination
+  const totalPages = Math.ceil(items.length / pageSize)
+  const page = Math.min(requestedPage, totalPages)
+  const offset = (page - 1) * pageSize
+  const visible = items.slice(offset, offset + pageSize)
+  const range = `${quantity.format(offset + 1)}–${quantity.format(offset + visible.length)} de ${quantity.format(items.length)}`
+
+  function goFromFooter(next) {
+    setPage(next)
+    const header = document.querySelector('.radar-navigation')
+    const stickyHeight = header && getComputedStyle(header).position === 'sticky' ? header.offsetHeight : 0
+    const top = resultsStart.current.getBoundingClientRect().top + window.scrollY - stickyHeight - 12
+    window.scrollTo({ top, behavior: 'instant' })
+  }
+
+  const rows = visible.map(item => {
     const state = opportunityState(item, now)
     const source = [...new Set(item.origins?.map(origin => origin.portalName
       ? origin.portalName : origin.sourceName))].join(' · ')
@@ -15,17 +55,25 @@ export function OpportunityResults({ items, now, onDetails, showSource = false, 
       deadline: state.deadline ? displayOpportunityDate(state.deadline) : null }
   })
   return <>
-    <div className="opportunity-layout">
-      {toolbar}
-      <div className="opportunity-layout-toggle" role="radiogroup" aria-label="Exibir oportunidades em">
-        <label>
-          <input type="radio" name={layoutGroup} checked={layout === 'cards'} onChange={() => setLayout('cards')} />
-          <span><LayoutGrid size={16} aria-hidden="true" /> Cartões</span>
+    <div className="opportunity-layout" ref={resultsStart}>
+      <PageNavigation {...{ page, totalPages, range }} top onChange={setPage} />
+      <div className="opportunity-layout-options">
+        <label className="source-page-size">
+          Por página <select aria-label="Itens por página" value={pageSize} onChange={event => {
+            setPageSize(Number(event.target.value))
+            setPage(1)
+          }}>{pageSizes.map(size => <option key={size} value={size}>{size}</option>)}</select>
         </label>
-        <label>
-          <input type="radio" name={layoutGroup} checked={layout === 'table'} onChange={() => setLayout('table')} />
-          <span><Table2 size={16} aria-hidden="true" /> Tabela</span>
-        </label>
+        <div className="opportunity-layout-toggle" role="radiogroup" aria-label="Exibir oportunidades em">
+          <label>
+            <input type="radio" name={layoutGroup} checked={layout === 'cards'} onChange={() => setLayout('cards')} />
+            <span><LayoutGrid size={16} aria-hidden="true" /> Cartões</span>
+          </label>
+          <label>
+            <input type="radio" name={layoutGroup} checked={layout === 'table'} onChange={() => setLayout('table')} />
+            <span><Table2 size={16} aria-hidden="true" /> Tabela</span>
+          </label>
+        </div>
       </div>
     </div>
     {layout === 'cards' ? <ul className="record-grid">
@@ -63,5 +111,6 @@ export function OpportunityResults({ items, now, onDetails, showSource = false, 
         </tr>)}</tbody>
       </table>
     </div>}
+    <PageNavigation {...{ page, totalPages, range }} onChange={goFromFooter} />
   </>
 }

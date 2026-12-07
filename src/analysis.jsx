@@ -227,14 +227,14 @@ export function Analysis({ revision, sources, batchId, watch }) {
       <div><div className="analysis-heading-title"><h1 id="analysis-title">Análises</h1>
         {!batchId && <button type="button" className="update-all" aria-pressed={matrix} onClick={() => setMatrix(value => !value)}>
           <ScatterChart size={17} aria-hidden="true" /> Gráfico
-        </button>}</div><p>Encontre chamadas da sua área e decida onde investir seu tempo.</p></div>
+        </button>}</div><p>Encontre oportunidades da sua área e decida onde investir seu tempo.</p></div>
     </header>
     {batchId ? <div className="panel-search">
       <a href="#analises" className="account-link">Voltar a Análises</a>
       {current?.batch && <p>Alerta de {displayOpportunityDate(current.batch.day)} · {current.batch.total} oportunidades.
         {current.batch.total > current.catalog.items.length && ' Alguns itens estão fora do catálogo atual.'}</p>}
     </div> : !matrix && <div className="analysis-decisions" role="group" aria-label="Visão de Análises">
-      <button type="button" aria-pressed={!portfolio} onClick={() => filter(setPortfolio, '')}><Search size={17} aria-hidden="true" /> Buscar chamadas</button>
+      <button type="button" aria-pressed={!portfolio} onClick={() => filter(setPortfolio, '')}><Search size={17} aria-hidden="true" /> Buscar oportunidades</button>
       {reviewActions.map(([value, , Icon]) => <button type="button" key={value} aria-pressed={portfolio === value}
         onClick={() => filter(setPortfolio, value)}><Icon size={17} aria-hidden="true" data-action={value}
           fill={portfolio === value && value !== 'dismiss' ? 'currentColor' : 'none'} /> {portfolioLabels[value]}</button>)}

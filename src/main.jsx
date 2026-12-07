@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, ChevronDown, CircleAlert, ClipboardList, Download, LayoutDashboard, LibraryBig, LogOut, RefreshCw, Search, Settings, UserRound, UsersRound, X } from 'lucide-react'
+import { BookOpen, ChevronDown, CircleAlert, ClipboardList, Download, LayoutDashboard, LibraryBig, LogOut, Pin, Plus, RefreshCw, Search, Settings, UserRound, UsersRound, X } from 'lucide-react'
 import { api } from './api.js'
 import { clearSavedCatalogs } from './catalog-storage.js'
 import { Panel } from './panel.jsx'
@@ -12,7 +12,7 @@ import { orderSources } from './source-order.js'
 import { sourceViews } from './sources/index.jsx'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
 import { useOpportunityActions } from './sources/opportunity-actions.jsx'
-import { Brand, Login, Profile, UserManagement } from './account.jsx'
+import { Brand, Login, Profile, SourcePreferences, UserManagement } from './account.jsx'
 import './styles.css'
 import './account.css'
 import './sources/sources.css'
@@ -65,10 +65,10 @@ function closeProfileMenu(menu) {
   menu.querySelector('summary').focus()
 }
 
-function SourcePicker({ sources, otherSources, showOthers, onShowOthers, activeId, dialog }) {
+function SourcePicker({ sources, onAdd, activeId, dialog }) {
   const [query, setQuery] = useState('')
   const normalize = text => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
-  const visible = (showOthers ? otherSources : sources).filter(source => normalize(source.name).includes(normalize(query.trim())))
+  const visible = sources.filter(source => normalize(source.name).includes(normalize(query.trim())))
 
   return <dialog className="mobile-source-dialog" ref={dialog} aria-labelledby="mobile-source-title"
     onClose={() => setQuery('')} onClick={event => {
@@ -76,18 +76,20 @@ function SourcePicker({ sources, otherSources, showOthers, onShowOthers, activeI
     }}>
     <div className="mobile-source-sheet">
       <header>
-        <h2 id="mobile-source-title">{showOthers ? 'Outras fontes' : 'Minhas fontes'}</h2>
-        <button type="button" aria-label="Fechar fontes" onClick={() => dialog.current.close()}><X size={21} aria-hidden="true" /></button>
+        <h2 id="mobile-source-title">Minhas fontes</h2>
+        <div className="source-bar-actions">
+          <button type="button" aria-label="Adicionar fontes" title="Adicionar fontes" aria-haspopup="dialog" onClick={() => {
+            dialog.current.close()
+            onAdd()
+          }}><Plus size={20} aria-hidden="true" /></button>
+          <button type="button" aria-label="Fechar fontes" onClick={() => dialog.current.close()}><X size={21} aria-hidden="true" /></button>
+        </div>
       </header>
       <label className="search">
         <Search size={18} aria-hidden="true" />
         <input type="search" aria-label="Buscar fontes" placeholder="Buscar por nome" value={query}
           onChange={event => setQuery(event.target.value)} />
       </label>
-      {otherSources.length > 0 && <button type="button" className="account-link" onClick={() => {
-        setQuery('')
-        onShowOthers(!showOthers)
-      }}>{showOthers ? 'Ver minhas fontes' : 'Ver outras fontes'}</button>}
       <ul>
         {visible.map(({ id, name }) => <li key={id}>
           <a href={'#' + id} aria-current={activeId === id ? 'page' : undefined} onClick={() => dialog.current.close()}>{name}</a>
@@ -98,13 +100,30 @@ function SourcePicker({ sources, otherSources, showOthers, onShowOthers, activeI
   </dialog>
 }
 
-function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) {
+function SourcePreferencesDialog({ user, sources, onClose, onSaved }) {
+  const dialog = useRef(null)
+  useEffect(() => { dialog.current.showModal() }, [])
+  return <dialog ref={dialog} className="opportunity-dialog source-preferences-dialog" aria-labelledby="source-preferences-title"
+    onClose={onClose} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
+    <button type="button" className="opportunity-dialog-close source-preferences-close" aria-label="Fechar seleção de fontes"
+      onClick={() => dialog.current.close()}><X size={20} aria-hidden="true" /></button>
+    <SourcePreferences user={user} sources={sources} headingId="source-preferences-title" saveLabel="Salvar fontes"
+      onSaved={updated => { dialog.current.close(); onSaved(updated) }} />
+  </dialog>
+}
+
+function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout, onIdentity }) {
   const [sources, setSources] = useState(null)
   const [updatingAll, setUpdatingAll] = useState(false)
   const [panelRevision, setPanelRevision] = useState(0)
   const [result, setResult] = useState(null)
   const [fatal, setFatal] = useState('')
-  const [showOtherSources, setShowOtherSources] = useState(false)
+  const [editingSources, setEditingSources] = useState(false)
+  const [sourcesPinned, setSourcesPinned] = useState(() => {
+    try { return localStorage.getItem('radar-source-bar-pinned') === 'true' } catch { return false }
+  })
+  const [sourcesPreview, setSourcesPreview] = useState(false)
+  const sourcesExpanded = sourcesPinned || sourcesPreview
   const profileMenu = useRef(null)
   const sourceDialog = useRef(null)
   useEffect(() => {
@@ -125,15 +144,9 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
   const analysis = section === 'analises'
   const watch = useOpportunityActions(analysis, panelRevision)
   const profileIds = useMemo(() => new Set((user.sourceIds ?? []).map(id => id === 'conexoes' ? 'petrobras' : id)), [user.sourceIds])
-  const { profileSources, otherSources } = useMemo(() => {
-    const ordered = orderSources(sources ?? [])
-    return {
-      profileSources: ordered.filter(source => profileIds.has(source.id)),
-      otherSources: ordered.filter(source => !profileIds.has(source.id)),
-    }
-  }, [sources, profileIds])
+  const profileSources = useMemo(() => orderSources(sources ?? []).filter(source => profileIds.has(source.id)), [sources, profileIds])
   const requestedSource = section.startsWith('explorar-fontes/') ? section.split('/')[1] : section
-  const active = sources?.find(source => source.id === (requestedSource === 'conexoes' ? 'petrobras' : requestedSource))
+  const active = profileSources.find(source => source.id === (requestedSource === 'conexoes' ? 'petrobras' : requestedSource))
   useEffect(() => {
     if (!sources || analysis || selectedId === 'painel') return
     const fallback = profileSources.find(source => source.id === 'finep') ?? profileSources[0]
@@ -145,9 +158,8 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
   }, [sources, active, analysis, selectedId, profileSources])
 
   useEffect(() => {
-    if (!active || !profileSources.length) return
+    if (!active || profileSources.length < 2) return
     const index = profileSources.findIndex(source => source.id === active.id)
-    if (index >= 0 && profileSources.length < 2) return
 
     function browseSources(event) {
       if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -156,7 +168,7 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
       const target = event.target instanceof Element ? event.target : null
       if (target?.closest('input, textarea, select, [contenteditable], [role="region"][tabindex]')) return
       const length = profileSources.length
-      const nextIndex = index === -1 ? (direction > 0 ? 0 : length - 1) : (index + direction + length) % length
+      const nextIndex = (index + direction + length) % length
       const next = profileSources[nextIndex]
       const nav = target?.closest('.source-tabs')
       event.preventDefault()
@@ -168,9 +180,10 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
     return () => window.removeEventListener('keydown', browseSources)
   }, [active, profileSources])
 
-  function openSourcePicker(other = false) {
-    setShowOtherSources(other)
-    sourceDialog.current.showModal()
+  function toggleSourcePin() {
+    const next = !sourcesPinned
+    setSourcesPinned(next)
+    try { localStorage.setItem('radar-source-bar-pinned', String(next)) } catch {}
   }
 
   async function refreshAll() {
@@ -188,15 +201,16 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
     }
   }
 
-  const actions = <>
-    <button className="global-backup" onClick={refreshAll} disabled={!profileSources.length || updatingAll}>
-      <RefreshCw size={16} aria-hidden="true" className={updatingAll ? 'spinning' : ''} />
-      {updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'}
+  const refreshLabel = updatingAll ? 'Atualizando fontes…' : 'Atualizar minhas fontes'
+  const actions = <div className="radar-shortcuts" role="group" aria-label="Ações das minhas fontes">
+    <button type="button" className="radar-header-icon" onClick={refreshAll} disabled={!profileSources.length || updatingAll}
+      aria-label={refreshLabel} title={refreshLabel}>
+      <RefreshCw size={18} aria-hidden="true" className={updatingAll ? 'spinning' : undefined} />
     </button>
-    <a href="/api/backup" className="global-backup" title="Baixar o catálogo das minhas fontes em JSON">
-      <Download size={16} aria-hidden="true" /> Exportar JSON
+    <a href="/api/backup" className="radar-header-icon" aria-label="Exportar JSON" title="Exportar JSON">
+      <Download size={18} aria-hidden="true" />
     </a>
-  </>
+  </div>
 
   const panelLink = <a href="#painel" className="panel-nav" aria-current={!active && !analysis ? 'page' : undefined}>
     <LayoutDashboard size={19} aria-hidden="true" /> Painel
@@ -215,61 +229,85 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
             {panelLink}
             {analysisLink}
             {tutorialLink}
-            <div className="radar-actions-wide">{actions}</div>
           </nav>
-          <details className="radar-profile" ref={profileMenu}
-            onClick={event => {
-              if (event.target.closest('button:not(:disabled),a')) closeProfileMenu(event.currentTarget)
-            }}
-            onBlur={event => {
-              if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
-            }}
-            onKeyDown={event => {
-              if (event.key === 'Escape' && event.currentTarget.open) closeProfileMenu(event.currentTarget)
-            }}>
-            <summary aria-label="Menu do perfil" title={user.name}>
-              <span className="radar-profile-icon"><UserRound size={17} aria-hidden="true" /></span>
-              <span className="radar-profile-name">{user.name}</span>
-              <ChevronDown className="radar-profile-chevron" size={15} aria-hidden="true" />
-            </summary>
-            <div className="radar-profile-menu">
-              <p className="radar-profile-menu-name">
-                <span>{user.name}</span>
-                {user.role === 'admin' && <span className="radar-profile-admin" role="img" aria-label="Administrador" title="Administrador" />}
-              </p>
-              <div className="radar-actions-compact" role="group" aria-label="Ações do Radar">{actions}</div>
-              <button className="global-backup" onClick={onProfile}><Settings size={17} aria-hidden="true" /> Preferências</button>
-              {onManage && <button className="global-backup" onClick={onManage}><UsersRound size={17} aria-hidden="true" /> Gestão de usuários</button>}
-              <button className="global-backup radar-signout" onClick={onLogout}><LogOut size={17} aria-hidden="true" /> Sair</button>
-            </div>
-          </details>
+          <div className="radar-header-end">
+            {actions}
+            <details className="radar-profile" ref={profileMenu}
+              onClick={event => {
+                if (event.target.closest('button:not(:disabled),a')) closeProfileMenu(event.currentTarget)
+              }}
+              onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+              }}
+              onKeyDown={event => {
+                if (event.key === 'Escape' && event.currentTarget.open) closeProfileMenu(event.currentTarget)
+              }}>
+              <summary aria-label="Menu do perfil" title={user.name}>
+                <span className="radar-profile-icon"><UserRound size={17} aria-hidden="true" /></span>
+                <span className="radar-profile-name">{user.name}</span>
+                <ChevronDown className="radar-profile-chevron" size={15} aria-hidden="true" />
+              </summary>
+              <div className="radar-profile-menu">
+                <p className="radar-profile-menu-name">
+                  <span>{user.name}</span>
+                  {user.role === 'admin' && <span className="radar-profile-admin" role="img" aria-label="Administrador" title="Administrador" />}
+                </p>
+                <button className="global-backup" onClick={onProfile}><Settings size={17} aria-hidden="true" /> Preferências</button>
+                {onManage && <button className="global-backup" onClick={onManage}><UsersRound size={17} aria-hidden="true" /> Gestão de usuários</button>}
+                <button className="global-backup radar-signout" onClick={onLogout}><LogOut size={17} aria-hidden="true" /> Sair</button>
+              </div>
+            </details>
+          </div>
         </div>
       </header>
-      {sources?.length > 0 && <div className="source-bar">
-        <nav className="radar-nav-width source-tabs" aria-label="Fontes de oportunidades" aria-keyshortcuts="ArrowLeft ArrowRight">
-          {profileSources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{source.name}</a>)}
-          {profileSources.length > 0 && <div className="source-tab-picker">
-            <label htmlFor="source-tab-picker">Fontes</label>
-            <select id="source-tab-picker" value={active && profileIds.has(active.id) ? active.id : ''} onChange={event => { window.location.hash = event.target.value }}>
-              <option value="" disabled>Escolher fonte</option>
-              {profileSources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
-            </select>
-          </div>}
-          {otherSources.length > 0 && <button type="button" className="global-backup" aria-haspopup="dialog" onClick={() => openSourcePicker(true)}>Outras fontes</button>}
-        </nav>
+      {sources?.length > 0 && <div className="source-bar"
+        onPointerLeave={event => { if (event.pointerType === 'mouse') setSourcesPreview(false) }}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setSourcesPreview(false) }}
+        onKeyDown={event => { if (event.key === 'Escape') setSourcesPreview(false) }}>
+        <div className="radar-nav-width source-bar-content">
+          <button type="button" className="source-bar-toggle source-bar-trigger" aria-controls="radar-source-tabs"
+            aria-expanded={sourcesExpanded} onPointerEnter={event => { if (event.pointerType === 'mouse') setSourcesPreview(true) }}
+            onClick={() => setSourcesPreview(true)}>
+            Fontes
+          </button>
+          <div className="source-bar-drawer" data-expanded={sourcesExpanded}
+            inert={sourcesExpanded ? undefined : ''} aria-hidden={!sourcesExpanded}>
+            <div className="source-bar-drawer-content">
+              <nav id="radar-source-tabs" className="source-tabs"
+                aria-label="Fontes de oportunidades" aria-keyshortcuts="ArrowLeft ArrowRight">
+                {profileSources.map(source => <a key={source.id} href={'#' + source.id} aria-current={active?.id === source.id ? 'page' : undefined}>{source.name}</a>)}
+                {profileSources.length > 0 && <div className="source-tab-picker">
+                  <label htmlFor="source-tab-picker">Fontes</label>
+                  <select id="source-tab-picker" value={active && profileIds.has(active.id) ? active.id : ''} onChange={event => { window.location.hash = event.target.value }}>
+                    <option value="" disabled>Escolher fonte</option>
+                    {profileSources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
+                  </select>
+                </div>}
+                <button type="button" className="source-bar-toggle source-bar-add" title="Adicionar fontes" aria-label="Adicionar fontes"
+                  aria-haspopup="dialog" onClick={() => setEditingSources(true)}><Plus size={18} aria-hidden="true" /></button>
+              </nav>
+              {sourcesExpanded && <button type="button" className="source-bar-toggle source-bar-pin"
+                title={sourcesPinned ? 'Soltar barra de fontes' : 'Fixar barra de fontes'}
+                aria-label="Fixar barra de fontes" aria-pressed={sourcesPinned} onClick={toggleSourcePin}>
+                <Pin size={14} fill={sourcesPinned ? 'currentColor' : 'none'} aria-hidden="true" />
+              </button>}
+            </div>
+          </div>
+        </div>
       </div>}
     </div>
     <nav className="radar-mobile-nav" aria-label="Navegação principal">
       {panelLink}
       <button type="button" className="panel-nav" disabled={!sources?.length}
-        aria-haspopup="dialog" aria-current={active ? 'page' : undefined} onClick={() => openSourcePicker(!profileSources.length)}>
+        aria-haspopup="dialog" aria-current={active ? 'page' : undefined} onClick={() => sourceDialog.current.showModal()}>
         <LibraryBig size={19} aria-hidden="true" /> Fontes
       </button>
       {analysisLink}
       {tutorialLink}
     </nav>
-    <SourcePicker sources={profileSources} otherSources={otherSources} showOthers={showOtherSources}
-      onShowOthers={setShowOtherSources} activeId={active?.id} dialog={sourceDialog} />
+    <SourcePicker sources={profileSources} onAdd={() => setEditingSources(true)} activeId={active?.id} dialog={sourceDialog} />
+    {editingSources && <SourcePreferencesDialog user={user} sources={sources} onClose={() => setEditingSources(false)}
+      onSaved={onIdentity} />}
     <main className="shell radar-catalog-content">
       {fatal && <p role="alert" className="notice"><CircleAlert size={18} />{fatal}</p>}
       {!sources && !fatal && <p className="source-empty" role="status">Carregando fontes…</p>}
@@ -278,7 +316,7 @@ function Catalog({ user, catalogs, selectedId, onProfile, onManage, onLogout }) 
         {result.failed?.length > 0 && ' Falha em: ' + result.failed.map(source => source.name).join(', ') + '.'}
       </p>}
       {sources && selectedId === 'painel' && !profileSources.length && <p className="source-empty">Escolha fontes em Preferências para começar.</p>}
-      {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} explore={!profileIds.has(active.id)} watch={watch} />}
+      {active && <SourceTab key={active.id} source={active} catalogs={catalogs} updatingAll={updatingAll} watch={watch} />}
       {sources && analysis && <Analysis key={analysisParams} batchId={new URLSearchParams(analysisParams).get('lote')}
         revision={panelRevision} sources={profileSources} watch={watch} />}
       {profileSources.length > 0 && selectedId === 'painel' && <Panel revision={panelRevision} watch={watch} />}
@@ -319,7 +357,7 @@ function SignedIn({ user, hash, onIdentity, onLogout }) {
       const keepPage = returnHash === 'painel' || returnHash.split('?')[0] === 'analises' || updated.sourceIds.includes(returnHash)
       route(keepPage ? returnHash : 'fontes')
     }} />
-  return <Catalog user={user} catalogs={catalogs} selectedId={hash} onProfile={() => open('preferencias')} onManage={openManagement} onLogout={onLogout} />
+  return <Catalog user={user} onIdentity={onIdentity} catalogs={catalogs} selectedId={hash} onProfile={() => open('preferencias')} onManage={openManagement} onLogout={onLogout} />
 }
 
 function App() {

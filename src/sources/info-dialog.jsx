@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import { ArrowUpRight, Info, X } from 'lucide-react'
 import { sourceInformation } from './info.js'
 import { SourceLogo } from './logo.jsx'
@@ -17,7 +18,7 @@ export function SourceInfoDialog({ source }) {
       onClick={() => dialog.current.showModal()}>
       <Info size={19} aria-hidden="true" />
     </button>
-    <dialog ref={dialog} className="opportunity-dialog source-info-dialog"
+    {createPortal(<dialog ref={dialog} className="opportunity-dialog source-info-dialog"
       aria-labelledby={titleId} aria-describedby={descriptionId}
       onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close() }}>
       <div className="opportunity-dialog-layout">
@@ -38,6 +39,6 @@ export function SourceInfoDialog({ source }) {
           </a>
         </div>
       </div>
-    </dialog>
+    </dialog>, document.body)}
   </>
 }

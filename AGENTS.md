@@ -28,7 +28,7 @@ Ao mudar uma rota, atualize `server/openapi.js` e verifique a especificação em
 - `server/auth.js` usa SQLite no diretório de dados para contas, sessões, permissões e preferências. As rotas ficam em `server/auth-routes.js` e a interface em `src/account.jsx`.
 - Preserve a separação entre o backup de oportunidades e a base de contas. Mantenha senhas, sessões, convites e links de recuperação ou confirmação fora dos logs e do Git.
 - A API de leitura usa um token de 90 dias por conta. A emissão e a revogação exigem a sessão da conta. O token de leitura usa as fontes atuais do perfil e seu hash fica na base de contas.
-- As abas, o Painel, o lote e o backup usam as fontes do perfil. O seletor Outras fontes permite consultar as demais com sessão autenticada. O parâmetro explore permite consultar uma fonte fora do perfil sem gravar preferências. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
+- As abas, o Painel, o lote e o backup usam as fontes do perfil. O botão + abre o mesmo formulário de seleção usado em Preferências. O parâmetro explore permite consultar uma fonte fora do perfil sem gravar preferências. As rotas de gestão exigem administrador, inclusive para aprovar cadastros pendentes. A suspensão invalida as sessões e os links de recuperação ou troca de e-mail ativos.
 
 ## Produção e rotina noturna
 

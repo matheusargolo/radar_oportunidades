@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CircleAlert, Search } from 'lucide-react'
-import { OpportunityResults } from './sources/opportunity-results.jsx'
+import { OpportunityResults, useResultsPagination } from './sources/opportunity-results.jsx'
 import { decisionOrder } from './sources/opportunity-actions.jsx'
 import { api } from './api.js'
 import { compilePanelQuery, indexPanelCatalog, maxQueryLength, searchPanel } from '../server/opportunity-search.js'
@@ -8,7 +8,6 @@ import { orderSources } from './source-order.js'
 import { OpportunityDialog } from './sources/opportunity-dialog.jsx'
 import { SavePanelAlert } from './alerts.jsx'
 
-const pageSize = 24
 const quantity = new Intl.NumberFormat('pt-BR')
 
 export function Panel({ revision, watch }) {
@@ -20,7 +19,8 @@ export function Panel({ revision, watch }) {
   const [search, setSearch] = useState(() => ({ query: compilePanelQuery(''), text: '' }))
   const [sourceId, setSourceId] = useState('')
   const [openOnly, setOpenOnly] = useState(true)
-  const [limit, setLimit] = useState(pageSize)
+  const pagination = useResultsPagination()
+  const { setPage } = pagination
   const [detail, setDetail] = useState(null)
   const [retry, setRetry] = useState(0)
   const [now, setNow] = useState(() => new Date())
@@ -77,7 +77,7 @@ export function Panel({ revision, watch }) {
       if (!(failure instanceof SyntaxError)) throw failure
       setSearch({ error: failure.message })
     }
-    setLimit(pageSize)
+    setPage(1)
   }
 
   return <section className="source-view panel-view" aria-labelledby="panel-title">
@@ -116,7 +116,7 @@ export function Panel({ revision, watch }) {
           <label htmlFor="panel-source">Fonte</label>
           <select id="panel-source" value={sourceId} onChange={event => {
             setSourceId(event.target.value)
-            setLimit(pageSize)
+            setPage(1)
           }}>
             <option value="">Todas as minhas fontes</option>
             {sources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
@@ -126,7 +126,7 @@ export function Panel({ revision, watch }) {
           <label htmlFor="panel-availability">Disponibilidade</label>
           <select id="panel-availability" value={openOnly ? 'open' : 'all'} onChange={event => {
             setOpenOnly(event.target.value === 'open')
-            setLimit(pageSize)
+            setPage(1)
           }}>
             <option value="open">Aceitando propostas ou inscrições</option>
             <option value="all">Todas as situações</option>
@@ -154,11 +154,8 @@ export function Panel({ revision, watch }) {
       {!results.length && !pending && <p className="source-empty">
         {openOnly ? 'Nenhuma oportunidade disponível para os filtros atuais.' : 'Nenhuma oportunidade para os filtros atuais.'}
       </p>}
-      <OpportunityResults items={results.slice(0, limit).map(result => result.item)} now={now} showSource watch={watch}
+      <OpportunityResults items={results.map(result => result.item)} pagination={pagination} now={now} showSource watch={watch}
         onDetails={(item, presentation) => setDetail({ item, source: sources.find(source => source.id === item.sourceId), ...presentation })} />
-      {results.length > limit && <button className="source-more" type="button" onClick={() => setLimit(value => value + pageSize)}>
-        Carregar mais ({limit} de {results.length})
-      </button>}
     </>}
     {detail && <OpportunityDialog {...detail} detailPath={detailPath} watch={watch} onClose={() => setDetail(null)} />}
   </section>

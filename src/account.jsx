@@ -96,7 +96,7 @@ export function Login({ action, onLogin, onBack }) {
   </main>
 }
 
-function Sources({ user, sources, sourceError, onSaved }) {
+export function SourcePreferences({ user, sources, sourceError, onSaved, headingId, saveLabel = 'Salvar e abrir o Radar' }) {
   const [selected, setSelected] = useState(new Set(user.sourceIds || []))
   const [query, setQuery] = useState('')
   const [busy, setBusy] = useState(false)
@@ -120,7 +120,7 @@ function Sources({ user, sources, sourceError, onSaved }) {
   }
 
   return <form className="account-panel" onSubmit={save}>
-    <h2>Minhas fontes</h2>
+    <h2 id={headingId}>Minhas fontes</h2>
     <p>Escolha quais aparecerão na navegação do Radar.</p>
     <div className="source-options-toolbar">
       <label className="search"><Search size={17} /><input type="search" aria-label="Buscar fontes" placeholder="Pesquisar fonte" value={query} onChange={event => setQuery(event.target.value)} /></label>
@@ -141,7 +141,7 @@ function Sources({ user, sources, sourceError, onSaved }) {
       </label>)}
     </div>
     {(error || sourceError) && <p className="account-error" role="alert">{error || sourceError}</p>}
-    <div className="account-foot"><span aria-live="polite">{sources.filter(source => selected.has(source.id)).length} selecionadas</span><button className="account-primary" disabled={busy || !sources.some(source => selected.has(source.id))}><Check size={17} /> Salvar e abrir o Radar</button></div>
+    <div className="account-foot"><span aria-live="polite">{sources.filter(source => selected.has(source.id)).length} selecionadas</span><button className="account-primary" disabled={busy || !sources.some(source => selected.has(source.id))}><Check size={17} /> {saveLabel}</button></div>
   </form>
 }
 
@@ -300,7 +300,7 @@ export function Profile({ user, settings, onSettings, onSaved, onIdentity, onMan
         <Appearance />
         <ProfileAlerts user={user} sources={orderSources(sources.filter(source => user.sourceIds?.includes(source.id)))} />
         <ProfileFollows sources={sources} />
-        <Sources user={user} sources={sources} sourceError={sourceError} onSaved={onSaved} />
+        <SourcePreferences user={user} sources={sources} sourceError={sourceError} onSaved={onSaved} />
       </div>
     </main>
   </>

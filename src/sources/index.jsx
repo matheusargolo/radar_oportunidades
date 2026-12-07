@@ -1,136 +1,136 @@
 import { Listing } from './listing.jsx'
 
 function FaperjView(props) {
-  return <Listing {...props} title="Editais FAPERJ" description="Editais por número e ano, com o cronograma publicado pela Fundação." fields={["Cronograma"]} variant="calendar" track={true} label="Editais" />
+  return <Listing {...props} title="Editais FAPERJ" description="Editais por número e ano, com o cronograma publicado pela Fundação." fields={["Cronograma"]} variant="calendar" track={true} />
 }
 
 function CnpqView(props) {
-  return <Listing {...props} title="Chamadas CNPq" description="Chamadas de pesquisa e bolsas do índice de submissão do CNPq." fields={["Submissão","Anexos"]} variant="research" track={true} label="Chamadas" />
+  return <Listing {...props} title="Chamadas CNPq" description="Chamadas de pesquisa e bolsas do índice de submissão do CNPq." fields={["Submissão","Anexos"]} variant="research" track={true} />
 }
 
 function CapesView(props) {
-  return <Listing {...props} title="Editais e programas CAPES" description="Programas, editais abertos e resultados publicados pela CAPES." fields={["Seção"]} variant="calls" track={true} label="Publicações" />
+  return <Listing {...props} title="Editais e programas CAPES" description="Programas, editais abertos e resultados publicados pela CAPES." fields={["Seção"]} variant="calls" track={true} />
 }
 
 function EnapView(props) {
-  return <Listing {...props} title="Desafios ENAP" description="Desafios de inovação pública com organização responsável e período de inscrição." fields={["Organização","Inscrição"]} variant="challenge" track={true} label="Desafios" />
+  return <Listing {...props} title="Desafios ENAP" description="Desafios de inovação pública com organização responsável e período de inscrição." fields={["Organização","Inscrição"]} variant="challenge" track={true} />
 }
 
 function FapespView(props) {
-  return <Listing {...props} title="Chamadas FAPESP" description="Chamadas de propostas por modalidade, com data-limite ou fluxo contínuo." fields={["Modalidade","Prazo"]} variant="research" track={true} label="Chamadas" />
+  return <Listing {...props} title="Chamadas FAPESP" description="Chamadas de propostas por modalidade, com data-limite ou fluxo contínuo." fields={["Modalidade","Prazo"]} variant="research" track={true} />
 }
 
 function ConfapView(props) {
-  return <Listing {...props} title="Cooperação CONFAP" description="Chamadas nacionais e transnacionais, com a etapa divulgada pelo CONFAP." fields={["Etapa","Submissão"]} variant="research" track={true} label="Chamadas" />
+  return <Listing {...props} title="Cooperação CONFAP" description="Chamadas nacionais e transnacionais, com a etapa divulgada pelo CONFAP." fields={["Etapa","Submissão"]} variant="research" track={true} />
 }
 
 function FundepView(props) {
-  return <Listing {...props} title="Chamadas do programa MOVER" description="Projetos automotivos por linha, ano e situação da Fundep." fields={["Linha","Tipo","Ano"]} variant="challenge" track={true} label="Chamadas" />
+  return <Listing {...props} title="Chamadas do programa MOVER" description="Projetos automotivos por linha, ano e situação da Fundep." fields={["Linha","Tipo","Ano"]} variant="challenge" track={true} />
 }
 
 function RnpView(props) {
-  return <Listing {...props} title="Chamadas RNP" description="Chamadas em destaque e histórico da Rede Nacional de Ensino e Pesquisa." fields={["Seção"]} variant="research" track={false} label="Chamadas" />
+  return <Listing {...props} title="Chamadas RNP" description="Chamadas em destaque e histórico da Rede Nacional de Ensino e Pesquisa." fields={["Seção"]} variant="research" track={false} />
 }
 
 function FinepView(props) {
-  return <Listing {...props} title="Financiamento Finep" description="Oportunidades de financiamento, inovação e apoio institucional publicadas pela Finep." fields={["Tipo","Público","Inscrição","Condição"]} variant="research" track={true} label="Oportunidades" />
+  return <Listing {...props} title="Financiamento Finep" description="Oportunidades de financiamento, inovação e apoio institucional publicadas pela Finep." fields={["Tipo","Público","Inscrição","Condição"]} variant="research" track={true} />
 }
 
 function EmbrapiiView(props) {
-  return <Listing {...props} title="Chamadas e documentos EMBRAPII" description="Chamadas internas, credenciamentos e resultados do portal de transparência." fields={["Tipo"]} variant="calls" track={false} label="Publicações" />
+  return <Listing {...props} title="Chamadas e documentos EMBRAPII" description="Chamadas internas, credenciamentos e resultados do portal de transparência." fields={["Tipo"]} variant="calls" track={false} />
 }
 
 function CoppeView(props) {
-  return <Listing {...props} title="EMBRAPII-COPPE" description="Canais da unidade COPPE para apresentar projetos de pesquisa aplicada." fields={["Modalidade"]} variant="resources" track={false} label="Canais" />
+  return <Listing {...props} title="EMBRAPII-COPPE" description="Canais da unidade COPPE para apresentar projetos de pesquisa aplicada." fields={["Modalidade"]} variant="resources" track={false} />
 }
 
 function SoftexView(props) {
-  return <Listing {...props} title="Editais e retificações Softex" description="Documentos de chamadas, retificações e resultados organizados pela Softex." fields={["Tipo","Publicação"]} variant="calls" track={false} label="Documentos" />
+  return <Listing {...props} title="Editais e retificações Softex" description="Documentos de chamadas, retificações e resultados organizados pela Softex." fields={["Tipo","Publicação"]} variant="calls" track={false} />
 }
 
 function PpiView(props) {
-  return <Listing {...props} title="Aportes e projetos PPI Softex" description="Canal para empresas e portfólio do Programa Prioritário de Informática." fields={["Programa"]} variant="resources" track={false} label="Canais" />
+  return <Listing {...props} title="Aportes e projetos PPI Softex" description="Canal para empresas e portfólio do Programa Prioritário de Informática." fields={["Programa"]} variant="resources" track={false} />
 }
 
 function SenaiView(props) {
-  return <Listing {...props} title="Inovação para a Indústria" description="Chamadas, categorias e resultados publicados pela plataforma SENAI/SESI." fields={["Área"]} variant="challenge" track={false} label="Publicações" />
+  return <Listing {...props} title="Inovação para a Indústria" description="Chamadas, categorias e resultados publicados pela plataforma SENAI/SESI." fields={["Área"]} variant="challenge" track={false} />
 }
 
 function AneelView(props) {
-  return <Listing {...props} title="PD&I estratégico ANEEL" description="Chamadas estratégicas do setor elétrico e seus números de processo." fields={["Processo"]} variant="calls" track={false} label="Chamadas" />
+  return <Listing {...props} title="PD&I estratégico ANEEL" description="Chamadas estratégicas do setor elétrico e seus números de processo." fields={["Processo"]} variant="calls" track={false} />
 }
 
 function AnpView(props) {
-  return <Listing {...props} title="Dados abertos de PD&I da ANP" description="Bases, metadados e documentos da cláusula de pesquisa, desenvolvimento e inovação." fields={["Formato"]} variant="resources" track={false} label="Recursos" />
+  return <Listing {...props} title="Dados abertos de PD&I da ANP" description="Bases, metadados e documentos da cláusula de pesquisa, desenvolvimento e inovação." fields={["Formato"]} variant="resources" track={false} />
 }
 
 function UfrjView(props) {
-  return <Listing {...props} title="Editais da UFRJ – PR2" description="Chamadas institucionais e documentos da Pró-Reitoria de Pós-Graduação e Pesquisa." fields={["Documentos"]} variant="research" track={false} label="Editais" />
+  return <Listing {...props} title="Editais da UFRJ – PR2" description="Chamadas institucionais e documentos da Pró-Reitoria de Pós-Graduação e Pesquisa." fields={["Documentos"]} variant="research" track={false} />
 }
 
 function BndesView(props) {
-  return <Listing {...props} title="Contratação de inovação BNDES" description="Desafios publicados para contratação de soluções inovadoras." fields={["Instrumento"]} variant="procurement" track={false} label="Desafios" />
+  return <Listing {...props} title="Contratação de inovação BNDES" description="Desafios publicados para contratação de soluções inovadoras." fields={["Instrumento"]} variant="procurement" track={false} />
 }
 
 function CpflView(props) {
-  return <Listing {...props} title="Chamadas de inovação CPFL" description="Chamadas de PD&I com código, tema e documentação oficial." fields={["Tema"]} variant="challenge" track={false} label="Chamadas" />
+  return <Listing {...props} title="Chamadas de inovação CPFL" description="Chamadas de PD&I com código, tema e documentação oficial." fields={["Tema"]} variant="challenge" track={false} />
 }
 
 function CgiView(props) {
-  return <Listing {...props} title="Editais CGI.br" description="Seleções e chamadas de pesquisa do arquivo público do CGI.br." fields={["Ano","Área"]} variant="calls" track={false} label="Editais" />
+  return <Listing {...props} title="Editais CGI.br" description="Seleções e chamadas de pesquisa do arquivo público do CGI.br." fields={["Ano","Área"]} variant="calls" track={false} />
 }
 
 function IpeaView(props) {
-  return <Listing {...props} title="Bolsas de pesquisa do Ipea" description="Seleções de pesquisa aplicada por programa e período de inscrição." fields={["Programa","Ano"]} variant="research" track={true} label="Seleções" />
+  return <Listing {...props} title="Bolsas de pesquisa do Ipea" description="Seleções de pesquisa aplicada por programa e período de inscrição." fields={["Programa","Ano"]} variant="research" track={true} />
 }
 
 function PncpView(props) {
-  return <Listing {...props} title="Compras públicas no PNCP" description="Até 75 avisos de credenciamento com recebimento de propostas nos próximos 45 dias." fields={["Órgão","Município","Modalidade","Valor"]} variant="procurement" track={true} label="Avisos" />
+  return <Listing {...props} title="Compras públicas no PNCP" description="Até 75 avisos de credenciamento com recebimento de propostas nos próximos 45 dias." fields={["Órgão","Município","Modalidade","Valor"]} variant="procurement" track={true} />
 }
 
 function TransferegovView(props) {
-  return <Listing {...props} title="Programas Transferegov" description="Programas de transferência de recursos e janelas para recebimento de propostas." fields={["Órgão","Modalidade","Situação"]} variant="procurement" track={true} label="Programas" />
+  return <Listing {...props} title="Programas Transferegov" description="Programas de transferência de recursos e janelas para recebimento de propostas." fields={["Órgão","Modalidade","Situação"]} variant="procurement" track={true} />
 }
 
 function HorizonView(props) {
-  return <Listing {...props} title="Horizon Europe" description="Chamadas de pesquisa e inovação do Funding & Tenders Portal." fields={["Programa","Abertura","Situação"]} variant="research" track={true} label="Tópicos" />
+  return <Listing {...props} title="Horizon Europe" description="Chamadas de pesquisa e inovação do Funding & Tenders Portal." fields={["Programa","Abertura","Situação"]} variant="research" track={true} />
 }
 
 function EuraxessView(props) {
-  return <Listing {...props} title="Colaboração EURAXESS" description="Oportunidades e comunicados para pesquisadores no Brasil e na América Latina." fields={["Região","Origem"]} variant="resources" track={false} label="Divulgações" />
+  return <Listing {...props} title="Colaboração EURAXESS" description="Oportunidades e comunicados para pesquisadores no Brasil e na América Latina." fields={["Região","Origem"]} variant="resources" track={false} />
 }
 
 function CytedView(props) {
-  return <Listing {...props} title="Convocatórias CYTED" description="Convocatórias de redes de pesquisa e cooperação ibero-americana." fields={["Edição","Programa"]} variant="calls" track={false} label="Convocatórias" />
+  return <Listing {...props} title="Convocatórias CYTED" description="Convocatórias de redes de pesquisa e cooperação ibero-americana." fields={["Edição","Programa"]} variant="calls" track={false} />
 }
 
 function BidView(props) {
-  return <Listing {...props} title="Aquisições do BID" description="Seleções de consultoria em operações executadas pelo Banco Interamericano de Desenvolvimento." fields={["País","Subsetor","Fuso do prazo"]} variant="procurement" track={true} label="Seleções" />
+  return <Listing {...props} title="Aquisições do BID" description="Seleções de consultoria em operações executadas pelo Banco Interamericano de Desenvolvimento." fields={["País","Subsetor","Fuso do prazo"]} variant="procurement" track={true} />
 }
 
 function FomentaView(props) {
-  return <Listing {...props} title="Editais no FomentaBR" description="Editais de pesquisa localizados no agregador. Consulte o órgão publicador para confirmar a submissão." fields={["Agência","Financiamento","Público"]} variant="research" track={true} label="Editais" />
+  return <Listing {...props} title="Editais no FomentaBR" description="Editais de pesquisa localizados no agregador. Consulte o órgão publicador para confirmar a submissão." fields={["Agência","Financiamento","Público"]} variant="research" track={true} />
 }
 
 function CapitaaiView(props) {
-  return <Listing {...props} title="Tecnologia e inovação no Capitaai" description="Chamadas para ICTs indexadas pelo agregador. Confira os dados no edital original." fields={["Agência","Valor","Origem"]} variant="research" track={true} label="Editais" />
+  return <Listing {...props} title="Tecnologia e inovação no Capitaai" description="Chamadas para ICTs indexadas pelo agregador. Confira os dados no edital original." fields={["Agência","Valor","Origem"]} variant="research" track={true} />
 }
 
 function FirjanView(props) {
-  return <Listing {...props} title="Radar de Recursos Firjan" description="Chamadas indicadas pela Firjan e edições de seu boletim de recursos." fields={["Indicação","Origem"]} variant="resources" track={false} label="Referências" />
+  return <Listing {...props} title="Radar de Recursos Firjan" description="Chamadas indicadas pela Firjan e edições de seu boletim de recursos." fields={["Indicação","Origem"]} variant="resources" track={false} />
 }
 
 function AtlasView(props) {
-  return <Listing {...props} title="Atlas da Inovação" description="Chamadas de inovação por agência, abrangência, região e público-alvo." fields={["Agência","Região","Valor","Público"]} variant="research" track={true} label="Chamadas" />
+  return <Listing {...props} title="Atlas da Inovação" description="Chamadas de inovação por agência, abrangência, região e público-alvo." fields={["Agência","Região","Valor","Público"]} variant="research" track={true} />
 }
 
 function ErasmusView(props) {
-  return <Listing {...props} title="Erasmus+" description="Oportunidades de mobilidade, educação, formação e cooperação internacional." fields={["Programa","Abertura","Horário oficial"]} variant="calendar" track={true} label="Chamadas" />
+  return <Listing {...props} title="Erasmus+" description="Oportunidades de mobilidade, educação, formação e cooperação internacional." fields={["Programa","Abertura","Horário oficial"]} variant="calendar" track={true} />
 }
 
 function FundingView(props) {
   const [title, description] = fundingSources[props.source.id]
-  return <Listing {...props} title={title} description={description} variant="research" label="Chamadas" />
+  return <Listing {...props} title={title} description={description} variant="research" />
 }
 
 const fundingSources = {
@@ -150,7 +150,7 @@ const fundingSources = {
 }
 
 export const sourceViews = {
-  petrobras: props => <Listing {...props} title="Oportunidades Petrobras" description="Chamadas de pesquisa, desenvolvimento e inovação do SIGITEC e do Conexões para Inovação." fields={["Publicação", "Trilha", "Idioma"]} label="Oportunidades" />,
+  petrobras: props => <Listing {...props} title="Oportunidades Petrobras" description="Chamadas de pesquisa, desenvolvimento e inovação do SIGITEC e do Conexões para Inovação." fields={["Publicação", "Trilha", "Idioma"]} />,
   faperj: FaperjView,
   cnpq: CnpqView,
   capes: CapesView,

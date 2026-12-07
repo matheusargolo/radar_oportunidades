@@ -1,24 +1,22 @@
-import { useId, useRef, useState } from 'react'
-import { ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Search } from 'lucide-react'
+import { useId, useState } from 'react'
+import { ChevronDown, CircleAlert, Search } from 'lucide-react'
 import { acceptsProposal, compareDeadlines, opportunityState, opportunityStatus } from '../../server/opportunities.js'
-import { OpportunityResults } from './opportunity-results.jsx'
+import { OpportunityResults, useResultsPagination } from './opportunity-results.jsx'
 import { SourceHeading } from './heading.jsx'
 import { decisionOrder } from './opportunity-actions.jsx'
 
 const normalize = value => String(value ?? '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase()
 const quantity = new Intl.NumberFormat('pt-BR')
-const pageSizes = [24, 48, 96]
 
-export function Listing({ source, catalog, loading, syncing, error, onSync, onDetails, watch, explore, title, description, fields = [], variant = 'calls', track = true, label = 'Registros' }) {
+export function Listing({ source, catalog, loading, syncing, error, onSync, onDetails, watch, explore, title, description, fields = [], variant = 'calls', track = true }) {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState('all')
   const [status, setStatus] = useState('')
   const [portalId, setPortalId] = useState('')
-  const [pageSize, setPageSize] = useState(pageSizes[0])
-  const [requestedPage, setPage] = useState(1)
+  const pagination = useResultsPagination()
+  const { setPage } = pagination
   const [filtersOpen, setFiltersOpen] = useState(false)
   const filtersId = useId()
-  const resultsStart = useRef(null)
   const statusOf = item => track ? opportunityStatus(item) : item.statusLabel
   const statuses = [...new Set(catalog.items.map(statusOf))].sort((a,b) => a.localeCompare(b, 'pt-BR'))
   const keywords = normalize(query).trim().split(/\s+/).filter(Boolean)
@@ -40,15 +38,6 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, onDe
     if (aOpen || !aDeadline || !bDeadline) return compareDeadlines(aDeadline, bDeadline)
     return compareDeadlines(bDeadline, aDeadline)
   })
-  const totalPages = Math.max(1, Math.ceil(sorted.length / pageSize))
-  const page = Math.min(requestedPage, totalPages)
-  const offset = (page - 1) * pageSize
-  const visible = sorted.slice(offset, offset + pageSize)
-
-  function goToPage(next) {
-    setPage(next)
-    resultsStart.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }
   const openCount = track ? catalog.items.filter(item => acceptsProposal(item)).length : 0
 
   return <div className={'source-view source-' + variant}>
@@ -58,7 +47,7 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, onDe
       <p className="notice">Sem cópia de {catalog.portals.filter(portal => !portal.syncedAt).map(portal => portal.name).join(', ')}.</p>}
     {error && <p role="alert" className="notice"><CircleAlert size={18} />{error}{catalog.syncedAt && ' Exibindo a última cópia local.'}</p>}
     <div className="source-meta" aria-live="polite">
-      <strong>{quantity.format(catalog.items.length)} {label.toLowerCase()}</strong>
+      <strong>{quantity.format(catalog.items.length)} {catalog.items.length === 1 ? 'oportunidade' : 'oportunidades'}</strong>
       {track && <span>{quantity.format(openCount)} com inscrições abertas</span>}
     </div>
     {catalog.items.length > 0 && <>
@@ -80,27 +69,9 @@ export function Listing({ source, catalog, loading, syncing, error, onSync, onDe
       </div>
     </>}
     {loading && <p className="source-empty" role="status">Carregando o catálogo da fonte…</p>}
-    {!loading && !visible.length && <div className="source-empty">{catalog.items.length ? 'Nenhum resultado para os filtros selecionados.' : catalog.syncedAt ? 'A fonte não retornou registros no recorte consultado.' : 'Ainda não há uma cópia local. Use Atualizar fonte para tentar novamente.'}</div>}
-    <div className="source-results-start" ref={resultsStart}>
-      <OpportunityResults items={visible} {...{ watch, explore }} onDetails={(item, presentation) => onDetails(item, { ...presentation, fields })}
-        showSource={Boolean(catalog.portals?.length)} toolbar={<label className="source-page-size">
-          Por página <select aria-label="Itens por página" value={pageSize} onChange={event => {
-            setPageSize(Number(event.target.value))
-            setPage(1)
-          }}>{pageSizes.map(size => <option key={size} value={size}>{size}</option>)}</select>
-        </label>} />
-    </div>
-    {sorted.length > 0 && <nav className="source-pagination" aria-label="Paginação de oportunidades">
-      <span role="status">{quantity.format(offset + 1)}–{quantity.format(offset + visible.length)} de {quantity.format(sorted.length)}</span>
-      {totalPages > 1 && <div className="source-pagination-controls">
-        <button type="button" className="update-all" aria-label="Página anterior" disabled={page === 1}
-          onClick={() => goToPage(page - 1)}><ChevronLeft size={18} aria-hidden="true" /></button>
-        <label>Página <select aria-label="Página de resultados" value={page} onChange={event => goToPage(Number(event.target.value))}>
-          {Array.from({ length: totalPages }, (_, index) => index + 1).map(number => <option key={number} value={number}>{number}</option>)}
-        </select> de {totalPages}</label>
-        <button type="button" className="update-all" aria-label="Próxima página" disabled={page === totalPages}
-          onClick={() => goToPage(page + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
-      </div>}
-    </nav>}
+    {!loading && !sorted.length && <div className="source-empty">{catalog.items.length ? 'Nenhuma oportunidade para os filtros selecionados.' : catalog.syncedAt ? 'A fonte não retornou oportunidades no recorte consultado.' : 'Ainda não há uma cópia local. Use Atualizar fonte para tentar novamente.'}</div>}
+    <OpportunityResults items={sorted} {...{ watch, explore, pagination }}
+      onDetails={(item, presentation) => onDetails(item, { ...presentation, fields })}
+      showSource={Boolean(catalog.portals?.length)} />
   </div>
 }

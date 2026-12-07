@@ -36,7 +36,7 @@ Na execução direta, use `npm run admin:create -- admin@example.test "Nome do a
 
 No primeiro acesso, cada pessoa escolhe as fontes e o tema em **Preferências**. O Radar abre em modo escuro por padrão e guarda a escolha do tema no navegador. Em **Preferências → Configurações**, é possível editar o nome, atualizar a senha e solicitar a troca de e-mail. A troca de e-mail exige a senha atual e confirmação pelo novo endereço em até 30 minutos. Após confirmar, entre novamente.
 
-As abas, o Painel, a atualização em lote e o backup usam as fontes salvas em **Preferências**. As demais podem ser abertas em **Outras fontes**. No celular, esse acesso fica dentro de **Fontes**.
+As abas, o Painel, a atualização em lote e o backup usam as fontes salvas em **Preferências**. Use **+** na barra de fontes para editar essa seleção em um modal. No computador, a barra abre ao passar o mouse sobre **Fontes**. O alfinete mantém as abas abertas e guarda a escolha neste navegador. No celular, o **+** fica dentro de **Fontes**.
 
 Em **Gestão de usuários**, administradores enviam, reenviam e cancelam convites. O link vale 72 horas e permite definir a senha uma vez. Quem usa **Criar conta** na tela de login aguarda a ação **Aprovar cadastro**. A gestão também permite promover, tornar pesquisador, suspender e reativar outras contas. A suspensão encerra as sessões existentes.
 
