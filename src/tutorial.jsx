@@ -8,7 +8,7 @@ const images = import.meta.glob('./tutorial-images/*.png', { eager: true, query:
 const topics = [
   { id: 'fontes', title: 'Escolher fontes', icon: Compass },
   { id: 'busca', title: 'Buscar editais', icon: FileSearch },
-  { id: 'analises', title: 'Acompanhar chamadas', icon: ListChecks },
+  { id: 'analises', title: 'Decisões e gráfico', icon: ListChecks },
   { id: 'alertas', title: 'Criar alertas', icon: Bell },
   { id: 'api', title: 'Consultar pela API', icon: Braces },
 ]
@@ -97,7 +97,13 @@ export function Tutorial({ signedIn, hash, returnHash }) {
             <li>Defina o esforço estimado nas oportunidades e abra <strong>Gráfico</strong> ao lado de Análises. Os pontos mostram priorizadas e acompanhadas por esforço; prazos mais próximos aparecem mais acima em cada espaço. Clique em um ponto para abrir os detalhes. Oportunidades sem esforço aparecem abaixo do gráfico.</li>
           </ol>
         </div>
-        <Screenshot image="analises" theme={theme} alt="Página Análises com resultados da busca por energia e opções de triagem" caption="Análises · Busca e triagem" />
+        <div className="tutorial-query">
+          <h3>Da busca ao gráfico</h3>
+          <p><strong>1. Escolha uma decisão:</strong> no cartão, abra Ações e selecione Priorizar, Acompanhar ou Descartar. Na tabela, use os ícones de ação.</p>
+          <p><strong>2. Organize:</strong> em Análises, abra a aba correspondente à decisão e informe o esforço estimado.</p>
+          <p><strong>3. Compare:</strong> clique em Gráfico. As priorizadas ficam acima das acompanhadas; o esforço vai de alto à esquerda a baixo à direita. Clique em um ponto para abrir a oportunidade.</p>
+          <p><strong>Para remover uma decisão:</strong> selecione novamente a opção já escolhida.</p>
+        </div>
       </section>
 
       <section className="tutorial-step" aria-labelledby="tutorial/alertas">
