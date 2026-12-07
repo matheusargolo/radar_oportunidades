@@ -38,6 +38,8 @@
 .source-tabs a:hover{color:var(--dark);background:var(--surface-hover)}
 .source-tabs a[aria-current="page"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .source-tabs a:focus-visible{outline-offset:-4px}
+.source-tabs>.global-backup{border:0;background:transparent;font-size:.92rem}
+.source-tabs>.global-backup:hover{background:var(--surface-hover)}
 @media(min-width:701px) and (min-height:600px){
   .radar-navigation{position:sticky;top:0;z-index:2}
 }
@@ -212,6 +214,11 @@ body:has(.mobile-source-dialog[open]){overflow:hidden}
 .mobile-source-sheet{
   display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:12px;max-height:inherit;
   padding:16px 16px max(16px,env(safe-area-inset-bottom))
+}
+.mobile-source-sheet:has(>.account-link){grid-template-rows:auto auto auto minmax(0,1fr)}
+.mobile-source-sheet>.account-link{justify-self:start}
+@media(min-width:761px){
+  .mobile-source-dialog{inset:0;margin:auto;border-radius:18px}
 }
 .mobile-source-sheet header{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .mobile-source-sheet header button{

@@ -64,8 +64,8 @@ export function Tutorial({ signedIn, hash, returnHash }) {
           <h2 id="tutorial/fontes" tabIndex={-1}>Escolha as fontes que quer acompanhar</h2>
           <ol>
             <li>Na tela de entrada, use <strong>Criar conta</strong> e aguarde a aprovação de um administrador. Se você recebeu um convite, abra o link para definir sua senha.</li>
-            <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais que quer incluir no Painel e selecione <strong>Salvar e abrir o Radar</strong>.</li>
-            <li>Use as abas para explorar as fontes. No computador, as setas esquerda e direita do teclado também alternam entre elas.</li>
+            <li>Abra <strong>Preferências</strong> no menu do perfil. Em <strong>Minhas fontes</strong>, marque os portais que quer ver nas abas e no Painel. Selecione <strong>Salvar e abrir o Radar</strong>.</li>
+            <li>No computador, as setas esquerda e direita alternam entre as fontes salvas. Use <strong>Outras fontes</strong> para consultar os demais portais.</li>
             <li>Use o ícone de informação ao lado do título para ler sobre a fonte e acessar o <strong>Site oficial</strong>.</li>
             <li>O Radar mostra a cópia local ao trocar de aba. Para consultar o portal naquele momento, clique em <strong>Atualizar fonte</strong>. A rotina noturna também atualiza o catálogo.</li>
           </ol>
@@ -136,7 +136,7 @@ export function Tutorial({ signedIn, hash, returnHash }) {
         <div>
           <h2 id="tutorial/celular" tabIndex={-1}>Navegue no celular</h2>
           <ol>
-            <li>Na barra inferior, abra <strong>Painel</strong>, <strong>Fontes</strong>, <strong>Análises</strong> ou <strong>Tutorial</strong>. Em <strong>Fontes</strong>, procure o portal pelo nome.</li>
+            <li>Na barra inferior, abra <strong>Painel</strong>, <strong>Fontes</strong>, <strong>Análises</strong> ou <strong>Tutorial</strong>. Em <strong>Fontes</strong>, procure entre os portais salvos ou toque em <strong>Ver outras fontes</strong>.</li>
             <li>Na aba de uma fonte, toque em <strong>Buscar e filtrar</strong> para expandir ou recolher os campos.</li>
             <li>Toque no ícone do perfil no cabeçalho para abrir <strong>Preferências</strong>. Em <strong>Aparência</strong>, escolha o tema. As imagens do tutorial acompanham o tema em uso.</li>
           </ol>
